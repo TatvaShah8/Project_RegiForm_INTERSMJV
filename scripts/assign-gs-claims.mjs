@@ -12,11 +12,30 @@ loadEnvConfig(process.cwd());
 
 const EXPECTED_PROJECT = "intersmjv";
 
+function parseListFlag(args, prefix) {
+  const match = args.find((a) => a.startsWith(prefix));
+  if (!match) return [];
+  return match
+    .slice(prefix.length)
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 async function main() {
-  const uids = [...new Set(process.argv.slice(2))];
+  const rawArgs = process.argv.slice(2);
+  const isPartial = rawArgs.includes("--partial");
+  const branches = parseListFlag(rawArgs, "--branches=");
+  const genders = parseListFlag(rawArgs, "--genders=");
+  const sports = parseListFlag(rawArgs, "--sports=");
+  const completedOnly = rawArgs.includes("--completed-only");
+
+  const uids = [...new Set(rawArgs.filter((a) => !a.startsWith("--")))];
 
   if (uids.length === 0) {
-    throw new Error("Please provide Firebase UIDs.");
+    throw new Error(
+      "Usage: node scripts/assign-gs-claims.mjs <UID...> [--full | --partial --branches=vadodara --genders=male --sports=cricket --completed-only]"
+    );
   }
 
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -80,18 +99,40 @@ async function main() {
   }
 
   for (const user of users) {
-    await auth.setCustomUserClaims(user.uid, {
-      ...user.customClaims,
-      role: "authenticated",
-    });
+    const nextClaims = isPartial
+      ? {
+          ...user.customClaims,
+          role: "authenticated",
+          gsScope: "partial",
+          branches,
+          genders,
+          sports,
+          completedOnly,
+        }
+      : {
+          ...user.customClaims,
+          role: "authenticated",
+          gsScope: "full",
+          branches: [],
+          genders: [],
+          sports: [],
+          completedOnly: false,
+        };
+
+    await auth.setCustomUserClaims(user.uid, nextClaims);
 
     const updated = await auth.getUser(user.uid);
 
-    if (updated.customClaims?.role !== "authenticated") {
+    if (
+      updated.customClaims?.role !== "authenticated" ||
+      updated.customClaims?.gsScope !== nextClaims.gsScope
+    ) {
       throw new Error("Claim verification failed.");
     }
 
-    console.log(`SUCCESS: ${user.uid}`);
+    console.log(
+      `SUCCESS: ${user.uid} (${updated.email || "no-email"}) -> gsScope=${updated.customClaims.gsScope}`
+    );
   }
 
   console.log("GS custom claims configured.");

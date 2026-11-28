@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import QRCode from "qrcode";
-import { X, QrCode } from "lucide-react";
+import { X, QrCode, Database } from "lucide-react";
 import { useRegister, selectAge } from "@/lib/store";
 import {
   FEST_NAME,
@@ -179,13 +180,26 @@ export function IdPass({
               </div>
 
               <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-                <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-                  <span className="rounded-md border border-fest-yellow/40 bg-fest-yellow/10 px-1.5 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold tracking-wider text-fest-yellow">
-                    {s.branch.toUpperCase() || "SMJV"}
-                  </span>
-                  <span className="rounded-md border border-red-500/40 bg-red-500/15 px-1.5 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold tracking-wider text-red-700">
-                    🩸 {s.bloodGroup || "—"}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-1 sm:gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+                    <span className="rounded-md border border-fest-yellow/40 bg-fest-yellow/10 px-1.5 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold tracking-wider text-fest-yellow">
+                      {s.branch.toUpperCase() || "SMJV"}
+                    </span>
+                    <span className="rounded-md border border-red-500/40 bg-red-500/15 px-1.5 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold tracking-wider text-red-700">
+                      🩸 {s.bloodGroup || "—"}
+                    </span>
+                  </div>
+                  {s.hasDatabaseAccess && (
+                    <Link
+                      href="/admin/gs-dashboard"
+                      onClick={() => onOpenChange(false)}
+                      className="inline-flex items-center gap-1 rounded-full border border-fest-orange/40 bg-fest-orange/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-fest-orange shadow-xs transition hover:bg-fest-orange hover:text-white active:scale-95"
+                      title="Open Hostel Database"
+                    >
+                      <Database className="h-3 w-3" />
+                      <span>View Database</span>
+                    </Link>
+                  )}
                 </div>
                 <p className="font-display text-base sm:text-xl uppercase leading-tight text-fest-white break-words">
                   {fullName(s) || "SMJVIAN"}

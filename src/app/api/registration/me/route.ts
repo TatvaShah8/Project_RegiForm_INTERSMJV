@@ -1,4 +1,4 @@
-import { authenticatedUser, authError, isFirebaseUserVerified } from "@/lib/firebase-admin";
+import { authenticatedUser, authError, hasGsDatabaseAccess, isFirebaseUserVerified } from "@/lib/firebase-admin";
 import { diamondRegistrations, registrations } from "@/lib/mongodb";
 import { registrationProfile } from "@/lib/registration-profile";
 export const runtime = "nodejs";
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const record =
       (await (await registrations()).findOne({ firebaseUid: user.uid })) ??
       (await (await diamondRegistrations()).findOne({ firebaseUid: user.uid }));
-    return Response.json({ account: record ? { ...await registrationProfile(record), emailVerified: isFirebaseUserVerified(user) } : null }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ account: record ? { ...await registrationProfile(record), emailVerified: isFirebaseUserVerified(user), hasDatabaseAccess: hasGsDatabaseAccess(user) } : null }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Profile load failed");
     const msg = "Could not load your registration. Please try again.";

@@ -63,6 +63,7 @@ export interface RegisterState {
   passNo: string;
   completed: boolean;
   isVerified: boolean;
+  hasDatabaseAccess?: boolean;
 
   set: <K extends keyof RegisterState>(key: K, value: RegisterState[K]) => void;
   toggleSport: (kind: "outdoor" | "indoor", name: string) => { ok: boolean; reason?: string };
@@ -131,6 +132,7 @@ const initial = {
   passNo: "",
   completed: false,
   isVerified: false,
+  hasDatabaseAccess: false,
 };
 
 const dummyStorage = {
