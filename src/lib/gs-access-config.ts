@@ -34,8 +34,8 @@ export const GS_ACCESS_ALLOWLIST: readonly GsAccessEntry[] = [
 },
 
 {
-  uid: "4QYKgyDlniWmY5TUzB3Ty0ERWnM2",
-  email: "vanshushah5012@gmail.com",
+  uid: "3KdycT101ZeSfuBL9ZlpbpBRe262",
+  email: "parekhsmit231@gmail.com",
   mode: "partial",
   genders: ["female"],
   completedOnly: true,
