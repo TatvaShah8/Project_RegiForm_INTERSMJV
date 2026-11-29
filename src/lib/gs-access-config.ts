@@ -24,6 +24,22 @@ export const GS_ACCESS_ALLOWLIST: readonly GsAccessEntry[] = [
     email: "shahheet65@gmail.com",
     mode: "full",
   },
+
+  {
+  uid: "4QYKgyDlniWmY5TUzB3Ty0ERWnM2",
+  email: "vanshushah5012@gmail.com",
+  mode: "partial",
+  genders: ["female"],
+  completedOnly: true,
+},
+
+{
+  uid: "4QYKgyDlniWmY5TUzB3Ty0ERWnM2",
+  email: "vanshushah5012@gmail.com",
+  mode: "partial",
+  genders: ["female"],
+  completedOnly: true,
+},
   // Example partial-access entry:
   // {
   //   uid: "ANOTHER_FIREBASE_UID",

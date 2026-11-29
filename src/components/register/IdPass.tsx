@@ -191,7 +191,7 @@ export function IdPass({
                   </div>
                   {s.hasDatabaseAccess && (
                     <Link
-                      href="/admin/gs-dashboard"
+                      href="/db-7f4a-9c2e-hostel-vault-83b1-Kx9mP"
                       onClick={() => onOpenChange(false)}
                       className="inline-flex items-center gap-1 rounded-full border border-fest-orange/40 bg-fest-orange/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-fest-orange shadow-xs transition hover:bg-fest-orange hover:text-white active:scale-95"
                       title="Open Hostel Database"
