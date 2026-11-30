@@ -32,7 +32,24 @@ const DESIGNATIONS = [
   "Trustee",
   "Hon Secretary",
   "LMC Member",
+  "OB Member",
+  "Head Office Staff",
+  "Branch Staff",
 ] as const;
+
+const CENTRAL_DESIGNATIONS = new Set<string>([
+  "Trustee",
+  "Hon Secretary",
+  "LMC Member",
+  "OB Member",
+  "Head Office Staff",
+]);
+
+const STAFF_OPTIONAL_DESIGNATIONS = new Set<string>([
+  "Hostel Rector",
+  "Head Office Staff",
+  "Branch Staff",
+]);
 
 const diamondSchema = z
   .object({
@@ -57,12 +74,9 @@ const diamondSchema = z
       data.gender === "FEMALE"
         ? [...GIRLS_BRANCHES, "Bombay HO"]
         : [...BOYS_BRANCHES, "Bombay HO"];
-    const validBranches =
-      data.designation === "Trustee" ||
-      data.designation === "Hon Secretary" ||
-      data.designation === "LMC Member"
-        ? [...baseBranches, "All / Central Committee"]
-        : baseBranches;
+    const validBranches = CENTRAL_DESIGNATIONS.has(data.designation)
+      ? [...baseBranches, "All / Central Committee"]
+      : baseBranches;
 
     if (!validBranches.includes(data.branch)) {
       ctx.addIssue({
@@ -72,7 +86,7 @@ const diamondSchema = z
       });
     }
 
-    if (data.designation !== "Hostel Rector") {
+    if (!STAFF_OPTIONAL_DESIGNATIONS.has(data.designation)) {
       if (!data.companyName) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

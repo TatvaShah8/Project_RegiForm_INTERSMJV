@@ -48,6 +48,96 @@ export const GS_ACCESS_ALLOWLIST: readonly GsAccessEntry[] = [
   genders: ["male"],
   completedOnly: true,
 },
+
+{
+  uid: "ywuWTF5vl4dmwL1MXuBO8jQvFHV2",
+  email: "aummakim@gmail.com",
+  mode: "partial",
+  branches: ["sandhurst road, mumbai"],
+  genders: ["male"],
+  completedOnly: true,
+},
+
+{
+  uid: "jquPXKpqFkOKaJLVqZIlkO2fqv83",
+  email: "vrajshah1126@gmail.com",
+  mode: "partial",
+  branches: ["vallabh vidyanagar"],
+  genders: ["male"],
+  completedOnly: true,
+},
+
+{
+  uid: "iKycOX7SKYdioVvNg0pBuMawXMu2",
+  email: "rivavora05@gmail.com",
+  mode: "partial",
+  branches: ["vallabh vidyanagar"],
+  genders: ["female"],
+  completedOnly: true,
+},
+
+{
+  uid: "bzf12DFEfGaSUkyKSN1A5aUqWhv2",
+  email: "vidhiborana1812@gmail.com",
+  mode: "partial",
+  branches: ["surat"],
+  genders: ["female"],
+  completedOnly: true,
+},
+
+{
+  uid: "0Eq1vfKbqcS2acdToGdqeHtt58r2",
+  email: "shahdhara730@gmail.com",
+  mode: "partial",
+  branches: ["ahmedabad"],
+  genders: ["female"],
+  completedOnly: true,
+},
+
+{
+  uid: "uzHYgBpJtUgbqD3zM6GKpdRBHDp1",
+  email: "yugamvishalshah@gmail.com",
+  mode: "partial",
+  branches: ["ahmedabad"],
+  genders: ["male"],
+  completedOnly: true,
+},
+
+{
+  uid: "n8Be2bCIPyNCJbfFd88DJM1pIHz1",
+  email: "luniyaarya19@gmail.com",
+  mode: "partial",
+  branches: ["pune"],
+  genders: ["female"],
+  completedOnly: true,
+},
+
+{
+  uid: "2B94B1JFp3f7r33S6lPD81es36L2",
+  email: "namansheth85@gmail.com",
+  mode: "partial",
+  branches: ["bhavnagar"],
+  genders: ["male"],
+  completedOnly: true,
+},
+
+{
+  uid: "LcuICaBPMNbvrIXwYxborH4APZc2",
+  email: "neeldoshi7383@gmail.com",
+  mode: "partial",
+  branches: ["andheri, mumbai"],
+  genders: ["male"],
+  completedOnly: true,
+},
+
+{
+  uid: "WHXm4BTkVeaaqRkrnL20GC036UC2",
+  email: "namanjain42844@gmail.com",
+  mode: "partial",
+  branches: ["vadodara"],
+  genders: ["male"],
+  completedOnly: true,
+},
   // Example partial-access entry:
   // {
   //   uid: "ANOTHER_FIREBASE_UID",

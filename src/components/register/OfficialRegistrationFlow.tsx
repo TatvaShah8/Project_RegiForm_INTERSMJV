@@ -69,7 +69,28 @@ import {
 } from "./ui-bits";
 import { cn } from "@/lib/utils";
 
-type OfficialRole = "Hostel Rector" | "Trustee" | "Hon Secretary" | "LMC Member";
+type OfficialRole =
+  | "Hostel Rector"
+  | "Trustee"
+  | "Hon Secretary"
+  | "LMC Member"
+  | "OB Member"
+  | "Head Office Staff"
+  | "Branch Staff";
+
+const CENTRAL_ROLES = new Set<OfficialRole | "">([
+  "Trustee",
+  "Hon Secretary",
+  "LMC Member",
+  "OB Member",
+  "Head Office Staff",
+]);
+
+const STAFF_OPTIONAL_ROLES = new Set<OfficialRole | "">([
+  "Hostel Rector",
+  "Head Office Staff",
+  "Branch Staff",
+]);
 type Gender = "MALE" | "FEMALE";
 type Step = 1 | 2 | 3 | "submitted";
 
@@ -148,7 +169,7 @@ export function getOfficialBranches(gender: Gender | "", role: OfficialRole | ""
       : gender === "MALE"
       ? [...BOYS_BRANCHES, "Bombay HO"]
       : ["Bombay HO"];
-  if (role === "Trustee" || role === "Hon Secretary" || role === "LMC Member") {
+  if (CENTRAL_ROLES.has(role)) {
     return [...base, "All / Central Committee"];
   }
   return base;
@@ -488,7 +509,7 @@ export function OfficialRegistrationFlow() {
     if (!form.waist) e.waist = "Please select a pant size";
     if (!form.branch) e.branch = "Please select your SMJV Branch / Hostel";
 
-    if (form.role !== "Hostel Rector") {
+    if (!STAFF_OPTIONAL_ROLES.has(form.role)) {
       if (!form.companyName.trim()) e.companyName = "Company / Organization name is required";
       if (!form.position.trim()) e.position = "Position / Designation is required";
       if (!form.industry.trim()) e.industry = "Industry / Sector is required";
@@ -509,7 +530,7 @@ export function OfficialRegistrationFlow() {
   const stepLabel =
     step === "submitted" ? "PREVIEW READY ✓" : `STEP 0${step} / 03`;
 
-  const isProfessionalRequired = form.role !== "Hostel Rector";
+  const isProfessionalRequired = !STAFF_OPTIONAL_ROLES.has(form.role);
 
   return (
     <div className="flex min-h-[100dvh] w-full flex-col">
@@ -575,7 +596,15 @@ export function OfficialRegistrationFlow() {
                   <motion.div variants={staggerChild}>
                     <Field label="Role / Designation" required error={errs.role}>
                       <PillGroup
-                        options={["Hostel Rector", "Trustee", "Hon Secretary", "LMC Member"]}
+                        options={[
+                          "Hostel Rector",
+                          "Trustee",
+                          "Hon Secretary",
+                          "LMC Member",
+                          "OB Member",
+                          "Head Office Staff",
+                          "Branch Staff",
+                        ]}
                         value={form.role}
                         onChange={(v) => setField("role", v as OfficialRole)}
                         ariaLabel="Role or Designation"
