@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { cert, getApps, initializeApp, applicationDefault } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { findGsAllowlistEntry } from "@/lib/gs-access-config";
+import { isRootAdminUser } from "@/lib/admin-root-config";
 
 export function adminAuth() {
   const existing = getApps().find(app => app.name === "smjv-server");
@@ -78,8 +79,7 @@ export async function authenticatedUser(request: Request, requireVerified = true
 
 export async function authenticatedAdmin(request: Request) {
   const user = await authenticatedUser(request);
-  const allowed = (process.env.ADMIN_FIREBASE_UIDS ?? "").split(",").map(s => s.trim()).filter(Boolean);
-  if (!allowed.includes(user.uid)) throw new Error("FORBIDDEN");
+  if (!isRootAdminUser(user.uid, user.email)) throw new Error("FORBIDDEN");
   return user;
 }
 

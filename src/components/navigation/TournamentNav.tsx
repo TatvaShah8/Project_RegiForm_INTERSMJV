@@ -22,11 +22,13 @@ const QrScannerModal = dynamic(
 interface TournamentNavProps {
   activeNav: "home" | "rules" | "schedule" | "register" | "edit" | "reel-making" | "contact";
   activeGender?: "boys" | "girls";
+  showTabs?: boolean;
 }
 
 export function TournamentNav({
   activeNav,
   activeGender = "boys",
+  showTabs = true,
 }: TournamentNavProps) {
   const pathname = usePathname();
   const s = useRegister();
@@ -148,6 +150,7 @@ export function TournamentNav({
       </header>
 
       {/* ── Primary Top Navigation Bar & Gender Selector ── */}
+      {showTabs && (
       <div className="mb-8 mt-6 flex flex-col items-center md:mb-10 md:mt-8">
         {/* Main Horizontal Nav Bar: Rules | Schedule | Reel Making Competition (Register hidden if logged in) */}
         <nav
@@ -228,6 +231,7 @@ export function TournamentNav({
           </div>
         )}
       </div>
+      )}
 
       {/* ── Official Student ID Pass Dialog ── */}
       <IdPass

@@ -38,15 +38,31 @@ export function GirlsScheduleView({
 }) {
   const s = useRegister();
   const isLoggedIn = s._hasHydrated && s.completed && !!s.firstName;
+  const [scheduleDays, setScheduleDays] = React.useState(GIRLS_SCHEDULE);
   const [activeDay, setActiveDay] = React.useState(0);
-  const day = GIRLS_SCHEDULE[activeDay] ?? GIRLS_SCHEDULE[0];
+  const day = scheduleDays[activeDay] ?? scheduleDays[0];
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/schedule?division=girls", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.days) && data.days.length > 0) {
+          setScheduleDays(data.days);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <SectionErrorBoundary name="Girls Schedule Engine">
       {/* ── Day selector ── */}
       <div className="sticky top-[57px] z-30 mb-8 flex justify-center md:top-[65px]">
         <div className="flex gap-1.5 rounded-2xl border border-white/80 bg-white/50 p-1.5 shadow-[0_12px_36px_rgba(28,36,56,0.06),inset_0_1.5px_2px_rgba(255,255,255,0.95)] backdrop-blur-2xl backdrop-saturate-180 md:gap-2">
-          {GIRLS_SCHEDULE.map((d, i) => {
+          {scheduleDays.map((d, i) => {
             const active = i === activeDay;
             return (
               <button
@@ -213,13 +229,31 @@ function MatchRow({ match }: { match: ScheduleMatch }) {
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">
-      <div className="mb-2 flex items-center gap-2 md:gap-3">
+      <div className="mb-2 flex flex-wrap items-center gap-2 md:gap-3">
         <span className="shrink-0 rounded-md bg-fest-deep px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-fest-yellow md:text-sm">
           {match.no}
         </span>
         <span className="font-mono text-sm font-bold tracking-wide" style={{ color: "#B45309" }}>
           {match.time}
         </span>
+        {match.venue && (
+          <span className="rounded-full border border-slate-200 bg-white/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-fest-label">
+            {match.venue}
+          </span>
+        )}
+        {match.status && match.status !== "scheduled" && (
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+              match.status === "live"
+                ? "bg-rose-100 text-rose-700"
+                : match.status === "delayed"
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-emerald-100 text-emerald-700"
+            }`}
+          >
+            {match.status}
+          </span>
+        )}
         {hasMultiple && (
           <span className="ml-auto rounded-full border border-fest-orange/30 bg-fest-orange/5 px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-fest-orange">
             CONCURRENT ×{match.pairings.length}

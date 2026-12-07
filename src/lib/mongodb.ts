@@ -5,6 +5,9 @@ const cache = globalThis as typeof globalThis & {
   smjvMongo?: Promise<MongoClient>;
   smjvIndexes?: Promise<unknown>;
   smjvDiamondIndexes?: Promise<unknown>;
+  smjvAdminAccessIndexes?: Promise<unknown>;
+  smjvScheduleIndexes?: Promise<unknown>;
+  smjvMatchScoreIndexes?: Promise<unknown>;
 };
 
 export async function mongoClient() {
@@ -67,5 +70,54 @@ export async function diamondRegistrations() {
       });
   }
   await cache.smjvDiamondIndexes;
+  return collection;
+}
+
+export async function adminAccess() {
+  const collection = (await database()).collection("admin_access");
+  if (!cache.smjvAdminAccessIndexes) {
+    cache.smjvAdminAccessIndexes = collection
+      .createIndexes([
+        { key: { email: 1 }, unique: true },
+        {
+          key: { firebaseUid: 1 },
+          unique: true,
+          partialFilterExpression: { firebaseUid: { $type: "string" } },
+        },
+      ])
+      .catch((error) => {
+        cache.smjvAdminAccessIndexes = undefined;
+        throw error;
+      });
+  }
+  await cache.smjvAdminAccessIndexes;
+  return collection;
+}
+
+export async function tournamentSchedules() {
+  const collection = (await database()).collection("tournament_schedules");
+  if (!cache.smjvScheduleIndexes) {
+    cache.smjvScheduleIndexes = collection
+      .createIndexes([{ key: { division: 1 }, unique: true }])
+      .catch((error) => {
+        cache.smjvScheduleIndexes = undefined;
+        throw error;
+      });
+  }
+  await cache.smjvScheduleIndexes;
+  return collection;
+}
+
+export async function matchScores() {
+  const collection = (await database()).collection("match_scores");
+  if (!cache.smjvMatchScoreIndexes) {
+    cache.smjvMatchScoreIndexes = collection
+      .createIndexes([{ key: { matchKey: 1 }, unique: true }])
+      .catch((error) => {
+        cache.smjvMatchScoreIndexes = undefined;
+        throw error;
+      });
+  }
+  await cache.smjvMatchScoreIndexes;
   return collection;
 }

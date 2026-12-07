@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { BOYS_SCHEDULE, TEAM_COLORS, type ScheduleMatch, type ScheduleSport } from "@/lib/schedule";
+import { buildMatchUrl, parseVsTeams } from "@/lib/match-scoring";
 import { SPORT_ICONS } from "@/components/landing/SportsIcons";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useRegister } from "@/lib/store";
@@ -17,15 +19,31 @@ export function BoysScheduleView({
 }) {
   const s = useRegister();
   const isLoggedIn = s._hasHydrated && s.completed && !!s.firstName;
+  const [scheduleDays, setScheduleDays] = React.useState(BOYS_SCHEDULE);
   const [activeDay, setActiveDay] = React.useState(0);
-  const day = BOYS_SCHEDULE[activeDay] ?? BOYS_SCHEDULE[0];
+  const day = scheduleDays[activeDay] ?? scheduleDays[0];
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/schedule?division=boys", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.days) && data.days.length > 0) {
+          setScheduleDays(data.days);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <SectionErrorBoundary name="Boys Schedule Engine">
       {/* ── Day selector ── */}
       <div className="sticky top-[57px] z-30 mb-8 flex justify-center md:top-[65px]">
         <div className="flex gap-1.5 rounded-2xl border border-white/80 bg-white/50 p-1.5 shadow-[0_12px_36px_rgba(28,36,56,0.06),inset_0_1.5px_2px_rgba(255,255,255,0.95)] backdrop-blur-2xl backdrop-saturate-180 md:gap-2">
-          {BOYS_SCHEDULE.map((d, i) => {
+          {scheduleDays.map((d, i) => {
             const active = i === activeDay;
             return (
               <button
@@ -161,25 +179,44 @@ function SportSection({
       {/* Match rows */}
       <div className="divide-y divide-fest-border/60">
         {sport.matches.map((m, mIdx) => (
-          <MatchRow key={mIdx} match={m} />
+          <MatchRow key={mIdx} match={m} sportName={sport.name} />
         ))}
       </div>
     </motion.div>
   );
 }
 
-function MatchRow({ match }: { match: ScheduleMatch }) {
+function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: string }) {
   const hasMultiple = match.pairings.length > 1;
+  const isCricket = sportName.trim().toUpperCase() === "CRICKET";
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">
-      <div className="mb-2 flex items-center gap-2 md:gap-3">
+      <div className="mb-2 flex flex-wrap items-center gap-2 md:gap-3">
         <span className="shrink-0 rounded-md bg-fest-deep px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-fest-yellow md:text-sm">
           {match.no}
         </span>
         <span className="font-mono text-sm font-bold tracking-wide" style={{ color: "#0D7377" }}>
           {match.time}
         </span>
+        {match.venue && (
+          <span className="rounded-full border border-slate-200 bg-white/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-fest-label">
+            {match.venue}
+          </span>
+        )}
+        {match.status && match.status !== "scheduled" && (
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+              match.status === "live"
+                ? "bg-rose-100 text-rose-700"
+                : match.status === "delayed"
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-emerald-100 text-emerald-700"
+            }`}
+          >
+            {match.status}
+          </span>
+        )}
         {hasMultiple && (
           <span className="ml-auto rounded-full border border-fest-orange/30 bg-fest-orange/5 px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-fest-orange">
             CONCURRENT ×{match.pairings.length}
@@ -205,26 +242,42 @@ function MatchRow({ match }: { match: ScheduleMatch }) {
           const [teamA, teamB] = p.label.split(" VS ");
           const colorA = TEAM_COLORS[teamA] ?? "#D97706";
           const colorB = TEAM_COLORS[teamB] ?? "#0D7377";
+          const parsedTeams = isCricket ? parseVsTeams(p.label) : null;
+          const matchHref = parsedTeams
+            ? buildMatchUrl("boys", sportName, parsedTeams.team1, parsedTeams.team2, match.no)
+            : null;
 
-          return (
-            <div
-              key={pIdx}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/70 bg-white/40 px-3 py-2 text-xs md:text-sm"
-            >
+          const rowContent = (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/70 bg-white/40 px-3 py-2 text-xs transition md:text-sm group-hover:border-fest-orange/50 group-hover:bg-white/80">
               <div className="flex items-center gap-2 font-bold text-fest-deep">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorA }} />
                 <span>{teamA}</span>
               </div>
 
-              <span className="rounded-full bg-fest-orange/10 px-2 py-0.5 font-mono text-[10px] font-bold text-fest-orange">
-                VS
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-fest-orange/10 px-2 py-0.5 font-mono text-[10px] font-bold text-fest-orange">
+                  VS
+                </span>
+                {matchHref && (
+                  <span className="rounded-full bg-fest-deep px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-fest-yellow">
+                    Live / Score →
+                  </span>
+                )}
+              </div>
 
               <div className="flex items-center gap-2 font-bold text-fest-deep">
                 <span>{teamB}</span>
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorB }} />
               </div>
             </div>
+          );
+
+          return matchHref ? (
+            <Link key={pIdx} href={matchHref} className="group block">
+              {rowContent}
+            </Link>
+          ) : (
+            <div key={pIdx}>{rowContent}</div>
           );
         })}
       </div>

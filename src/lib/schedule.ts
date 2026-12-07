@@ -11,9 +11,15 @@ export interface MatchPairing {
   label: string;
 }
 
+export type MatchStatus = "scheduled" | "live" | "completed" | "delayed";
+
 export interface ScheduleMatch {
   no: string;
   time: string;
+  /** Optional court/ground/venue label */
+  venue?: string;
+  /** Optional live status */
+  status?: MatchStatus;
   /** One or more concurrent pairings happening in this time slot */
   pairings: MatchPairing[];
 }
