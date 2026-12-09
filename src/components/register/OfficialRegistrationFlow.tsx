@@ -76,7 +76,8 @@ type OfficialRole =
   | "LMC Member"
   | "OB Member"
   | "Head Office Staff"
-  | "Branch Staff";
+  | "Branch Staff"
+  | "Alumni Association";
 
 const CENTRAL_ROLES = new Set<OfficialRole | "">([
   "Trustee",
@@ -84,6 +85,7 @@ const CENTRAL_ROLES = new Set<OfficialRole | "">([
   "LMC Member",
   "OB Member",
   "Head Office Staff",
+  "Alumni Association",
 ]);
 
 const STAFF_OPTIONAL_ROLES = new Set<OfficialRole | "">([
@@ -604,6 +606,7 @@ export function OfficialRegistrationFlow() {
                           "OB Member",
                           "Head Office Staff",
                           "Branch Staff",
+                          "Alumni Association",
                         ]}
                         value={form.role}
                         onChange={(v) => setField("role", v as OfficialRole)}

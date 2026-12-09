@@ -35,6 +35,7 @@ const DESIGNATIONS = [
   "OB Member",
   "Head Office Staff",
   "Branch Staff",
+  "Alumni Association",
 ] as const;
 
 const CENTRAL_DESIGNATIONS = new Set<string>([
@@ -43,6 +44,7 @@ const CENTRAL_DESIGNATIONS = new Set<string>([
   "LMC Member",
   "OB Member",
   "Head Office Staff",
+  "Alumni Association",
 ]);
 
 const STAFF_OPTIONAL_DESIGNATIONS = new Set<string>([
