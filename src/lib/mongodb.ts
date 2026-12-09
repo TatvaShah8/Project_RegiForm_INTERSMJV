@@ -8,6 +8,8 @@ const cache = globalThis as typeof globalThis & {
   smjvAdminAccessIndexes?: Promise<unknown>;
   smjvScheduleIndexes?: Promise<unknown>;
   smjvMatchScoreIndexes?: Promise<unknown>;
+  smjvFoodLogIndexes?: Promise<unknown>;
+  smjvFoodMenuIndexes?: Promise<unknown>;
 };
 
 export async function mongoClient() {
@@ -119,5 +121,36 @@ export async function matchScores() {
       });
   }
   await cache.smjvMatchScoreIndexes;
+  return collection;
+}
+
+export async function foodLogs() {
+  const collection = (await database()).collection("food_logs");
+  if (!cache.smjvFoodLogIndexes) {
+    cache.smjvFoodLogIndexes = collection
+      .createIndexes([
+        { key: { passId: 1, date: 1, meal: 1 }, unique: true },
+        { key: { date: 1, meal: 1, scannedAt: -1 } },
+      ])
+      .catch((error) => {
+        cache.smjvFoodLogIndexes = undefined;
+        throw error;
+      });
+  }
+  await cache.smjvFoodLogIndexes;
+  return collection;
+}
+
+export async function foodMenus() {
+  const collection = (await database()).collection("food_menus");
+  if (!cache.smjvFoodMenuIndexes) {
+    cache.smjvFoodMenuIndexes = collection
+      .createIndexes([{ key: { date: 1, meal: 1 }, unique: true }])
+      .catch((error) => {
+        cache.smjvFoodMenuIndexes = undefined;
+        throw error;
+      });
+  }
+  await cache.smjvFoodMenuIndexes;
   return collection;
 }

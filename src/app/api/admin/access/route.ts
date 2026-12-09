@@ -22,6 +22,8 @@ const permissionEnum = z.enum([
   "manage_scoring",
   "verify_registrations",
   "manage_support",
+  "food_main",
+  "food_volunteer",
 ]);
 
 const roleEnum = z.enum([
@@ -29,6 +31,8 @@ const roleEnum = z.enum([
   "schedule_manager",
   "scorekeeper",
   "verification_support",
+  "food_main_coordinator",
+  "food_volunteer_coordinator",
   "custom",
 ]);
 

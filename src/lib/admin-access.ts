@@ -3,13 +3,17 @@ export type AdminPermission =
   | "edit_schedule"
   | "manage_scoring"
   | "verify_registrations"
-  | "manage_support";
+  | "manage_support"
+  | "food_main"
+  | "food_volunteer";
 
 export type AdminRolePreset =
   | "super_admin"
   | "schedule_manager"
   | "scorekeeper"
   | "verification_support"
+  | "food_main_coordinator"
+  | "food_volunteer_coordinator"
   | "custom";
 
 export type DivisionScope = "boys" | "girls";
@@ -71,6 +75,14 @@ export const ADMIN_PERMISSION_INFO: Record<
     label: "Support Desk",
     description: "View and resolve participant support tickets",
   },
+  food_main: {
+    label: "Main Food Coordinator",
+    description: "Scan meal passes, view food stats, and edit the food menu",
+  },
+  food_volunteer: {
+    label: "Volunteer Food Coordinator",
+    description: "Scan participant passes during breakfast, lunch, and dinner",
+  },
 };
 
 export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = [
@@ -79,6 +91,8 @@ export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = [
   "manage_scoring",
   "verify_registrations",
   "manage_support",
+  "food_main",
+  "food_volunteer",
 ];
 
 export const ADMIN_ROLE_PRESETS: Record<
@@ -104,6 +118,16 @@ export const ADMIN_ROLE_PRESETS: Record<
     label: "Verification & Support",
     description: "Verify participant passes and handle support tickets",
     permissions: ["verify_registrations", "manage_support"],
+  },
+  food_main_coordinator: {
+    label: "Main Food Coordinator",
+    description: "Scan passes, view live plate counts, and edit the food menu",
+    permissions: ["food_main", "food_volunteer"],
+  },
+  food_volunteer_coordinator: {
+    label: "Volunteer Food Coordinator",
+    description: "Scan passes and verify participant eligibility during meals",
+    permissions: ["food_volunteer"],
   },
   custom: {
     label: "Custom Access",

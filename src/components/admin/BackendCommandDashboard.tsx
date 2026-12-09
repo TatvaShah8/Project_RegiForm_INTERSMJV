@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   LifeBuoy,
   Database,
+  Utensils,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import {
@@ -31,8 +32,9 @@ import {
 import { AccessControlPanel } from "@/components/admin/AccessControlPanel";
 import { ScheduleManagerPanel } from "@/components/admin/ScheduleManagerPanel";
 import { ScoringManagerPanel } from "@/components/admin/ScoringManagerPanel";
+import { FoodAccessPanel } from "@/components/admin/FoodAccessPanel";
 
-type DashboardTab = "overview" | "access" | "schedule" | "scoring";
+type DashboardTab = "overview" | "access" | "schedule" | "scoring" | "food";
 
 export function BackendCommandDashboard() {
   const [firebaseUser, setFirebaseUser] = React.useState<User | null>(null);
@@ -278,6 +280,12 @@ export function BackendCommandDashboard() {
       icon: <Trophy className="h-4 w-4" />,
       visible: canManageScoring,
     },
+    {
+      id: "food",
+      label: "Food Coordinators",
+      icon: <Utensils className="h-4 w-4" />,
+      visible: canManageAccess,
+    },
   ];
 
   return (
@@ -490,6 +498,10 @@ export function BackendCommandDashboard() {
 
         {activeTab === "scoring" && canManageScoring && (
           <ScoringManagerPanel getToken={getToken} currentAccess={access} />
+        )}
+
+        {activeTab === "food" && canManageAccess && (
+          <FoodAccessPanel getToken={getToken} currentAccess={access} />
         )}
       </main>
     </div>
