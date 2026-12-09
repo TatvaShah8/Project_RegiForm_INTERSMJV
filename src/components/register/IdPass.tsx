@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { X, QrCode, Database } from "lucide-react";
+import { X, QrCode, Database, Utensils } from "lucide-react";
 import { useRegister, selectAge } from "@/lib/store";
 import {
   FEST_NAME,
@@ -198,6 +198,17 @@ export function IdPass({
                     >
                       <Database className="h-3 w-3" />
                       <span>View Database</span>
+                    </Link>
+                  )}
+                  {s.hasFoodAccess && (
+                    <Link
+                      href="/fd-5e8c-2a4f-food-counter-91mR4"
+                      onClick={() => onOpenChange(false)}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-600/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-emerald-700 shadow-xs transition hover:bg-emerald-600 hover:text-white active:scale-95"
+                      title="Open Food Coordinator Dashboard"
+                    >
+                      <Utensils className="h-3 w-3" />
+                      <span>Food Dashboard</span>
                     </Link>
                   )}
                 </div>

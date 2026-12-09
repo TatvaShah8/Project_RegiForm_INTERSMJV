@@ -25,6 +25,26 @@ export interface FoodCoordinatorSession {
   source: "root" | "config" | "dashboard";
 }
 
+export async function hasFoodCoordinatorAccess(user: {
+  uid: string;
+  email?: string;
+}): Promise<boolean> {
+  const email = (user.email ?? "").trim().toLowerCase();
+  if (isRootAdminUser(user.uid, email)) return true;
+  if (findFoodAllowlistEntry(user.uid, email)) return true;
+  try {
+    const col = await adminAccess();
+    const doc = await col.findOne({
+      $or: [{ firebaseUid: user.uid }, ...(email ? [{ email }] : [])],
+    });
+    if (!doc || doc.status !== "active") return false;
+    const perms = Array.isArray(doc.permissions) ? doc.permissions : [];
+    return perms.includes("food_main") || perms.includes("food_volunteer");
+  } catch {
+    return false;
+  }
+}
+
 export async function authenticatedFoodCoordinator(
   request: Request,
   requireMain = false

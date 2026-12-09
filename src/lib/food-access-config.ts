@@ -13,7 +13,7 @@ export interface FoodAccessEntry {
  * ============================================================================
  * FOOD COORDINATORS ALLOWLIST (Server-Only)
  * ============================================================================
- * Manage access for the Food Scanner & Menu Portal (/food) right here in code,
+ * Manage access for the Food Scanner & Menu Portal (/fd-5e8c-2a4f-food-counter-91mR4) right here in code,
  * OR use the "Food Coordinators" tab in the Admin Command Dashboard
  * (/ctrl-8d2f-4b9a-smjv-command-Z7qW3).
  *
