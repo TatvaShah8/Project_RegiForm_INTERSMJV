@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getMatchCenterData } from "@/lib/match-scoring-server";
 import { CricketMatchView } from "@/components/match/CricketMatchView";
+import { ChessMatchView } from "@/components/match/ChessMatchView";
+import { TugOfWarMatchView } from "@/components/match/TugOfWarMatchView";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import type { DivisionScope } from "@/lib/admin-access";
 
@@ -46,9 +48,19 @@ export default async function MatchCenterPage({
     notFound();
   }
 
+  const upperSport = match.sport.trim().toUpperCase();
+  const isChess = upperSport === "CHESS";
+  const isTugOfWar = upperSport === "TUG OF WAR";
+
   return (
     <SectionErrorBoundary name="Match Center Page">
-      <CricketMatchView initialMatch={match} />
+      {isChess ? (
+        <ChessMatchView initialMatch={match} />
+      ) : isTugOfWar ? (
+        <TugOfWarMatchView initialMatch={match} />
+      ) : (
+        <CricketMatchView initialMatch={match} />
+      )}
     </SectionErrorBoundary>
   );
 }

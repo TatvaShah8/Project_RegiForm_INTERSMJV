@@ -1,0 +1,220 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { KeyRound, RefreshCw, ExternalLink, Copy, Check } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { buildMatchSlug, parseVsTeams } from "@/lib/match-scoring";
+import type { DivisionScope } from "@/lib/admin-access";
+import type { ScheduleDay } from "@/lib/schedule";
+
+interface FixtureChoice {
+  sport: string;
+  matchSlug: string;
+  label: string;
+}
+
+export function MatchCodeGeneratorCard({
+  getToken,
+}: {
+  getToken: () => Promise<string>;
+}) {
+  const { toast } = useToast();
+  const [division, setDivision] = React.useState<DivisionScope>("boys");
+  const [sportFilter, setSportFilter] = React.useState<string>("CHESS");
+  const [fixtures, setFixtures] = React.useState<FixtureChoice[]>([]);
+  const [selectedSlug, setSelectedSlug] = React.useState("");
+  const [code, setCode] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch(`/api/schedule?division=${division}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active) return;
+        const days: ScheduleDay[] = data?.days ?? [];
+        const list: FixtureChoice[] = [];
+        for (const d of days) {
+          for (const s of d.sports) {
+            if (s.name.trim().toUpperCase() !== sportFilter) continue;
+            for (const m of s.matches) {
+              for (const p of m.pairings) {
+                const parsed = parseVsTeams(p.label);
+                if (!parsed) continue;
+                list.push({
+                  sport: s.name,
+                  matchSlug: buildMatchSlug(parsed.team1, parsed.team2, m.no),
+                  label: `${d.day} · Match ${m.no} (${m.time}): ${parsed.team1} VS ${parsed.team2}`,
+                });
+              }
+            }
+          }
+        }
+        setFixtures(list);
+        setSelectedSlug(list[0]?.matchSlug ?? "");
+        setCode(null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [division, sportFilter]);
+
+  React.useEffect(() => {
+    if (!selectedSlug) {
+      setCode(null);
+      return;
+    }
+    let active = true;
+    getToken()
+      .then((token) =>
+        fetch(
+          `/api/admin/scoring/code?division=${division}&sport=${encodeURIComponent(sportFilter)}&matchSlug=${encodeURIComponent(selectedSlug)}`,
+          { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
+        )
+      )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active) setCode(data?.code ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [division, getToken, selectedSlug, sportFilter]);
+
+  const handleGenerate = async () => {
+    if (!selectedSlug) return;
+    setBusy(true);
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/admin/scoring/code", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          division,
+          sport: sportFilter,
+          matchSlug: selectedSlug,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to generate code");
+      setCode(data.code);
+      toast({
+        title: "6-DIGIT MATCH CODE READY",
+        description: `Share code ${data.code} with the match scorer.`,
+      });
+    } catch (err) {
+      toast({
+        title: "CODE ERROR",
+        description: err instanceof Error ? err.message : "Failed",
+        variant: "destructive",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-amber-300/60 bg-amber-50/70 p-4 shadow-sm">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <KeyRound className="h-5 w-5 text-fest-orange" />
+          <div>
+            <h3 className="font-display text-base uppercase text-fest-deep">
+              Scorer 6-Digit Match Unlock Code
+            </h3>
+            <p className="text-xs text-fest-label">
+              Generate a 6-digit code for any match. Scorers must enter this code on the Scorer Portal.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/sc-9f3a-7b2e-match-scorer-48kP6"
+          target="_blank"
+          className="inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3 py-1.5 font-display text-xs uppercase text-fest-yellow"
+        >
+          Open Scorer Portal <ExternalLink className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      <div className="grid gap-2.5 md:grid-cols-[120px_150px_1fr_auto_auto]">
+        <select
+          value={division}
+          onChange={(e) => setDivision(e.target.value as DivisionScope)}
+          disabled={sportFilter === "TUG OF WAR"}
+          className="rounded-xl border border-fest-border bg-white px-3 py-2 text-xs font-bold uppercase disabled:bg-slate-100"
+        >
+          {sportFilter !== "TUG OF WAR" && <option value="boys">Boys</option>}
+          <option value="girls">Girls</option>
+        </select>
+
+        <select
+          value={sportFilter}
+          onChange={(e) => {
+            const nextSport = e.target.value;
+            setSportFilter(nextSport);
+            if (nextSport === "TUG OF WAR") {
+              setDivision("girls");
+            }
+          }}
+          className="rounded-xl border border-fest-border bg-white px-3 py-2 text-xs font-bold uppercase"
+        >
+          <option value="CHESS">Chess</option>
+          <option value="TUG OF WAR">Girls Tug of War</option>
+        </select>
+
+        <select
+          value={selectedSlug}
+          onChange={(e) => setSelectedSlug(e.target.value)}
+          className="rounded-xl border border-fest-border bg-white px-3 py-2 text-xs font-semibold"
+        >
+          {fixtures.length === 0 ? (
+            <option value="">No fixtures found</option>
+          ) : (
+            fixtures.map((f) => (
+              <option key={f.matchSlug} value={f.matchSlug}>
+                {f.label}
+              </option>
+            ))
+          )}
+        </select>
+
+        <div className="flex items-center gap-2 rounded-xl border border-fest-border bg-white px-3 py-1.5">
+          <span className="font-mono text-base font-bold tracking-[0.2em] text-fest-deep">
+            {code || "------"}
+          </span>
+          {code && (
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(code).catch(() => {});
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              }}
+              className="text-fest-orange"
+              title="Copy 6-digit code"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={busy || !selectedSlug}
+          onClick={handleGenerate}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-fest-yellow to-fest-orange px-4 py-2 font-display text-xs uppercase text-fest-ink shadow-xs"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
+          {code ? "Regenerate" : "Generate Code"}
+        </button>
+      </div>
+    </div>
+  );
+}

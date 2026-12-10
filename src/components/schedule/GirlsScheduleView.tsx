@@ -10,6 +10,7 @@ import {
   type ScheduleMatch,
   type ScheduleSport,
 } from "@/lib/schedule";
+import { buildMatchUrl, parseVsTeams } from "@/lib/match-scoring";
 import { SPORT_ICONS } from "@/components/landing/SportsIcons";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useRegister } from "@/lib/store";
@@ -217,15 +218,20 @@ function SportSection({
       {/* Match rows */}
       <div className="divide-y divide-fest-border/60">
         {sport.matches.map((m, mIdx) => (
-          <MatchRow key={mIdx} match={m} />
+          <MatchRow key={mIdx} match={m} sportName={sport.name} />
         ))}
       </div>
     </motion.div>
   );
 }
 
-function MatchRow({ match }: { match: ScheduleMatch }) {
+function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: string }) {
   const hasMultiple = match.pairings.length > 1;
+  const upperSport = sportName.trim().toUpperCase();
+  const hasMatchCenter =
+    upperSport === "CRICKET" ||
+    upperSport === "CHESS" ||
+    upperSport === "TUG OF WAR";
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">
@@ -281,12 +287,14 @@ function MatchRow({ match }: { match: ScheduleMatch }) {
           const colorB = getTeamColor(teamB);
           const isByeA = teamA.includes("(Bye)");
           const isByeB = teamB.includes("(Bye)");
+          const parsedTeams =
+            hasMatchCenter && !isByeA && !isByeB ? parseVsTeams(p.label) : null;
+          const matchHref = parsedTeams
+            ? buildMatchUrl("girls", sportName, parsedTeams.team1, parsedTeams.team2, match.no)
+            : null;
 
-          return (
-            <div
-              key={pIdx}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/70 bg-white/40 px-3 py-2 text-xs md:text-sm"
-            >
+          const rowContent = (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/70 bg-white/40 px-3 py-2 text-xs transition md:text-sm group-hover:border-fest-orange/50 group-hover:bg-white/80">
               <div className="flex items-center gap-2 font-bold text-fest-deep">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorA }} />
                 <span>{teamA}</span>
@@ -297,9 +305,16 @@ function MatchRow({ match }: { match: ScheduleMatch }) {
                 )}
               </div>
 
-              <span className="rounded-full bg-fest-orange/10 px-2 py-0.5 font-mono text-[10px] font-bold text-fest-orange">
-                VS
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-fest-orange/10 px-2 py-0.5 font-mono text-[10px] font-bold text-fest-orange">
+                  VS
+                </span>
+                {matchHref && (
+                  <span className="rounded-full bg-fest-deep px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-fest-yellow">
+                    Live / Score →
+                  </span>
+                )}
+              </div>
 
               <div className="flex items-center gap-2 font-bold text-fest-deep">
                 <span>{teamB}</span>
@@ -311,6 +326,14 @@ function MatchRow({ match }: { match: ScheduleMatch }) {
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorB }} />
               </div>
             </div>
+          );
+
+          return matchHref ? (
+            <Link key={pIdx} href={matchHref} className="group block">
+              {rowContent}
+            </Link>
+          ) : (
+            <div key={pIdx}>{rowContent}</div>
           );
         })}
       </div>

@@ -1,5 +1,9 @@
 import "server-only";
-import { matchScores, registrations } from "@/lib/mongodb";
+import { randomInt } from "node:crypto";
+import { authenticatedUser } from "@/lib/firebase-admin";
+import { isRootAdminUser } from "@/lib/admin-root-config";
+import { findScoringAllowlistEntry } from "@/lib/scoring-access-config";
+import { adminAccess, matchScores, registrations } from "@/lib/mongodb";
 import { imageUrls } from "@/lib/supabase";
 import { getLiveSchedule } from "@/lib/schedule-server";
 import {
@@ -7,11 +11,13 @@ import {
   parseVsTeams,
   slugifyPart,
   teamNameToBranch,
+  type ChessScoreData,
   type CricketScoreData,
   type MatchCenterRecord,
   type MatchPlayerEntry,
+  type TugOfWarScoreData,
 } from "@/lib/match-scoring";
-import type { DivisionScope } from "@/lib/admin-access";
+import type { AdminAccessProfile, DivisionScope } from "@/lib/admin-access";
 
 export interface ScheduleMatchLookup {
   division: DivisionScope;
@@ -34,6 +40,37 @@ function defaultCricketScore(): CricketScoreData {
     team2: { runs: 0, wickets: 0, overs: "0", yetToBat: true },
     summaryNote: "",
     liveNote: "",
+  };
+}
+
+export function defaultChessScore(): ChessScoreData {
+  return {
+    matchState: "upcoming",
+    clockDurationSec: 1200, // 20 minutes
+    clockStatus: "idle",
+    clockRemainingSec: 1200,
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    boards: [
+      { boardNo: 1, whiteSide: "none", result: "pending" },
+      { boardNo: 2, whiteSide: "none", result: "pending" },
+      { boardNo: 3, whiteSide: "none", result: "pending" },
+    ],
+    summaryNote: "",
+  };
+}
+
+export function defaultTugOfWarScore(): TugOfWarScoreData {
+  return {
+    matchState: "upcoming",
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    sets: [
+      { setNo: 1, status: "pending", winner: "pending", team1Playing: [], team2Playing: [] },
+      { setNo: 2, status: "pending", winner: "pending", team1Playing: [], team2Playing: [] },
+      { setNo: 3, status: "pending", winner: "pending", team1Playing: [], team2Playing: [] },
+    ],
+    summaryNote: "",
   };
 }
 
@@ -188,6 +225,46 @@ export async function getMatchCenterData(
   cricket.team1Players = team1Players;
   cricket.team2Players = team2Players;
 
+  const baseChess = defaultChessScore();
+  const savedChess =
+    savedDoc && typeof savedDoc.chess === "object" && savedDoc.chess
+      ? (savedDoc.chess as Partial<ChessScoreData>)
+      : {};
+  const chess: ChessScoreData = {
+    ...baseChess,
+    ...savedChess,
+    team1VerifiedPlayers: Array.isArray(savedChess.team1VerifiedPlayers)
+      ? savedChess.team1VerifiedPlayers
+      : [],
+    team2VerifiedPlayers: Array.isArray(savedChess.team2VerifiedPlayers)
+      ? savedChess.team2VerifiedPlayers
+      : [],
+    boards:
+      Array.isArray(savedChess.boards) && savedChess.boards.length === 3
+        ? savedChess.boards
+        : baseChess.boards,
+  };
+
+  const baseTugOfWar = defaultTugOfWarScore();
+  const savedTug =
+    savedDoc && typeof savedDoc.tugOfWar === "object" && savedDoc.tugOfWar
+      ? (savedDoc.tugOfWar as Partial<TugOfWarScoreData>)
+      : {};
+  const tugOfWar: TugOfWarScoreData = {
+    ...baseTugOfWar,
+    ...savedTug,
+    team1VerifiedPlayers: Array.isArray(savedTug.team1VerifiedPlayers)
+      ? savedTug.team1VerifiedPlayers
+      : [],
+    team2VerifiedPlayers: Array.isArray(savedTug.team2VerifiedPlayers)
+      ? savedTug.team2VerifiedPlayers
+      : [],
+    sets:
+      Array.isArray(savedTug.sets) && savedTug.sets.length === 3
+        ? savedTug.sets
+        : baseTugOfWar.sets,
+  };
+
   return {
     matchKey,
     division,
@@ -205,6 +282,8 @@ export async function getMatchCenterData(
     team2Name: lookup.team2Name,
     streamUrl: typeof savedDoc?.streamUrl === "string" ? savedDoc.streamUrl : "",
     cricket,
+    chess,
+    tugOfWar,
     updatedAt:
       savedDoc?.updatedAt instanceof Date
         ? savedDoc.updatedAt.toISOString()
@@ -212,4 +291,239 @@ export async function getMatchCenterData(
     updatedBy:
       typeof savedDoc?.updatedBy === "string" ? savedDoc.updatedBy : undefined,
   };
+}
+
+export async function authenticatedScorer(
+  request: Request
+): Promise<AdminAccessProfile> {
+  const user = await authenticatedUser(request);
+  const email = (user.email ?? "").trim().toLowerCase();
+
+  if (isRootAdminUser(user.uid, email)) {
+    return {
+      uid: user.uid,
+      email,
+      name: user.displayName || "Root Super Admin",
+      role: "super_admin",
+      permissions: ["manage_scoring"],
+      scope: { genders: [], sports: [] },
+      isRoot: true,
+    };
+  }
+
+  const configEntry = findScoringAllowlistEntry(user.uid, email);
+  if (configEntry) {
+    return {
+      uid: user.uid,
+      email,
+      name: configEntry.name || user.displayName || email,
+      role: "scorekeeper",
+      permissions: ["manage_scoring"],
+      scope: {
+        genders: configEntry.genders ?? [],
+        sports: (configEntry.sports ?? []).map((s) => s.trim().toUpperCase()),
+      },
+      isRoot: false,
+    };
+  }
+
+  const col = await adminAccess();
+  const doc = await col.findOne({
+    $or: [{ firebaseUid: user.uid }, ...(email ? [{ email }] : [])],
+  });
+  if (!doc || doc.status !== "active") throw new Error("FORBIDDEN");
+  const perms = Array.isArray(doc.permissions) ? doc.permissions : [];
+  if (!perms.includes("manage_scoring")) throw new Error("FORBIDDEN");
+
+  const rawScope = (doc.scope && typeof doc.scope === "object"
+    ? doc.scope
+    : {}) as { genders?: DivisionScope[]; sports?: string[] };
+  return {
+    uid: user.uid,
+    email,
+    name:
+      (typeof doc.name === "string" && doc.name.trim()) ||
+      user.displayName ||
+      email,
+    role: "scorekeeper",
+    permissions: ["manage_scoring"],
+    scope: {
+      genders: Array.isArray(rawScope.genders) ? rawScope.genders : [],
+      sports: Array.isArray(rawScope.sports) ? rawScope.sports : [],
+    },
+    isRoot: false,
+  };
+}
+
+export async function getMatchAccessCode(
+  matchKey: string
+): Promise<{ code: string | null; generatedAt?: string; generatedBy?: string }> {
+  const col = await matchScores();
+  const doc = await col.findOne(
+    { matchKey },
+    { projection: { accessCode: 1, accessCodeAt: 1, accessCodeBy: 1 } }
+  );
+  return {
+    code: typeof doc?.accessCode === "string" ? doc.accessCode : null,
+    generatedAt:
+      doc?.accessCodeAt instanceof Date
+        ? doc.accessCodeAt.toISOString()
+        : undefined,
+    generatedBy:
+      typeof doc?.accessCodeBy === "string" ? doc.accessCodeBy : undefined,
+  };
+}
+
+export async function generateMatchAccessCode(
+  division: DivisionScope,
+  sport: string,
+  matchSlug: string,
+  actorEmail: string
+): Promise<{ code: string; generatedAt: string; generatedBy: string }> {
+  const matchKey = buildMatchKey(division, sport, matchSlug);
+  const code = String(randomInt(100000, 1000000));
+  const now = new Date();
+  const col = await matchScores();
+  await col.updateOne(
+    { matchKey },
+    {
+      $set: {
+        matchKey,
+        division,
+        sport,
+        matchSlug,
+        accessCode: code,
+        accessCodeAt: now,
+        accessCodeBy: actorEmail,
+        updatedAt: now,
+      },
+      $setOnInsert: { createdAt: now },
+    },
+    { upsert: true }
+  );
+  return {
+    code,
+    generatedAt: now.toISOString(),
+    generatedBy: actorEmail,
+  };
+}
+
+export async function verifyMatchAccessCode(
+  matchKey: string,
+  code: string
+): Promise<boolean> {
+  const clean = code.trim();
+  if (!/^\d{6}$/.test(clean)) return false;
+  const col = await matchScores();
+  const doc = await col.findOne(
+    { matchKey },
+    { projection: { accessCode: 1 } }
+  );
+  return typeof doc?.accessCode === "string" && doc.accessCode === clean;
+}
+
+export async function verifySportPlayerPass(
+  rawPassOrGr: string,
+  teamName: string,
+  division: DivisionScope,
+  sportName: string
+): Promise<
+  | { ok: true; player: MatchPlayerEntry }
+  | { ok: false; error: string }
+> {
+  const trimmed = rawPassOrGr.trim();
+  const passMatch = trimmed.match(/\/pass\/([^/?#]+)/i);
+  const passId = (passMatch?.[1] ? decodeURIComponent(passMatch[1]) : trimmed)
+    .replace(/^#/, "")
+    .trim()
+    .toLowerCase();
+
+  const branch = teamNameToBranch(teamName);
+  const expectedGender = division === "girls" ? "FEMALE" : "MALE";
+  const targetSport = sportName.trim().toUpperCase();
+
+  const col = await registrations();
+  const doc = await col.findOne(
+    {
+      $or: [
+        { passNo: `#${passId}` },
+        { passNo: passId },
+        { grnumber: trimmed.toUpperCase() },
+      ],
+    },
+    {
+      projection: {
+        firstName: 1,
+        surname: 1,
+        branch: 1,
+        gender: 1,
+        registrationStatus: 1,
+        indoor: 1,
+        outdoor: 1,
+        jerseyNumber: 1,
+        imagePaths: 1,
+      },
+    }
+  );
+
+  if (!doc) {
+    return { ok: false, error: "Pass not found in registrations." };
+  }
+  if (doc.registrationStatus !== "completed") {
+    return { ok: false, error: "Registration is not completed." };
+  }
+  if (String(doc.gender || "").toUpperCase() !== expectedGender) {
+    return {
+      ok: false,
+      error: `Player is not in the ${division.toUpperCase()} division.`,
+    };
+  }
+  if (
+    branch &&
+    String(doc.branch || "").trim().toLowerCase() !== branch.toLowerCase()
+  ) {
+    return {
+      ok: false,
+      error: `Player belongs to ${doc.branch || "another branch"}, not ${teamName}.`,
+    };
+  }
+
+  const allSports = [
+    ...(Array.isArray(doc.indoor) ? doc.indoor : []),
+    ...(Array.isArray(doc.outdoor) ? doc.outdoor : []),
+  ].map((s) => String(s).trim().toUpperCase());
+
+  if (!allSports.includes(targetSport)) {
+    return {
+      ok: false,
+      error: `This participant is NOT registered for ${targetSport}.`,
+    };
+  }
+
+  const urls = await imageUrls(
+    Array.isArray(doc.imagePaths) ? doc.imagePaths.slice(0, 1) : []
+  ).catch(() => []);
+  const name =
+    [doc.firstName, doc.surname]
+      .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+      .join(" ") || "Player";
+
+  return {
+    ok: true,
+    player: {
+      name,
+      role: `Verified ${sportName} Player`,
+      jerseyNumber:
+        typeof doc.jerseyNumber === "number" ? doc.jerseyNumber : null,
+      photoUrl: urls[0] ?? undefined,
+    },
+  };
+}
+
+export async function verifyChessPlayerPass(
+  rawPassOrGr: string,
+  teamName: string,
+  division: DivisionScope
+) {
+  return verifySportPlayerPass(rawPassOrGr, teamName, division, "CHESS");
 }

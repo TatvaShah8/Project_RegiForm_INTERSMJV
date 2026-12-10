@@ -188,7 +188,8 @@ function SportSection({
 
 function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: string }) {
   const hasMultiple = match.pairings.length > 1;
-  const isCricket = sportName.trim().toUpperCase() === "CRICKET";
+  const upperSport = sportName.trim().toUpperCase();
+  const hasMatchCenter = upperSport === "CRICKET" || upperSport === "CHESS";
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">
@@ -242,7 +243,7 @@ function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: strin
           const [teamA, teamB] = p.label.split(" VS ");
           const colorA = TEAM_COLORS[teamA] ?? "#D97706";
           const colorB = TEAM_COLORS[teamB] ?? "#0D7377";
-          const parsedTeams = isCricket ? parseVsTeams(p.label) : null;
+          const parsedTeams = hasMatchCenter ? parseVsTeams(p.label) : null;
           const matchHref = parsedTeams
             ? buildMatchUrl("boys", sportName, parsedTeams.team1, parsedTeams.team2, match.no)
             : null;

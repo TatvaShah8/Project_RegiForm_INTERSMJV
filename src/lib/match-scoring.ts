@@ -52,6 +52,60 @@ export interface CricketScoreData {
   team2Players?: MatchPlayerEntry[];
 }
 
+export type ChessMatchState = "upcoming" | "live" | "completed";
+export type ChessBoardResult = "pending" | "team1" | "team2" | "draw";
+export type ChessWhiteSide = "none" | "team1" | "team2";
+
+export interface ChessBoardEntry {
+  boardNo: 1 | 2 | 3;
+  team1Player?: MatchPlayerEntry;
+  team2Player?: MatchPlayerEntry;
+  /** Which team won toss / plays White on this board */
+  whiteSide: ChessWhiteSide;
+  result: ChessBoardResult;
+}
+
+export interface ChessScoreData {
+  matchState: ChessMatchState;
+  /** ISO timestamp when 20-minute clock started */
+  clockStartedAt?: string;
+  /** Remaining seconds if paused, or total duration (default 1200 = 20 mins) */
+  clockDurationSec: number;
+  clockStatus: "idle" | "running" | "paused" | "finished";
+  /** Remaining seconds snapshot when paused */
+  clockRemainingSec?: number;
+  /** Verified scanned players for Team 1 (up to 3) */
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  /** Verified scanned players for Team 2 (up to 3) */
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  /** 3 boards */
+  boards: ChessBoardEntry[];
+  summaryNote?: string;
+}
+
+export type TugOfWarMatchState = "upcoming" | "toss" | "live" | "completed";
+export type TugOfWarSetStatus = "pending" | "live" | "completed" | "not_needed";
+export type TugOfWarSide = "left" | "right";
+
+export interface TugOfWarSetEntry {
+  setNo: 1 | 2 | 3;
+  status: TugOfWarSetStatus;
+  winner: "pending" | "team1" | "team2";
+  team1Side?: TugOfWarSide;
+  team1Playing: MatchPlayerEntry[];
+  team2Playing: MatchPlayerEntry[];
+}
+
+export interface TugOfWarScoreData {
+  matchState: TugOfWarMatchState;
+  tossWinner?: string;
+  tossSideChoice?: TugOfWarSide;
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  sets: TugOfWarSetEntry[];
+  summaryNote?: string;
+}
+
 export interface MatchCenterRecord {
   matchKey: string;
   division: DivisionScope;
@@ -66,8 +120,40 @@ export interface MatchCenterRecord {
   team2Name: string;
   streamUrl?: string;
   cricket: CricketScoreData;
+  chess?: ChessScoreData;
+  tugOfWar?: TugOfWarScoreData;
   updatedAt?: string;
   updatedBy?: string;
+}
+
+export function computeTugOfWarTotals(sets: TugOfWarSetEntry[]): {
+  team1Sets: number;
+  team2Sets: number;
+} {
+  let team1Sets = 0;
+  let team2Sets = 0;
+  for (const s of sets) {
+    if (s.winner === "team1") team1Sets += 1;
+    else if (s.winner === "team2") team2Sets += 1;
+  }
+  return { team1Sets, team2Sets };
+}
+
+export function computeChessTotals(boards: ChessBoardEntry[]): {
+  team1Points: number;
+  team2Points: number;
+} {
+  let team1Points = 0;
+  let team2Points = 0;
+  for (const b of boards) {
+    if (b.result === "team1") team1Points += 1;
+    else if (b.result === "team2") team2Points += 1;
+    else if (b.result === "draw") {
+      team1Points += 0.5;
+      team2Points += 0.5;
+    }
+  }
+  return { team1Points, team2Points };
 }
 
 export function slugifyPart(value: string): string {
