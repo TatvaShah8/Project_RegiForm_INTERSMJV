@@ -65,6 +65,7 @@ export interface RegisterState {
   isVerified: boolean;
   hasDatabaseAccess?: boolean;
   hasFoodAccess?: boolean;
+  hasScoringAccess?: boolean;
 
   set: <K extends keyof RegisterState>(key: K, value: RegisterState[K]) => void;
   toggleSport: (kind: "outdoor" | "indoor", name: string) => { ok: boolean; reason?: string };
@@ -135,6 +136,7 @@ const initial = {
   isVerified: false,
   hasDatabaseAccess: false,
   hasFoodAccess: false,
+  hasScoringAccess: false,
 };
 
 const dummyStorage = {

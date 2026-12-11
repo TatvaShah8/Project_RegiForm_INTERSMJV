@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { X, QrCode, Database, Utensils } from "lucide-react";
+import { X, QrCode, Database, Utensils, Trophy } from "lucide-react";
 import { useRegister, selectAge } from "@/lib/store";
 import {
   FEST_NAME,
@@ -209,6 +209,17 @@ export function IdPass({
                     >
                       <Utensils className="h-3 w-3" />
                       <span>Food Dashboard</span>
+                    </Link>
+                  )}
+                  {s.hasScoringAccess && (
+                    <Link
+                      href="/sc-9f3a-7b2e-match-scorer-48kP6"
+                      onClick={() => onOpenChange(false)}
+                      className="inline-flex items-center gap-1 rounded-full border border-sky-600/40 bg-sky-500/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-sky-700 shadow-xs transition hover:bg-sky-600 hover:text-white active:scale-95"
+                      title="Open Match Scoring Dashboard"
+                    >
+                      <Trophy className="h-3 w-3" />
+                      <span>Scoring Dashboard</span>
                     </Link>
                   )}
                 </div>

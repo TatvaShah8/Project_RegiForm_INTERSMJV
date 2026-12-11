@@ -293,6 +293,26 @@ export async function getMatchCenterData(
   };
 }
 
+export async function hasScoringCoordinatorAccess(user: {
+  uid: string;
+  email?: string;
+}): Promise<boolean> {
+  const email = (user.email ?? "").trim().toLowerCase();
+  if (isRootAdminUser(user.uid, email)) return true;
+  if (findScoringAllowlistEntry(user.uid, email)) return true;
+  try {
+    const col = await adminAccess();
+    const doc = await col.findOne({
+      $or: [{ firebaseUid: user.uid }, ...(email ? [{ email }] : [])],
+    });
+    if (!doc || doc.status !== "active") return false;
+    const perms = Array.isArray(doc.permissions) ? doc.permissions : [];
+    return perms.includes("manage_scoring");
+  } catch {
+    return false;
+  }
+}
+
 export async function authenticatedScorer(
   request: Request
 ): Promise<AdminAccessProfile> {
