@@ -343,14 +343,6 @@ export default function EditSportsRegistrationPage() {
       return;
     }
 
-    if (!firstName.trim() || !surname.trim()) {
-      toast({ title: "NAME REQUIRED", description: "First name and surname are required.", variant: "destructive" });
-      return;
-    }
-    if (!dobStr) {
-      toast({ title: "DOB REQUIRED", description: "Please enter your date of birth.", variant: "destructive" });
-      return;
-    }
     if (totalSelected < 1) {
       toast({ title: "SELECT A SPORT", description: "Select at least 1 sport.", variant: "destructive" });
       return;
@@ -360,25 +352,8 @@ export default function EditSportsRegistrationPage() {
     try {
       const token = await auth.currentUser.getIdToken();
       const form = new FormData();
-      form.set("firstName", firstName.trim());
-      form.set("middleName", middleName.trim());
-      form.set("surname", surname.trim());
-      form.set("mobile", mobile.trim());
-      form.set("dob", new Date(`${dobStr}T00:00:00.000Z`).toISOString());
-      form.set("bloodGroup", bloodGroup);
-      form.set("homeTown", homeTown.trim());
-      form.set("college", college.trim());
-      form.set("course", course.trim());
-      form.set("year", year);
-      form.set("emergency", emergency.trim());
-      form.set("relation", relation);
-      form.set("tshirt", tshirt);
-      form.set("waist", waist);
       form.set("outdoor", JSON.stringify(outdoor));
       form.set("indoor", JSON.stringify(indoor));
-      if (newPhotoBlob) {
-        form.set("image", newPhotoBlob, "portrait.jpg");
-      }
 
       const res = await fetch("/api/registration/edit-sports", {
         method: "PATCH",
@@ -387,20 +362,17 @@ export default function EditSportsRegistrationPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(json?.error || "Could not update registration");
+        throw new Error(json?.error || "Could not update sports selection");
       }
 
       const refreshed = await loadRegistration();
       if (refreshed) {
         s.loginAccount(refreshed);
       }
-      setNewPhotoBlob(null);
 
       toast({
-        title: "REGISTRATION UPDATED ✓",
-        description: json.reverificationRequired
-          ? "Saved! Because you changed your name or photo, committee re-verification is required."
-          : "All your updated details are saved to the database and ID pass.",
+        title: "SPORTS UPDATED ✓",
+        description: "Your updated sports selection is saved to the database and ID pass.",
       });
     } catch (err: any) {
       toast({
@@ -499,290 +471,43 @@ export default function EditSportsRegistrationPage() {
             </div>
 
             {/* Locked Account & Identity Summary */}
-            <div className="rounded-2xl border border-white/80 bg-white/65 p-4 shadow-sm backdrop-blur-xl">
-              <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-fest-label">
-                <Lock className="h-3.5 w-3.5 text-fest-orange" />
-                <span>Locked Official Fields (Cannot Be Changed)</span>
-              </div>
-              <div className="flex flex-wrap gap-2 font-mono text-xs">
-                <span className="rounded-lg border border-black/10 bg-white/80 px-3 py-1.5">
-                  GR: <b className="text-fest-deep">{s.grNo || "—"}</b>
-                </span>
-                <span className="rounded-lg border border-black/10 bg-white/80 px-3 py-1.5">
-                  Branch: <b className="text-fest-deep">{s.branch || "—"}</b>
-                </span>
-                <span className="rounded-lg border border-black/10 bg-white/80 px-3 py-1.5">
-                  Gender: <b className="text-fest-deep">{s.gender || "—"}</b>
-                </span>
-                <span className="rounded-lg border border-fest-orange/30 bg-fest-orange/10 px-3 py-1.5 text-fest-orange font-bold">
-                  Jersey #{s.jerseyNumber || "—"}
-                </span>
-                <span className="rounded-lg border border-black/10 bg-white/80 px-3 py-1.5">
-                  Email: <b className="text-fest-deep">{s.email || "—"}</b>
-                </span>
-              </div>
-            </div>
-
-            {/* Re-verification Warning */}
-            {requiresReverification && (
-              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/15 p-4 text-xs text-amber-950">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                <p>
-                  <strong>Re-verification Notice:</strong> Because you edited your <b>name</b> or <b>portrait photo</b>, your pass will return to <b>UNVERIFIED</b> until the committee re-verifies it.
-                </p>
-              </div>
-            )}
-
-            {/* Photo & Personal Details */}
-            <div className="rounded-3xl border border-white/85 bg-white/70 p-6 shadow-md backdrop-blur-xl space-y-5">
-              <h2 className="font-display text-lg uppercase tracking-wide text-fest-deep">
-                1. Portrait Photo &amp; Personal Details
-              </h2>
-
-              <div className="flex flex-wrap items-center gap-4">
-                {photoPreview ? (
-                  <img
-                    src={photoPreview}
-                    alt="Portrait preview"
-                    className="h-24 w-20 rounded-xl border border-black/15 object-cover shadow-xs"
-                  />
-                ) : (
-                  <div className="flex h-24 w-20 items-center justify-center rounded-xl border border-dashed border-black/20 bg-white/60 text-xs text-fest-label">
-                    No Photo
-                  </div>
-                )}
-                <div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handlePhotoChange}
-                    className="hidden"
-                  />
-                  <div className="flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 rounded-xl border border-fest-orange/40 bg-fest-orange/10 px-4 py-2 font-display text-xs uppercase tracking-wider text-fest-orange transition hover:bg-fest-orange hover:text-fest-ink"
-                    >
-                      <Upload className="h-3.5 w-3.5" />
-                      <span>{newPhotoBlob ? "Change Selected Photo" : "Upload New Photo (Optional)"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openCamera()}
-                      className="inline-flex items-center gap-2 rounded-xl bg-fest-deep px-4 py-2 font-display text-xs uppercase tracking-wider text-fest-yellow shadow-xs transition hover:bg-fest-deep/90"
-                    >
-                      <Camera className="h-3.5 w-3.5" />
-                      <span>Capture Live Photo</span>
-                    </button>
-                  </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-fest-label">
-                    Leave as-is to keep your current portrait photo.
-                  </p>
+            <div className="rounded-2xl border border-white/80 bg-white/65 p-5 shadow-sm backdrop-blur-xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-fest-label">
+                  <Lock className="h-3.5 w-3.5 text-fest-orange" />
+                  <span>Locked Player Profile (Only Sports Selection Can Be Changed)</span>
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Field label="First Name" required>
-                  <Input
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="First Name"
-                    className="bg-white/85"
+              <div className="flex flex-wrap items-center gap-4">
+                {photoPreview && (
+                  <img
+                    src={photoPreview}
+                    alt="Player portrait"
+                    className="h-20 w-16 rounded-xl border border-black/15 object-cover shadow-xs"
                   />
-                </Field>
-                <Field label="Middle Name">
-                  <Input
-                    value={middleName}
-                    onChange={(e) => setMiddleName(e.target.value)}
-                    placeholder="Middle Name"
-                    className="bg-white/85"
-                  />
-                </Field>
-                <Field label="Surname" required>
-                  <Input
-                    value={surname}
-                    onChange={(e) => setSurname(e.target.value)}
-                    placeholder="Surname"
-                    className="bg-white/85"
-                  />
-                </Field>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Field label="Date of Birth" required>
-                  <Input
-                    type="date"
-                    value={dobStr}
-                    onChange={(e) => setDobStr(e.target.value)}
-                    className="bg-white/85"
-                  />
-                </Field>
-                <Field label="Blood Group" required>
-                  <Select value={bloodGroup} onValueChange={setBloodGroup}>
-                    <SelectTrigger className="bg-white/85">
-                      <SelectValue placeholder="Select Blood Group" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {BLOOD_GROUPS.map((bg) => (
-                        <SelectItem key={bg} value={bg}>
-                          {bg}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field label="Home Town" required>
-                  <Input
-                    value={homeTown}
-                    onChange={(e) => setHomeTown(e.target.value)}
-                    placeholder="Home Town"
-                    className="bg-white/85"
-                  />
-                </Field>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Field label="College / University" required>
-                  <Input
-                    value={college}
-                    onChange={(e) => setCollege(e.target.value)}
-                    placeholder="College"
-                    className="bg-white/85"
-                  />
-                </Field>
-                <Field label="Course / Branch" required>
-                  <Input
-                    value={course}
-                    onChange={(e) => setCourse(e.target.value)}
-                    placeholder="Course"
-                    className="bg-white/85"
-                  />
-                </Field>
-                <Field label="Year of Study" required>
-                  <Select value={year} onValueChange={setYear}>
-                    <SelectTrigger className="bg-white/85">
-                      <SelectValue placeholder="Select Year" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {YEARS_OF_STUDY.map((y) => (
-                        <SelectItem key={y} value={y}>
-                          {y}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-            </div>
-
-            {/* Contact & Emergency */}
-            <div className="rounded-3xl border border-white/85 bg-white/70 p-6 shadow-md backdrop-blur-xl space-y-4">
-              <h2 className="font-display text-lg uppercase tracking-wide text-fest-deep">
-                2. Contact &amp; Emergency Details
-              </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Field label="Mobile Number" required>
-                  <Input
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    placeholder="10-digit mobile"
-                    className="bg-white/85"
-                  />
-                </Field>
-                <Field label="Emergency Contact" required>
-                  <Input
-                    value={emergency}
-                    onChange={(e) => setEmergency(e.target.value)}
-                    placeholder="Emergency mobile"
-                    className="bg-white/85"
-                  />
-                </Field>
-                <Field label="Relation" required>
-                  <Select value={relation} onValueChange={setRelation}>
-                    <SelectTrigger className="bg-white/85">
-                      <SelectValue placeholder="Select Relation" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {RELATIONS.map((rel) => (
-                        <SelectItem key={rel} value={rel}>
-                          {rel}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-            </div>
-
-            {/* Kit Sizes */}
-            <div className="rounded-3xl border border-white/85 bg-white/70 p-6 shadow-md backdrop-blur-xl space-y-5">
-              <h2 className="font-display text-lg uppercase tracking-wide text-fest-deep">
-                3. Kit Sizes
-              </h2>
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                <Field
-                  label="Jersey / T-Shirt Size"
-                  required
-                  right={
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSizeModalCategory("jersey");
-                        setSizeModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-fest-orange/40 bg-fest-orange/10 px-2.5 py-1 text-[11px] font-bold text-fest-orange"
-                    >
-                      <Ruler className="h-3 w-3" />
-                      <span>Size Chart</span>
-                    </button>
-                  }
-                >
-                  <PillGroup
-                    ariaLabel="Jersey size"
-                    options={jerseySizes}
-                    value={tshirt}
-                    onChange={setTshirt}
-                  />
-                  {jerseyInfo && (
-                    <p className="mt-2 font-mono text-[11px] text-fest-label">
-                      Chest: <b className="text-fest-deep">{jerseyInfo.chest}&quot;</b> · Length:{" "}
-                      <b className="text-fest-deep">{jerseyInfo.length}&quot;</b>
-                    </p>
-                  )}
-                </Field>
-
-                <Field
-                  label="Track Pant Size"
-                  required
-                  right={
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSizeModalCategory("track-pants");
-                        setSizeModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-fest-orange/40 bg-fest-orange/10 px-2.5 py-1 text-[11px] font-bold text-fest-orange"
-                    >
-                      <Ruler className="h-3 w-3" />
-                      <span>Size Chart</span>
-                    </button>
-                  }
-                >
-                  <PillGroup
-                    ariaLabel="Track pant size"
-                    options={pantSizes}
-                    value={waist}
-                    onChange={setWaist}
-                  />
-                  {pantInfo && (
-                    <p className="mt-2 font-mono text-[11px] text-fest-label">
-                      Waist: <b className="text-fest-deep">{pantInfo.waist}&quot;</b> · Length:{" "}
-                      <b className="text-fest-deep">{pantInfo.length}&quot;</b>
-                    </p>
-                  )}
-                </Field>
+                )}
+                <div className="space-y-1.5">
+                  <p className="font-display text-lg uppercase text-fest-deep">
+                    {[firstName, middleName, surname].filter(Boolean).join(" ") || "—"}
+                  </p>
+                  <div className="flex flex-wrap gap-2 font-mono text-xs">
+                    <span className="rounded-lg border border-black/10 bg-white/80 px-2.5 py-1">
+                      GR: <b className="text-fest-deep">{s.grNo || "—"}</b>
+                    </span>
+                    <span className="rounded-lg border border-black/10 bg-white/80 px-2.5 py-1">
+                      Branch: <b className="text-fest-deep">{s.branch || "—"}</b>
+                    </span>
+                    <span className="rounded-lg border border-black/10 bg-white/80 px-2.5 py-1">
+                      Gender: <b className="text-fest-deep">{s.gender || "—"}</b>
+                    </span>
+                    <span className="rounded-lg border border-fest-orange/30 bg-fest-orange/10 px-2.5 py-1 text-fest-orange font-bold">
+                      Jersey #{s.jerseyNumber || "—"}
+                    </span>
+                    <span className="rounded-lg border border-black/10 bg-white/80 px-2.5 py-1">
+                      Kit: <b className="text-fest-deep">{tshirt || "—"} / {waist || "—"}</b>
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -790,7 +515,7 @@ export default function EditSportsRegistrationPage() {
             <div className="rounded-3xl border border-white/85 bg-white/70 p-6 shadow-md backdrop-blur-xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-lg uppercase tracking-wide text-fest-deep">
-                  4. Sports Selection
+                  Sports Selection
                 </h2>
                 <span className="rounded-full border border-fest-orange/35 bg-fest-orange/10 px-3 py-1 font-mono text-xs font-bold text-fest-orange">
                   {isBhavnagar ? `${totalSelected} Selected (Unlimited)` : `${totalSelected} / 3 Selected`}
