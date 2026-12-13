@@ -110,6 +110,20 @@ export interface CricketScoreData {
   team2Players?: MatchPlayerEntry[];
 }
 
+/**
+ * Controls whether public live scoring / match center pages & schedule links are visible.
+ * - Enabled automatically on localhost (development) and Vercel Preview deployments.
+ * - Disabled on Production website unless NEXT_PUBLIC_SCORING_ENABLED="true".
+ */
+export function isScoringEnabled(): boolean {
+  const explicit = process.env.NEXT_PUBLIC_SCORING_ENABLED;
+  if (explicit === "true") return true;
+  if (explicit === "false") return false;
+  if (process.env.NODE_ENV === "development") return true;
+  if (process.env.NEXT_PUBLIC_VERCEL_ENV === "preview") return true;
+  return false;
+}
+
 export function formatBallsToOvers(legalBalls: number): string {
   const b = Math.max(0, Math.floor(legalBalls));
   const ov = Math.floor(b / 6);

@@ -10,7 +10,7 @@ import {
   type ScheduleMatch,
   type ScheduleSport,
 } from "@/lib/schedule";
-import { buildMatchUrl, parseVsTeams } from "@/lib/match-scoring";
+import { buildMatchUrl, isScoringEnabled, parseVsTeams } from "@/lib/match-scoring";
 import { SPORT_ICONS } from "@/components/landing/SportsIcons";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useRegister } from "@/lib/store";
@@ -229,10 +229,11 @@ function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: strin
   const hasMultiple = match.pairings.length > 1;
   const upperSport = sportName.trim().toUpperCase();
   const hasMatchCenter =
-    upperSport === "CRICKET" ||
-    upperSport === "CHESS" ||
-    upperSport === "TUG OF WAR" ||
-    upperSport === "CARROM";
+    isScoringEnabled() &&
+    (upperSport === "CRICKET" ||
+      upperSport === "CHESS" ||
+      upperSport === "TUG OF WAR" ||
+      upperSport === "CARROM");
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">

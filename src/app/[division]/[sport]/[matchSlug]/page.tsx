@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getMatchCenterData } from "@/lib/match-scoring-server";
+import { isScoringEnabled } from "@/lib/match-scoring";
 import { CricketMatchView } from "@/components/match/CricketMatchView";
 import { ChessMatchView } from "@/components/match/ChessMatchView";
 import { TugOfWarMatchView } from "@/components/match/TugOfWarMatchView";
@@ -36,6 +37,9 @@ export default async function MatchCenterPage({
 }: {
   params: Promise<{ division: string; sport: string; matchSlug: string }>;
 }) {
+  if (!isScoringEnabled()) {
+    notFound();
+  }
   const { division, sport, matchSlug } = await params;
   if (division !== "boys" && division !== "girls") {
     notFound();
