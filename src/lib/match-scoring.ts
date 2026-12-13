@@ -35,21 +35,114 @@ export interface MatchFanPoll {
   team2Votes: number;
 }
 
+export interface CricketBatterStat {
+  name: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  isOut: boolean;
+  dismissalText?: string;
+}
+
+export interface CricketBowlerStat {
+  name: string;
+  legalBalls: number;
+  runsConceded: number;
+  wickets: number;
+  wides: number;
+  noBalls: number;
+}
+
+export interface CricketInningsDetails {
+  battingTeam: "team1" | "team2";
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  extras: { wide: number; noBall: number; penalty?: number };
+  batters: CricketBatterStat[];
+  bowlers: CricketBowlerStat[];
+  currentStriker?: string;
+  currentNonStriker?: string;
+  currentBowler?: string;
+  recentBalls: string[];
+}
+
+export interface CricketSuperOverData {
+  active: boolean;
+  team1Runs: number;
+  team1Wickets: number;
+  team1Balls: number;
+  team2Runs: number;
+  team2Wickets: number;
+  team2Balls: number;
+  winner?: string;
+}
+
 export interface CricketScoreData {
   matchState: CricketMatchState;
+  stage?: "league" | "semi_final" | "final";
+  isFinal?: boolean;
   tossWinner?: string;
   tossDecision?: "bat" | "bowl";
   totalOvers?: number;
+  maxOversPerBowler?: number;
+  powerplayOvers?: number;
+  bowlingPattern?: number[];
+  inningsNumber?: 1 | 2;
+  freeHit?: boolean;
   team1: TeamInningsScore;
   team2: TeamInningsScore;
+  innings1?: CricketInningsDetails;
+  innings2?: CricketInningsDetails;
+  superOver?: CricketSuperOverData;
   /** Optional short ticker/status e.g. "BHV need 24 runs in 18 balls" or "Bhavnagar Warriors won by 15 runs" */
   summaryNote?: string;
   /** Optional current crease / live commentary note */
   liveNote?: string;
   playerOfTheMatch?: PlayerOfTheMatch;
   poll?: MatchFanPoll;
+  team1VerifiedPlayers?: MatchPlayerEntry[];
+  team2VerifiedPlayers?: MatchPlayerEntry[];
+  team1Playing?: MatchPlayerEntry[];
+  team2Playing?: MatchPlayerEntry[];
   team1Players?: MatchPlayerEntry[];
   team2Players?: MatchPlayerEntry[];
+}
+
+export function formatBallsToOvers(legalBalls: number): string {
+  const b = Math.max(0, Math.floor(legalBalls));
+  const ov = Math.floor(b / 6);
+  const rem = b % 6;
+  return rem === 0 ? String(ov) : `${ov}.${rem}`;
+}
+
+/**
+ * Returns the maximum overs a bowler is allowed to bowl given an optional
+ * tournament bowling quota pattern (e.g. [3, 3, 2, 2] for 10-over Boys League).
+ */
+export function getBowlerAllowedMaxOvers(
+  bowlers: CricketBowlerStat[],
+  bowlerName: string,
+  fallbackMax: number,
+  bowlingPattern?: number[]
+): number {
+  if (!bowlingPattern || bowlingPattern.length === 0) {
+    return fallbackMax;
+  }
+  const sorted = [...bowlingPattern].sort((a, b) => b - a);
+  let allowed = sorted[0] ?? fallbackMax;
+  const others = bowlers.filter((b) => b.name !== bowlerName);
+  for (let k = allowed; k >= 2; k--) {
+    const slotsAtLeastK = sorted.filter((v) => v >= k).length;
+    const othersAtLeastK = others.filter(
+      (b) => Math.ceil(b.legalBalls / 6) >= k
+    ).length;
+    if (othersAtLeastK >= slotsAtLeastK) {
+      allowed = Math.min(allowed, k - 1);
+    }
+  }
+  return Math.max(1, allowed);
 }
 
 export type ChessMatchState = "upcoming" | "live" | "completed";
@@ -106,6 +199,89 @@ export interface TugOfWarScoreData {
   summaryNote?: string;
 }
 
+export type CarromMatchState = "upcoming" | "toss" | "live" | "completed";
+export type CarromRoundStatus = "pending" | "live" | "completed" | "not_needed";
+
+export interface CarromRoundEntry {
+  roundNo: 1 | 2 | 3;
+  format: "Singles" | "Doubles";
+  status: CarromRoundStatus;
+  winner: "pending" | "team1" | "team2";
+  team1Score?: number;
+  team2Score?: number;
+  team1Players: MatchPlayerEntry[];
+  team2Players: MatchPlayerEntry[];
+  clockStatus: "idle" | "running" | "paused" | "finished";
+  clockDurationSec: number; // 600 = 10 minutes
+  clockStartedAt?: string;
+  clockRemainingSec?: number;
+}
+
+export interface CarromScoreData {
+  matchState: CarromMatchState;
+  tossWinner?: string;
+  tossDecision?: string;
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  rounds: CarromRoundEntry[];
+  summaryNote?: string;
+}
+
+export type FootballMatchState =
+  | "upcoming"
+  | "toss"
+  | "half1"
+  | "halftime"
+  | "half2"
+  | "penalties"
+  | "completed";
+
+export interface FootballEvent {
+  id: string;
+  half: 1 | 2;
+  minute: number;
+  team: "team1" | "team2";
+  type: "goal" | "yellow" | "red";
+  playerName?: string;
+}
+
+export interface FootballPenaltyKick {
+  kickNo: number;
+  team: "team1" | "team2";
+  playerName?: string;
+  result: "scored" | "missed";
+}
+
+export interface FootballScoreData {
+  matchState: FootballMatchState;
+  tossWinner?: string;
+  tossDecision?: "kickoff" | "side";
+  halfDurationSec: number; // 1200 = 20 minutes per half
+  currentHalf: 1 | 2;
+  clockStatus: "idle" | "running" | "paused" | "finished";
+  clockStartedAt?: string;
+  clockRemainingSec: number;
+  team1Score: number;
+  team2Score: number;
+  team1Half1: number;
+  team1Half2: number;
+  team2Half1: number;
+  team2Half2: number;
+  events: FootballEvent[];
+  penaltiesActive: boolean;
+  penaltyKicks: FootballPenaltyKick[];
+  team1Penalties: number;
+  team2Penalties: number;
+  winner?: "team1" | "team2" | "draw";
+  summaryNote?: string;
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  team1Playing: MatchPlayerEntry[];
+  team2Playing: MatchPlayerEntry[];
+  team1Players?: MatchPlayerEntry[];
+  team2Players?: MatchPlayerEntry[];
+}
+
 export interface MatchCenterRecord {
   matchKey: string;
   division: DivisionScope;
@@ -122,8 +298,36 @@ export interface MatchCenterRecord {
   cricket: CricketScoreData;
   chess?: ChessScoreData;
   tugOfWar?: TugOfWarScoreData;
+  carrom?: CarromScoreData;
+  football?: FootballScoreData;
   updatedAt?: string;
   updatedBy?: string;
+}
+
+export function computeCarromTotals(rounds: CarromRoundEntry[]): {
+  team1Rounds: number;
+  team2Rounds: number;
+} {
+  let team1Rounds = 0;
+  let team2Rounds = 0;
+  for (const r of rounds) {
+    if (r.winner === "team1") team1Rounds += 1;
+    else if (r.winner === "team2") team2Rounds += 1;
+  }
+  return { team1Rounds, team2Rounds };
+}
+
+export function countPlayerCarromRounds(
+  rounds: CarromRoundEntry[],
+  side: "team1" | "team2",
+  playerName: string
+): number {
+  const key = side === "team1" ? "team1Players" : "team2Players";
+  let count = 0;
+  for (const r of rounds) {
+    if (r[key].some((p) => p.name === playerName)) count += 1;
+  }
+  return count;
 }
 
 export function computeTugOfWarTotals(sets: TugOfWarSetEntry[]): {

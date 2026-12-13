@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, LogIn, LogOut, QrCode } from "lucide-react";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { logoutFirebase } from "@/lib/auth-service";
-import { EDIT_REGISTRATION_OPEN, REGISTRATION_OPEN } from "@/lib/fest";
+import { EDIT_REGISTRATION_OPEN, EDIT_SPORTS_OPEN, REGISTRATION_OPEN } from "@/lib/fest";
 import { useRegister } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import dynamic from "next/dynamic";
@@ -160,7 +160,9 @@ export function TournamentNav({
           {[
             { id: "rules", label: "RULES", href: `/rules/${activeGender}` },
             { id: "schedule", label: "SCHEDULE", href: `/schedule/${activeGender}` },
-            ...(isLoggedIn && EDIT_REGISTRATION_OPEN && (s.role === "sports" || s.role === "cultural")
+            ...(isLoggedIn &&
+            ((s.role === "sports" && EDIT_SPORTS_OPEN) ||
+              (s.role === "cultural" && EDIT_REGISTRATION_OPEN))
               ? [
                   {
                     id: "edit",
@@ -169,7 +171,6 @@ export function TournamentNav({
                   },
                 ]
               : []),
-            ...(isLoggedIn ? [{ id: "reel-making", label: "REEL MAKING COMPETITION", href: "/reel-making" }] : []),
             ...(!isLoggedIn && REGISTRATION_OPEN ? [{ id: "register", label: "REGISTER", href: "/register" }] : []),
             { id: "contact", label: "CONTACT US", href: "/contact" },
           ].map((tab) => {

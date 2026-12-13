@@ -189,7 +189,11 @@ function SportSection({
 function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: string }) {
   const hasMultiple = match.pairings.length > 1;
   const upperSport = sportName.trim().toUpperCase();
-  const hasMatchCenter = upperSport === "CRICKET" || upperSport === "CHESS";
+  const hasMatchCenter =
+    upperSport === "CRICKET" ||
+    upperSport === "CHESS" ||
+    upperSport === "CARROM" ||
+    upperSport === "FOOTBALL";
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">

@@ -31,7 +31,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import {
   BLOOD_GROUPS,
-  EDIT_REGISTRATION_OPEN,
+  EDIT_SPORTS_OPEN,
   INDOOR_SPORTS,
   RELATIONS,
   YEARS_OF_STUDY,
@@ -418,7 +418,7 @@ export default function EditSportsRegistrationPage() {
       <TournamentNav activeNav="edit" />
 
       <main className="fest-scroll mx-auto w-full max-w-4xl flex-1 px-4 pb-16 md:px-6">
-        {!EDIT_REGISTRATION_OPEN ? (
+        {!EDIT_SPORTS_OPEN ? (
           <div className="mx-auto max-w-lg rounded-3xl border border-white/80 bg-white/75 p-8 text-center shadow-xl backdrop-blur-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-fest-orange/35 bg-fest-orange/15 text-fest-orange">
               <Lock className="h-7 w-7" />

@@ -143,30 +143,37 @@ export function MatchCodeGeneratorCard({
         </Link>
       </div>
 
-      <div className="grid gap-2.5 md:grid-cols-[120px_150px_1fr_auto_auto]">
+      <div className="grid gap-2.5 md:grid-cols-[120px_170px_1fr_auto_auto]">
         <select
           value={division}
-          onChange={(e) => setDivision(e.target.value as DivisionScope)}
-          disabled={sportFilter === "TUG OF WAR"}
-          className="rounded-xl border border-fest-border bg-white px-3 py-2 text-xs font-bold uppercase disabled:bg-slate-100"
+          onChange={(e) => {
+            const nextDivision = e.target.value as DivisionScope;
+            setDivision(nextDivision);
+            if (nextDivision === "boys" && sportFilter === "TUG OF WAR") {
+              setSportFilter("CHESS");
+            }
+            if (nextDivision === "girls" && sportFilter === "FOOTBALL") {
+              setSportFilter("CHESS");
+            }
+          }}
+          className="rounded-xl border border-fest-border bg-white px-3 py-2 text-xs font-bold uppercase"
         >
-          {sportFilter !== "TUG OF WAR" && <option value="boys">Boys</option>}
+          <option value="boys">Boys</option>
           <option value="girls">Girls</option>
         </select>
 
         <select
           value={sportFilter}
-          onChange={(e) => {
-            const nextSport = e.target.value;
-            setSportFilter(nextSport);
-            if (nextSport === "TUG OF WAR") {
-              setDivision("girls");
-            }
-          }}
+          onChange={(e) => setSportFilter(e.target.value)}
           className="rounded-xl border border-fest-border bg-white px-3 py-2 text-xs font-bold uppercase"
         >
           <option value="CHESS">Chess</option>
-          <option value="TUG OF WAR">Girls Tug of War</option>
+          <option value="CARROM">Carrom</option>
+          <option value="CRICKET">Cricket</option>
+          {division === "boys" && <option value="FOOTBALL">Football</option>}
+          {division === "girls" && (
+            <option value="TUG OF WAR">Tug of War</option>
+          )}
         </select>
 
         <select

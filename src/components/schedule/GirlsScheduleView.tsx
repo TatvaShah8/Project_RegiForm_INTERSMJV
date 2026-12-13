@@ -231,7 +231,8 @@ function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: strin
   const hasMatchCenter =
     upperSport === "CRICKET" ||
     upperSport === "CHESS" ||
-    upperSport === "TUG OF WAR";
+    upperSport === "TUG OF WAR" ||
+    upperSport === "CARROM";
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">

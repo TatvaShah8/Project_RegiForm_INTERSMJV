@@ -11,8 +11,10 @@ import {
   parseVsTeams,
   slugifyPart,
   teamNameToBranch,
+  type CarromScoreData,
   type ChessScoreData,
   type CricketScoreData,
+  type FootballScoreData,
   type MatchCenterRecord,
   type MatchPlayerEntry,
   type TugOfWarScoreData,
@@ -69,6 +71,76 @@ export function defaultTugOfWarScore(): TugOfWarScoreData {
       { setNo: 1, status: "pending", winner: "pending", team1Playing: [], team2Playing: [] },
       { setNo: 2, status: "pending", winner: "pending", team1Playing: [], team2Playing: [] },
       { setNo: 3, status: "pending", winner: "pending", team1Playing: [], team2Playing: [] },
+    ],
+    summaryNote: "",
+  };
+}
+
+export function defaultFootballScore(): FootballScoreData {
+  return {
+    matchState: "upcoming",
+    halfDurationSec: 1200,
+    currentHalf: 1,
+    clockStatus: "idle",
+    clockRemainingSec: 1200,
+    team1Score: 0,
+    team2Score: 0,
+    team1Half1: 0,
+    team1Half2: 0,
+    team2Half1: 0,
+    team2Half2: 0,
+    events: [],
+    penaltiesActive: false,
+    penaltyKicks: [],
+    team1Penalties: 0,
+    team2Penalties: 0,
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    team1Playing: [],
+    team2Playing: [],
+    summaryNote: "",
+  };
+}
+
+export function defaultCarromScore(): CarromScoreData {
+  return {
+    matchState: "upcoming",
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    rounds: [
+      {
+        roundNo: 1,
+        format: "Singles",
+        status: "pending",
+        winner: "pending",
+        team1Players: [],
+        team2Players: [],
+        clockStatus: "idle",
+        clockDurationSec: 600,
+        clockRemainingSec: 600,
+      },
+      {
+        roundNo: 2,
+        format: "Doubles",
+        status: "pending",
+        winner: "pending",
+        team1Players: [],
+        team2Players: [],
+        clockStatus: "idle",
+        clockDurationSec: 600,
+        clockRemainingSec: 600,
+      },
+      {
+        roundNo: 3,
+        format: "Singles",
+        status: "pending",
+        winner: "pending",
+        team1Players: [],
+        team2Players: [],
+        clockStatus: "idle",
+        clockDurationSec: 600,
+        clockRemainingSec: 600,
+      },
     ],
     summaryNote: "",
   };
@@ -206,9 +278,51 @@ export async function getMatchCenterData(
       ? (savedDoc.cricket as Partial<CricketScoreData>)
       : {};
 
+  const upperSport = lookup.sport.trim().toUpperCase();
+  const isGirlsCricket = division === "girls" && upperSport === "CRICKET";
+  const isGirlsCricketFinal =
+    isGirlsCricket &&
+    (lookup.matchNo.trim() === "6" ||
+      lookup.day.trim().toUpperCase() === "DAY 3");
+
+  const isBoysCricket = division === "boys" && upperSport === "CRICKET";
+  const upperDay = lookup.day.trim().toUpperCase();
+  const trimmedNo = lookup.matchNo.trim();
+  const isBoysCricketFinal =
+    isBoysCricket && upperDay === "DAY 3" && trimmedNo === "3";
+  const isBoysCricketSemi =
+    isBoysCricket &&
+    upperDay === "DAY 3" &&
+    (trimmedNo === "1" || trimmedNo === "2");
+
   const cricket: CricketScoreData = {
     ...baseCricket,
     ...savedCricket,
+    ...(isGirlsCricket
+      ? {
+          stage: isGirlsCricketFinal ? ("final" as const) : ("league" as const),
+          isFinal: isGirlsCricketFinal,
+          totalOvers: isGirlsCricketFinal ? 10 : 8,
+          maxOversPerBowler: isGirlsCricketFinal ? 4 : 3,
+        }
+      : isBoysCricket
+        ? {
+            stage: isBoysCricketFinal
+              ? ("final" as const)
+              : isBoysCricketSemi
+                ? ("semi_final" as const)
+                : ("league" as const),
+            isFinal: isBoysCricketFinal,
+            totalOvers: isBoysCricketFinal ? 15 : isBoysCricketSemi ? 12 : 10,
+            maxOversPerBowler: isBoysCricketFinal || isBoysCricketSemi ? 4 : 3,
+            powerplayOvers: isBoysCricketFinal ? 5 : isBoysCricketSemi ? 4 : 3,
+            bowlingPattern: isBoysCricketFinal
+              ? [4, 3, 3, 3, 2]
+              : isBoysCricketSemi
+                ? [4, 3, 3, 2]
+                : [3, 3, 2, 2],
+          }
+        : {}),
     team1: { ...baseCricket.team1, ...(savedCricket.team1 ?? {}) },
     team2: { ...baseCricket.team2, ...(savedCricket.team2 ?? {}) },
   };
@@ -265,6 +379,54 @@ export async function getMatchCenterData(
         : baseTugOfWar.sets,
   };
 
+  const baseCarrom = defaultCarromScore();
+  const savedCarrom =
+    savedDoc && typeof savedDoc.carrom === "object" && savedDoc.carrom
+      ? (savedDoc.carrom as Partial<CarromScoreData>)
+      : {};
+  const carrom: CarromScoreData = {
+    ...baseCarrom,
+    ...savedCarrom,
+    team1VerifiedPlayers: Array.isArray(savedCarrom.team1VerifiedPlayers)
+      ? savedCarrom.team1VerifiedPlayers
+      : [],
+    team2VerifiedPlayers: Array.isArray(savedCarrom.team2VerifiedPlayers)
+      ? savedCarrom.team2VerifiedPlayers
+      : [],
+    rounds:
+      Array.isArray(savedCarrom.rounds) && savedCarrom.rounds.length === 3
+        ? savedCarrom.rounds
+        : baseCarrom.rounds,
+  };
+
+  const baseFootball = defaultFootballScore();
+  const savedFootball =
+    savedDoc && typeof savedDoc.football === "object" && savedDoc.football
+      ? (savedDoc.football as Partial<FootballScoreData>)
+      : {};
+  const football: FootballScoreData = {
+    ...baseFootball,
+    ...savedFootball,
+    events: Array.isArray(savedFootball.events) ? savedFootball.events : [],
+    penaltyKicks: Array.isArray(savedFootball.penaltyKicks)
+      ? savedFootball.penaltyKicks
+      : [],
+    team1VerifiedPlayers: Array.isArray(savedFootball.team1VerifiedPlayers)
+      ? savedFootball.team1VerifiedPlayers
+      : [],
+    team2VerifiedPlayers: Array.isArray(savedFootball.team2VerifiedPlayers)
+      ? savedFootball.team2VerifiedPlayers
+      : [],
+    team1Playing: Array.isArray(savedFootball.team1Playing)
+      ? savedFootball.team1Playing
+      : [],
+    team2Playing: Array.isArray(savedFootball.team2Playing)
+      ? savedFootball.team2Playing
+      : [],
+    team1Players,
+    team2Players,
+  };
+
   return {
     matchKey,
     division,
@@ -284,6 +446,8 @@ export async function getMatchCenterData(
     cricket,
     chess,
     tugOfWar,
+    carrom,
+    football,
     updatedAt:
       savedDoc?.updatedAt instanceof Date
         ? savedDoc.updatedAt.toISOString()

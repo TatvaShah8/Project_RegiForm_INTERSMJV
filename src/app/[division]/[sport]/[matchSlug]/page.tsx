@@ -4,6 +4,8 @@ import { getMatchCenterData } from "@/lib/match-scoring-server";
 import { CricketMatchView } from "@/components/match/CricketMatchView";
 import { ChessMatchView } from "@/components/match/ChessMatchView";
 import { TugOfWarMatchView } from "@/components/match/TugOfWarMatchView";
+import { CarromMatchView } from "@/components/match/CarromMatchView";
+import { FootballMatchView } from "@/components/match/FootballMatchView";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import type { DivisionScope } from "@/lib/admin-access";
 
@@ -51,6 +53,8 @@ export default async function MatchCenterPage({
   const upperSport = match.sport.trim().toUpperCase();
   const isChess = upperSport === "CHESS";
   const isTugOfWar = upperSport === "TUG OF WAR";
+  const isCarrom = upperSport === "CARROM";
+  const isFootball = upperSport === "FOOTBALL";
 
   return (
     <SectionErrorBoundary name="Match Center Page">
@@ -58,6 +62,10 @@ export default async function MatchCenterPage({
         <ChessMatchView initialMatch={match} />
       ) : isTugOfWar ? (
         <TugOfWarMatchView initialMatch={match} />
+      ) : isCarrom ? (
+        <CarromMatchView initialMatch={match} />
+      ) : isFootball ? (
+        <FootballMatchView initialMatch={match} />
       ) : (
         <CricketMatchView initialMatch={match} />
       )}

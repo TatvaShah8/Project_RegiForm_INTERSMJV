@@ -37,6 +37,9 @@ import {
   type DivisionScope,
 } from "@/lib/admin-access";
 import { TugOfWarScorerSection } from "@/components/scorer/TugOfWarScorerSection";
+import { CricketScorerSection } from "@/components/scorer/CricketScorerSection";
+import { CarromScorerSection } from "@/components/scorer/CarromScorerSection";
+import { FootballScorerSection } from "@/components/scorer/FootballScorerSection";
 import {
   buildMatchSlug,
   buildMatchUrl,
@@ -78,7 +81,7 @@ export function MatchScorerDashboard() {
   const [loginBusy, setLoginBusy] = React.useState(false);
   const [loginError, setLoginError] = React.useState<string | null>(null);
 
-  const [sportType, setSportType] = React.useState<"CHESS" | "TUG OF WAR">("CHESS");
+  const [sportType, setSportType] = React.useState<"CHESS" | "CARROM" | "TUG OF WAR" | "CRICKET" | "FOOTBALL">("CHESS");
   const [division, setDivision] = React.useState<DivisionScope>("boys");
   const customScanHandlerRef = React.useRef<((raw: string) => void) | null>(null);
   const registerScanHandler = React.useCallback((fn: (raw: string) => void) => {
@@ -227,7 +230,16 @@ export function MatchScorerDashboard() {
         },
         body: JSON.stringify({
           division,
-          sport: sportType === "TUG OF WAR" ? "tugofwar" : "chess",
+          sport:
+            sportType === "TUG OF WAR"
+              ? "tugofwar"
+              : sportType === "CRICKET"
+                ? "cricket"
+                : sportType === "CARROM"
+                  ? "carrom"
+                  : sportType === "FOOTBALL"
+                    ? "football"
+                    : "chess",
           matchSlug: selectedSlug,
           code: codeInput.trim(),
         }),
@@ -360,7 +372,13 @@ export function MatchScorerDashboard() {
               now - lastScanRef.current.at > 3000
             ) {
               lastScanRef.current = { code: code.data, at: now };
-              if (sportType === "TUG OF WAR" && customScanHandlerRef.current) {
+              if (
+                (sportType === "TUG OF WAR" ||
+                  sportType === "CRICKET" ||
+                  sportType === "CARROM" ||
+                  sportType === "FOOTBALL") &&
+                customScanHandlerRef.current
+              ) {
                 customScanHandlerRef.current(code.data);
               } else {
                 handleScanPlayer(code.data);
@@ -622,7 +640,17 @@ export function MatchScorerDashboard() {
           <div className="flex w-full items-center justify-between gap-2 sm:order-1 sm:w-auto sm:justify-start">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="truncate rounded-full bg-amber-100 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-800 sm:text-xs">
-                {sportType === "TUG OF WAR" ? "Tug of War Scorer" : "Chess Match Scorer"}
+                {sportType === "TUG OF WAR"
+                  ? "Tug of War Scorer"
+                  : sportType === "CRICKET"
+                    ? division === "boys"
+                      ? "Boys Cricket Scorer"
+                      : "Girls Cricket Scorer"
+                    : sportType === "CARROM"
+                      ? "Carrom Match Scorer"
+                      : sportType === "FOOTBALL"
+                        ? "Football Match Scorer"
+                        : "Chess Match Scorer"}
               </span>
               {saving && (
                 <span className="rounded-full bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700">
@@ -709,7 +737,10 @@ export function MatchScorerDashboard() {
             <select
               value={`${division}:${sportType}`}
               onChange={(e) => {
-                const [div, sp] = e.target.value.split(":") as [DivisionScope, "CHESS" | "TUG OF WAR"];
+                const [div, sp] = e.target.value.split(":") as [
+                  DivisionScope,
+                  "CHESS" | "CARROM" | "TUG OF WAR" | "CRICKET" | "FOOTBALL",
+                ];
                 setDivision(div);
                 setSportType(sp);
                 setUnlockedCode(null);
@@ -723,8 +754,23 @@ export function MatchScorerDashboard() {
               {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "CHESS") && (
                 <option value="girls:CHESS">Girls Chess</option>
               )}
+              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "CARROM") && (
+                <option value="boys:CARROM">Boys Carrom</option>
+              )}
+              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "CARROM") && (
+                <option value="girls:CARROM">Girls Carrom</option>
+              )}
               {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "TUG OF WAR") && (
                 <option value="girls:TUG OF WAR">Girls Tug of War</option>
+              )}
+              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "CRICKET") && (
+                <option value="boys:CRICKET">Boys Cricket</option>
+              )}
+              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "FOOTBALL") && (
+                <option value="boys:FOOTBALL">Boys Football</option>
+              )}
+              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "CRICKET") && (
+                <option value="girls:CRICKET">Girls Cricket</option>
               )}
             </select>
 
@@ -765,6 +811,63 @@ export function MatchScorerDashboard() {
             </button>
           </form>
         </section>
+
+        {unlockedCode && match && sportType === "CARROM" && match.carrom && (
+          <CarromScorerSection
+            match={match}
+            setMatch={setMatch}
+            unlockedCode={unlockedCode}
+            getToken={getToken}
+            saving={saving}
+            setSaving={setSaving}
+            cameraOn={cameraOn}
+            startCamera={startCamera}
+            stopCamera={stopCamera}
+            videoRef={videoRef}
+            canvasRef={canvasRef}
+            scanTargetTeam={scanTargetTeam}
+            setScanTargetTeam={setScanTargetTeam}
+            registerScanHandler={registerScanHandler}
+          />
+        )}
+
+        {unlockedCode && match && sportType === "FOOTBALL" && match.football && (
+          <FootballScorerSection
+            match={match}
+            setMatch={setMatch}
+            unlockedCode={unlockedCode}
+            getToken={getToken}
+            saving={saving}
+            setSaving={setSaving}
+            cameraOn={cameraOn}
+            startCamera={startCamera}
+            stopCamera={stopCamera}
+            videoRef={videoRef}
+            canvasRef={canvasRef}
+            scanTargetTeam={scanTargetTeam}
+            setScanTargetTeam={setScanTargetTeam}
+            registerScanHandler={registerScanHandler}
+          />
+        )}
+
+        {unlockedCode && match && sportType === "CRICKET" && (
+          <CricketScorerSection
+            match={match}
+            setMatch={setMatch}
+            unlockedCode={unlockedCode}
+            getToken={getToken}
+            saving={saving}
+            setSaving={setSaving}
+            cameraOn={cameraOn}
+            startCamera={startCamera}
+            stopCamera={stopCamera}
+            videoRef={videoRef}
+            canvasRef={canvasRef}
+            scanTargetTeam={scanTargetTeam}
+            setScanTargetTeam={setScanTargetTeam}
+            registerScanHandler={registerScanHandler}
+          />
+        )}
 
         {unlockedCode && match && sportType === "TUG OF WAR" && match.tugOfWar && (
           <TugOfWarScorerSection

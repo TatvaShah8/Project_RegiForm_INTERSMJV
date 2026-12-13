@@ -17,6 +17,7 @@ import {
   Flame,
 } from "lucide-react";
 import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { CricketScorecardSection } from "@/components/match/CricketScorecardSection";
 import { TEAM_COLORS } from "@/lib/schedule";
 import {
   calculateCrr,
@@ -194,8 +195,12 @@ export function CricketMatchView({
 
   const players: MatchPlayerEntry[] =
     activeTeamTab === "team1"
-      ? cricket.team1Players ?? []
-      : cricket.team2Players ?? [];
+      ? (cricket.team1Playing && cricket.team1Playing.length > 0
+          ? cricket.team1Playing
+          : cricket.team1Players ?? [])
+      : (cricket.team2Playing && cricket.team2Playing.length > 0
+          ? cricket.team2Playing
+          : cricket.team2Players ?? []);
   const activeTeamName =
     activeTeamTab === "team1" ? match.team1Name : match.team2Name;
 
@@ -393,6 +398,13 @@ export function CricketMatchView({
             </div>
           </div>
         </section>
+
+        {/* 2A. FULL BATTING & BOWLING SCORECARD */}
+        <CricketScorecardSection
+          cricket={cricket}
+          team1Name={match.team1Name}
+          team2Name={match.team2Name}
+        />
 
         {/* 2B. PLAYER OF THE MATCH SPOTLIGHT (Completed Matches) */}
         {cricket.matchState === "completed" &&

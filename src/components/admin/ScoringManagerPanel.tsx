@@ -35,7 +35,7 @@ export function ScoringManagerPanel({
           </Link>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-fest-border bg-white p-4">
             <div className="font-display text-base uppercase text-fest-deep">
               ♟️ Chess (Boys &amp; Girls)
@@ -47,10 +47,37 @@ export function ScoringManagerPanel({
 
           <div className="rounded-xl border border-fest-border bg-white p-4">
             <div className="font-display text-base uppercase text-fest-deep">
+              🎯 Carrom (Boys &amp; Girls)
+            </div>
+            <p className="mt-1 text-xs text-fest-label">
+              3-round S–D–S format (10:00 clock per round, max 2 rounds per player). Scan squad, assign Singles/Doubles, record points &amp; round winners.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-fest-border bg-white p-4">
+            <div className="font-display text-base uppercase text-fest-deep">
               🪢 Tug of War (Girls)
             </div>
             <p className="mt-1 text-xs text-fest-label">
               Best of 3 sets. Scan squad passes, record Toss &amp; Side choice, select 8 playing players per set (auto-carries forward), and update set winners live.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-fest-border bg-white p-4">
+            <div className="font-display text-base uppercase text-fest-deep">
+              🏏 Cricket (Boys &amp; Girls)
+            </div>
+            <p className="mt-1 text-xs text-fest-label">
+              Boys: 10/12/15 ov (3+3+2+2 / 4+3+3+2 / 4+3+3+3+2), Playing 11, +5 Sub Penalty. Girls: 8/10 ov, Playing 9. Wide +1, NB + Free Hit, Super Over.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-fest-border bg-white p-4">
+            <div className="font-display text-base uppercase text-fest-deep">
+              ⚽ Football (Boys)
+            </div>
+            <p className="mt-1 text-xs text-fest-label">
+              Two 20:00 halves, scan 13 players &amp; pick Playing 8, log Goals, Yellow/Red cards, and 5-kick + Sudden Death Penalty Shootout on ties.
             </p>
           </div>
         </div>
