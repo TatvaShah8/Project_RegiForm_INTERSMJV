@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 
 const editSportsSchema = z.object({
   outdoor: z.array(z.string()).max(5),
-  indoor: z.array(z.string()).max(4),
+  indoor: z.array(z.string()).max(5),
 });
 
 export async function PATCH(request: Request) {
@@ -64,10 +64,9 @@ export async function PATCH(request: Request) {
 
     const count = parsed.outdoor.length + parsed.indoor.length;
     const bhavnagar = record.branch === "bhavnagar";
-    const isFemale = record.gender === "FEMALE";
     if (
       count < 1 ||
-      (!bhavnagar && (count > 3 || (!isFemale && (parsed.outdoor.length > 2 || parsed.indoor.length > 2))))
+      (!bhavnagar && (count > 3 || parsed.outdoor.length > 2 || parsed.indoor.length > 2))
     ) {
       throw new Error("INVALID_SPORTS_QUOTA");
     }

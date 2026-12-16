@@ -1,6 +1,6 @@
 import { BodyTooLargeError } from "./request-body";
 import { z } from "zod";
-import { BLOOD_GROUPS, YEARS_OF_STUDY, RELATIONS, JERSEY_SIZES, TRACK_PANT_SIZES, ALL_VALID_TRACK_PANT_SIZES, getOutdoorSportsForGender, INDOOR_SPORTS } from "./fest";
+import { BLOOD_GROUPS, YEARS_OF_STUDY, RELATIONS, JERSEY_SIZES, TRACK_PANT_SIZES, ALL_VALID_TRACK_PANT_SIZES, getOutdoorSportsForGender, getIndoorSportsForGender } from "./fest";
 import { MongoServerError } from "mongodb";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 
@@ -61,11 +61,11 @@ export const generalSchema = z.object({
 export const kitSchema = z.object({
   role: z.enum(["sports", "cultural"]), tshirt: z.enum(JERSEY_SIZES), waist: z.enum(ALL_VALID_TRACK_PANT_SIZES),
   alsoParticipatesInCultural: z.enum(["true", "false"]).default("false"),
-  agreement: z.literal("true"), outdoor: z.array(z.string()).max(5), indoor: z.array(z.string()).max(4),
+  agreement: z.literal("true"), outdoor: z.array(z.string()).max(5), indoor: z.array(z.string()).max(5),
 });
 export function validateSports(outdoor: string[], indoor: string[], gender: string, role: string) {
   const allowedOutdoor: readonly string[] = getOutdoorSportsForGender(gender).map(s => s.name);
-  const allowedIndoor: readonly string[] = INDOOR_SPORTS.map(s => s.name);
+  const allowedIndoor: readonly string[] = getIndoorSportsForGender(gender).map(s => s.name);
   if (new Set([...outdoor, ...indoor]).size !== outdoor.length + indoor.length ||
       outdoor.some(s => !allowedOutdoor.includes(s)) || indoor.some(s => !allowedIndoor.includes(s)) ||
       (role === "cultural" && outdoor.length + indoor.length > 0)) throw new Error("INVALID_SPORTS");

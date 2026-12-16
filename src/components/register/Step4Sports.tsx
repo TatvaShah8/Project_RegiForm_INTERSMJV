@@ -9,8 +9,8 @@ import { useRegister } from "@/lib/store";
 import {
   TSHIRT_SIZES,
   WAIST_SIZES,
-  INDOOR_SPORTS,
   AGREEMENT_TEXT,
+  getIndoorSportsForGender,
   getOutdoorSportsForGender,
   getTshirtSizesForGender,
   getTrackPantSizesForGender,
@@ -434,7 +434,7 @@ export function Step4Sports({
               }
             />
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              {INDOOR_SPORTS.map((sp) => {
+              {getIndoorSportsForGender(s.gender).map((sp) => {
                 const active = s.indoor.includes(sp.name);
                 return (
                   <motion.button

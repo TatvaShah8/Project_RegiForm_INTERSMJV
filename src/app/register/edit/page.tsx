@@ -32,9 +32,9 @@ import { useToast } from "@/hooks/use-toast";
 import {
   BLOOD_GROUPS,
   EDIT_SPORTS_OPEN,
-  INDOOR_SPORTS,
   RELATIONS,
   YEARS_OF_STUDY,
+  getIndoorSportsForGender,
   getJerseySizeInfo,
   getOutdoorSportsForGender,
   getTrackPantSizeInfo,
@@ -267,6 +267,7 @@ export default function EditSportsRegistrationPage() {
   const jerseySizes = React.useMemo(() => getTshirtSizesForGender(s.gender), [s.gender]);
   const pantSizes = React.useMemo(() => getTrackPantSizesForGender(s.gender), [s.gender]);
   const outdoorSports = React.useMemo(() => getOutdoorSportsForGender(s.gender), [s.gender]);
+  const indoorSports = React.useMemo(() => getIndoorSportsForGender(s.gender), [s.gender]);
   const jerseyInfo = getJerseySizeInfo(tshirt, s.gender);
   const pantInfo = getTrackPantSizeInfo(waist, s.gender);
 
@@ -296,10 +297,10 @@ export default function EditSportsRegistrationPage() {
         });
         return;
       }
-      if (!isFemale && list.length >= 2) {
+      if (list.length >= 2) {
         toast({
           title: `${kind.toUpperCase()} LIMIT REACHED`,
-          description: `Boys can select at most 2 ${kind} sports.`,
+          description: `You can select at most 2 ${kind} sports.`,
           variant: "destructive",
         });
         return;
@@ -524,7 +525,7 @@ export default function EditSportsRegistrationPage() {
 
               <div>
                 <p className="mb-2.5 font-mono text-xs font-bold uppercase tracking-wider text-fest-label">
-                  Outdoor Sports {!isBhavnagar && !isFemale ? "(Max 2)" : ""}
+                  Outdoor Sports {!isBhavnagar ? "(Max 2)" : ""}
                 </p>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {outdoorSports.map((sp) => {
@@ -553,10 +554,10 @@ export default function EditSportsRegistrationPage() {
 
               <div>
                 <p className="mb-2.5 font-mono text-xs font-bold uppercase tracking-wider text-fest-label">
-                  Indoor Sports {!isBhavnagar && !isFemale ? "(Max 2)" : ""}
+                  Indoor Sports {!isBhavnagar ? "(Max 2)" : ""}
                 </p>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  {INDOOR_SPORTS.map((sp) => {
+                  {indoorSports.map((sp) => {
                     const active = indoor.includes(sp.name);
                     return (
                       <button

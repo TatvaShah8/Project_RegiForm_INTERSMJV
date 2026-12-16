@@ -190,7 +190,6 @@ export const GIRLS_OUTDOOR_SPORTS = [
   { emoji: "🏐", name: "THROWBALL" },
   { emoji: "🪢", name: "TUG OF WAR" },
   { emoji: "🏃‍♀️", name: "KHO KHO" },
-  { emoji: "🥒", name: "PICKLEBALL" },
 ] as const;
 
 export const OUTDOOR_SPORTS = BOYS_OUTDOOR_SPORTS;
@@ -206,6 +205,19 @@ export const INDOOR_SPORTS = [
   { emoji: "🏸", name: "BADMINTON" },
   { emoji: "🎯", name: "CARROM" },
 ] as const;
+
+export const GIRLS_INDOOR_SPORTS = [
+  { emoji: "🏓", name: "TABLE TENNIS" },
+  { emoji: "♟️", name: "CHESS" },
+  { emoji: "🏸", name: "BADMINTON" },
+  { emoji: "🎯", name: "CARROM" },
+  { emoji: "🥒", name: "PICKLEBALL" },
+] as const;
+
+export function getIndoorSportsForGender(gender?: string | null) {
+  if (gender === "FEMALE") return GIRLS_INDOOR_SPORTS;
+  return INDOOR_SPORTS;
+}
 
 export const MONTHS = [
   "January", "February", "March", "April", "May", "June",

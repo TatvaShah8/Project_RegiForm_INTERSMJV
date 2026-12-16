@@ -115,7 +115,7 @@ export const BOYS_RULES: RulesData = {
       emoji: "🏸",
       tag: "INDOOR · WOODEN COURT",
       duration: "Best of 3 sets to 15 points",
-      squad: "Singles (2 players) & Doubles (2 vs 2)",
+      squad: "3 players + 2 extras (5 total)",
       items: [
         "Singles (1 vs 1): A team consists of 2 players competing individually, one against one. Uses inner side lines and outer back boundary lines.",
         "Doubles (2 vs 2): A team consists of 2 players playing together against another pair. Uses outer side lines during rallies; doubles service court is wider and shorter.",
@@ -218,7 +218,7 @@ export const GIRLS_RULES: RulesData = {
   subtitle: "Official tournament guidelines, quota limitations, and sport-specific match regulations for Women's division.",
   pdfUrl: "/rule-books-and-schedules/girls-sports-rules.pdf",
   schedulePdfUrl: "/rule-books-and-schedules/Girls%20Tournament%20Schedule.pdf",
-  quotaRule: "A player can choose any 1, 2, or 3 sports: all outdoor, all indoor, or any combination. (Special exception: Bhavnagar SMJV Branch students have no limit on sports selection).",
+  quotaRule: "A player can choose 1, 2, or 3 sports. For 3 sports: either 2 Outdoor + 1 Indoor, or 1 Outdoor + 2 Indoor. (Special exception: Bhavnagar SMJV Branch students have no limit on sports selection).",
   eligibility: [
     "Participant must be a registered resident or enrolled student affiliated with Shri Mahavira Jaina Vidyalaya (SMJV).",
     "Official SMJV digital accreditation pass with scannable QR code must be presented at the reporting desk.",
@@ -314,7 +314,7 @@ export const GIRLS_RULES: RulesData = {
       emoji: "🏸",
       tag: "INDOOR · WOODEN COURT",
       duration: "Best of 3 sets to 15 points",
-      squad: "Singles & Doubles pairs",
+      squad: "3 players + 2 extras (5 total)",
       items: [
         "Singles (1 vs 1): a team consists of 2 players competing individually. Doubles (2 vs 2): 2 players compete together against another pair. Each match is best of 3 sets, 15 points per set.",
         "Must win by 2 points at 15–15. At 20–20, the player/team scoring the 20th point wins.",

@@ -43,10 +43,9 @@ export async function POST(request: Request) {
     if (role === "sports") {
       const count = outdoor.length + indoor.length;
       const bhavnagar = record.branch === "bhavnagar";
-      const isFemale = record.gender === "FEMALE";
       if (
         count < 1 ||
-        (!bhavnagar && (count > 3 || (!isFemale && (outdoor.length > 2 || indoor.length > 2))))
+        (!bhavnagar && (count > 3 || outdoor.length > 2 || indoor.length > 2))
       ) {
         throw new Error("INVALID_SPORTS_QUOTA");
       }

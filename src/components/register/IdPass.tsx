@@ -9,6 +9,7 @@ import {
   FEST_NAME,
   FEST_ORG,
   BOYS_OUTDOOR_SPORTS,
+  GIRLS_INDOOR_SPORTS,
   GIRLS_OUTDOOR_SPORTS,
   OUTDOOR_SPORTS,
   INDOOR_SPORTS,
@@ -51,7 +52,7 @@ export function useFestQr() {
 }
 
 function sportChip(name: string) {
-  const all = [...BOYS_OUTDOOR_SPORTS, ...GIRLS_OUTDOOR_SPORTS, ...INDOOR_SPORTS];
+  const all = [...BOYS_OUTDOOR_SPORTS, ...GIRLS_OUTDOOR_SPORTS, ...INDOOR_SPORTS, ...GIRLS_INDOOR_SPORTS];
   const found = all.find((sp) => sp.name === name);
   return found ? `${found.emoji} ${found.name}` : `⚡ ${name}`;
 }
