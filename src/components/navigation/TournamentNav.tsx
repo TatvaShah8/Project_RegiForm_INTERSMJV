@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, LogIn, LogOut, QrCode } from "lucide-react";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { logoutFirebase } from "@/lib/auth-service";
-import { EDIT_REGISTRATION_OPEN, EDIT_SPORTS_OPEN, REGISTRATION_OPEN } from "@/lib/fest";
+import { EDIT_REGISTRATION_OPEN, EDIT_SPORTS_OPEN, isRegistrationOpen } from "@/lib/fest";
 import { useRegister } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import dynamic from "next/dynamic";
@@ -44,6 +44,13 @@ export function TournamentNav({
 
   const displayName = [s.firstName, s.surname].filter(Boolean).join(" ") || "Student";
   const initials = `${s.firstName?.charAt(0) || ""}${s.surname?.charAt(0) || ""}`.toUpperCase() || "S";
+  const [regOpen, setRegOpen] = React.useState(() => isRegistrationOpen());
+
+  React.useEffect(() => {
+    setRegOpen(isRegistrationOpen());
+    const t = setInterval(() => setRegOpen(isRegistrationOpen()), 10_000);
+    return () => clearInterval(t);
+  }, []);
 
   const handleLogout = async () => {
     await logoutFirebase();
@@ -140,7 +147,7 @@ export function TournamentNav({
                 <LogIn className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">LOGIN</span>
                 <span className="hidden sm:inline">
-                  {REGISTRATION_OPEN ? "LOG IN / REGISTER" : "LOG IN / VIEW PASS"}
+                  {regOpen ? "LOG IN / REGISTER" : "LOG IN / VIEW PASS"}
                 </span>
                 <ArrowRight className="hidden sm:inline h-3.5 w-3.5 shrink-0" />
               </button>
@@ -171,7 +178,7 @@ export function TournamentNav({
                   },
                 ]
               : []),
-            ...(!isLoggedIn && REGISTRATION_OPEN ? [{ id: "register", label: "REGISTER", href: "/register" }] : []),
+            ...(!isLoggedIn && regOpen ? [{ id: "register", label: "REGISTER", href: "/register" }] : []),
             { id: "contact", label: "CONTACT US", href: "/contact" },
           ].map((tab) => {
             const active = activeNav === tab.id;

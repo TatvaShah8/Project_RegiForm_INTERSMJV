@@ -8,7 +8,7 @@ import { TournamentNav } from "@/components/navigation/TournamentNav";
 import { RegistrationFlow } from "@/components/register/RegistrationFlow";
 import { StudentAuthModal } from "@/components/navigation/StudentAuthModal";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
-import { REGISTRATION_OPEN } from "@/lib/fest";
+import { isRegistrationOpen } from "@/lib/fest";
 import { useRegister } from "@/lib/store";
 
 export default function RegisterPage() {
@@ -28,7 +28,15 @@ export default function RegisterPage() {
     return null;
   }
 
-  if (!REGISTRATION_OPEN) {
+  const [regOpen, setRegOpen] = React.useState(() => isRegistrationOpen());
+
+  React.useEffect(() => {
+    setRegOpen(isRegistrationOpen());
+    const t = setInterval(() => setRegOpen(isRegistrationOpen()), 10_000);
+    return () => clearInterval(t);
+  }, []);
+
+  if (!regOpen) {
     return (
       <div className="flex min-h-[100dvh] w-full flex-col">
         <TournamentNav activeNav="home" />

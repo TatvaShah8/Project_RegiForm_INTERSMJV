@@ -29,7 +29,7 @@ import { TournamentNav } from "@/components/navigation/TournamentNav";
 import { CountdownTimer } from "@/components/home/CountdownTimer";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useRegister } from "@/lib/store";
-import { REGISTRATION_OPEN } from "@/lib/fest";
+import { isRegistrationOpen } from "@/lib/fest";
 import { useFestQr, IdPass } from "@/components/register/IdPass";
 import { StudentAuthModal } from "@/components/navigation/StudentAuthModal";
 import { useToast } from "@/hooks/use-toast";
@@ -80,6 +80,13 @@ export function HomePage() {
   const [scannerOpen, setScannerOpen] = React.useState(false);
   const [idPassOpen, setIdPassOpen] = React.useState(false);
   const [authModalOpen, setAuthModalOpen] = React.useState(false);
+  const [regOpen, setRegOpen] = React.useState(() => isRegistrationOpen());
+
+  React.useEffect(() => {
+    setRegOpen(isRegistrationOpen());
+    const t = setInterval(() => setRegOpen(isRegistrationOpen()), 10_000);
+    return () => clearInterval(t);
+  }, []);
 
   const isHydrated = s._hasHydrated;
   const isLoggedIn = isHydrated && s.completed && !!s.firstName;
@@ -160,7 +167,7 @@ export function HomePage() {
               </>
             ) : (
               <>
-                {REGISTRATION_OPEN ? (
+                {regOpen ? (
                   <Link
                     href="/register"
                     className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-fest-yellow to-fest-orange px-7 py-3 font-display text-sm uppercase tracking-wider text-fest-ink shadow-lg shadow-fest-orange/25 transition hover:brightness-110 active:scale-95"
@@ -398,7 +405,7 @@ export function HomePage() {
                       className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fest-yellow to-fest-orange px-4 py-2.5 font-display text-xs uppercase tracking-wider text-fest-ink shadow-sm transition hover:brightness-105 active:scale-95"
                     >
                       <LogIn className="h-3.5 w-3.5" />
-                      <span>{REGISTRATION_OPEN ? "LOG IN / REGISTER TO SCAN" : "LOG IN TO SCAN"}</span>
+                      <span>{regOpen ? "LOG IN / REGISTER TO SCAN" : "LOG IN TO SCAN"}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                     <span className="font-mono text-[11px] font-medium text-fest-label">

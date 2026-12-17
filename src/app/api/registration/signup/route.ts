@@ -1,13 +1,13 @@
 import { readJson } from "@/lib/request-body";
 import { signupSchema, validationError } from "@/lib/registration-helpers";
 import { authenticatedUser, authError } from "@/lib/firebase-admin";
-import { REGISTRATION_OPEN } from "@/lib/fest";
+import { isRegistrationOpen } from "@/lib/fest";
 import { registrations } from "@/lib/mongodb";
 import { normalizeGender, normalizePhone, duplicateMessage, badInput } from "@/lib/registration-helpers";
 
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  if (!REGISTRATION_OPEN) {
+  if (!isRegistrationOpen()) {
     return Response.json({ error: "Registrations are currently closed." }, { status: 403 });
   }
   let user;
