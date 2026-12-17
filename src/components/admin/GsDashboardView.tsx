@@ -326,8 +326,15 @@ export function GsDashboardView() {
       }
     }
     over.sort((a, b) => b.count - b.max - (a.count - a.max));
-    return { overLimitSports: over, overLimitKeySet: keySet };
-  }, [rows]);
+    const filteredOver = over.filter((item) => {
+      if (roleFilter === "cultural") return false;
+      if (branchFilter !== "all" && item.branch !== branchFilter) return false;
+      if (genderFilter !== "all" && item.gender !== genderFilter.toUpperCase()) return false;
+      if (sportFilter !== "all" && item.sport.toLowerCase() !== sportFilter) return false;
+      return true;
+    });
+    return { overLimitSports: filteredOver, overLimitKeySet: keySet };
+  }, [rows, branchFilter, genderFilter, sportFilter, roleFilter]);
 
   if (!authReady) {
     return (
