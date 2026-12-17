@@ -114,6 +114,30 @@ export default function EditSportsRegistrationPage() {
   const [newPhotoBlob, setNewPhotoBlob] = React.useState<Blob | null>(null);
   const [photoPreview, setPhotoPreview] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [sportCaps, setSportCaps] = React.useState<
+    Record<string, { count: number; max: number | null; full: boolean; overLimit: boolean }>
+  >({});
+
+  React.useEffect(() => {
+    let active = true;
+    if (!isLoggedIn || !isSports || !auth?.currentUser) return;
+    auth.currentUser
+      .getIdToken()
+      .then((token) =>
+        fetch("/api/registration/sport-availability", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        })
+      )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data?.sports) setSportCaps(data.sports);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isLoggedIn, isSports]);
   const [sizeModalOpen, setSizeModalOpen] = React.useState(false);
   const [sizeModalCategory, setSizeModalCategory] = React.useState<"jersey" | "track-pants">("jersey");
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -286,6 +310,15 @@ export default function EditSportsRegistrationPage() {
     const setter = kind === "outdoor" ? setOutdoor : setIndoor;
     if (list.includes(name)) {
       setter(list.filter((item) => item !== name));
+      return;
+    }
+    const cap = sportCaps[name];
+    if (!isBhavnagar && cap?.full) {
+      toast({
+        title: "REGISTRATION LIMIT REACHED",
+        description: `You cannot register for ${name} because your branch has reached the maximum number of allowed registrations.`,
+        variant: "destructive",
+      });
       return;
     }
     if (!isBhavnagar) {

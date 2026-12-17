@@ -29,6 +29,7 @@ import { useRegister } from "@/lib/store";
 import { useFestQr, IdPass } from "@/components/register/IdPass";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { getSportMaxPlayers } from "@/lib/fest";
 
 interface SyncStatusRow {
   sync_name?: string;
@@ -294,6 +295,39 @@ export function GsDashboardView() {
     }),
     [filteredRows]
   );
+
+  const { overLimitSports, overLimitKeySet } = React.useMemo(() => {
+    const counts = new Map<
+      string,
+      { branch: string; gender: string; sport: string; count: number; max: number }
+    >();
+    for (const r of rows) {
+      if (r.registrationStatus !== "completed" || r.role !== "sports") continue;
+      const branch = (r.branch || "Unknown").trim();
+      if (branch.toLowerCase() === "bhavnagar") continue;
+      const gender = (r.gender || "").trim().toUpperCase();
+      const list = [...parseSportsList(r.outdoorSports), ...parseSportsList(r.indoorSports)];
+      for (const spLower of list) {
+        const sport = spLower.toUpperCase();
+        const max = getSportMaxPlayers(gender, sport);
+        if (max === null) continue;
+        const key = `${branch.toLowerCase()}|${gender}|${sport}`;
+        const cur = counts.get(key);
+        if (cur) cur.count += 1;
+        else counts.set(key, { branch, gender, sport, count: 1, max });
+      }
+    }
+    const over: Array<{ branch: string; gender: string; sport: string; count: number; max: number }> = [];
+    const keySet = new Set<string>();
+    for (const [k, v] of counts.entries()) {
+      if (v.count > v.max) {
+        over.push(v);
+        keySet.add(k);
+      }
+    }
+    over.sort((a, b) => b.count - b.max - (a.count - a.max));
+    return { overLimitSports: over, overLimitKeySet: keySet };
+  }, [rows]);
 
   if (!authReady) {
     return (
@@ -815,6 +849,37 @@ export function GsDashboardView() {
           ))}
         </div>
 
+        {/* Over-Limit Sports Warning (Highlighted in Red) */}
+        {overLimitSports.length > 0 && (
+          <div className="rounded-2xl border-2 border-rose-500 bg-rose-50/95 p-4 shadow-sm">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="font-display text-sm uppercase tracking-wide text-rose-800">
+                ⚠ Sports Over Allowed Registration Limit ({overLimitSports.length})
+              </p>
+              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                New Registrations Blocked Until Below Limit
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {overLimitSports.map((item) => (
+                <span
+                  key={`${item.branch}-${item.gender}-${item.sport}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400 bg-rose-100 px-3 py-1.5 font-mono text-xs font-bold text-rose-900"
+                >
+                  <span>{item.branch}</span>
+                  <span className="opacity-60">·</span>
+                  <span>{item.gender === "FEMALE" ? "Girls" : "Boys"}</span>
+                  <span className="opacity-60">·</span>
+                  <span className="text-rose-700 underline">{item.sport}</span>
+                  <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] text-white">
+                    {item.count}/{item.max} (+{item.count - item.max} OVER)
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Filters */}
         <div className="grid gap-3 rounded-2xl border border-white/80 bg-white/65 p-4 shadow-xs backdrop-blur-xl md:grid-cols-5">
           <div className="relative md:col-span-1">
@@ -934,8 +999,58 @@ export function GsDashboardView() {
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5">{r.outdoorSports || "None"}</td>
-                        <td className="px-3 py-2.5">{r.indoorSports || "None"}</td>
+                        <td className="px-3 py-2.5">
+                          {parseSportsList(r.outdoorSports).length === 0 ? (
+                            "None"
+                          ) : (
+                            <div className="flex flex-wrap gap-1">
+                              {parseSportsList(r.outdoorSports).map((spLower) => {
+                                const sport = spLower.toUpperCase();
+                                const key = `${(r.branch || "Unknown").trim().toLowerCase()}|${(r.gender || "").trim().toUpperCase()}|${sport}`;
+                                const isOver = overLimitKeySet.has(key);
+                                return (
+                                  <span
+                                    key={sport}
+                                    className={cn(
+                                      "rounded px-1.5 py-0.5 text-[11px] font-semibold",
+                                      isOver
+                                        ? "border border-rose-400 bg-rose-100 font-bold text-rose-800"
+                                        : "bg-slate-100 text-fest-deep"
+                                    )}
+                                  >
+                                    {sport}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {parseSportsList(r.indoorSports).length === 0 ? (
+                            "None"
+                          ) : (
+                            <div className="flex flex-wrap gap-1">
+                              {parseSportsList(r.indoorSports).map((spLower) => {
+                                const sport = spLower.toUpperCase();
+                                const key = `${(r.branch || "Unknown").trim().toLowerCase()}|${(r.gender || "").trim().toUpperCase()}|${sport}`;
+                                const isOver = overLimitKeySet.has(key);
+                                return (
+                                  <span
+                                    key={sport}
+                                    className={cn(
+                                      "rounded px-1.5 py-0.5 text-[11px] font-semibold",
+                                      isOver
+                                        ? "border border-rose-400 bg-rose-100 font-bold text-rose-800"
+                                        : "bg-slate-100 text-fest-deep"
+                                    )}
+                                  >
+                                    {sport}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </td>
                         <td className="px-3 py-2.5 font-mono">{r.jerseyNumber ?? "—"}</td>
                         <td className="px-3 py-2.5 font-mono">
                           {r.tshirt || "—"} / {r.waist || "—"}

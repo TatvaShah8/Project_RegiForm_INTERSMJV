@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EDIT_SPORTS_OPEN } from "@/lib/fest";
+import { EDIT_SPORTS_OPEN, getSportMaxPlayers } from "@/lib/fest";
 import { authError, authenticatedUser } from "@/lib/firebase-admin";
 import { registrations } from "@/lib/mongodb";
 import {
@@ -69,6 +69,35 @@ export async function PATCH(request: Request) {
       (!bhavnagar && (count > 3 || parsed.outdoor.length > 2 || parsed.indoor.length > 2))
     ) {
       throw new Error("INVALID_SPORTS_QUOTA");
+    }
+
+    const existingOwnSports = new Set<string>([
+      ...(Array.isArray(record.outdoor) ? record.outdoor : []),
+      ...(Array.isArray(record.indoor) ? record.indoor : []),
+    ]);
+
+    if (!bhavnagar && typeof collection.countDocuments === "function") {
+      for (const sportName of [...parsed.outdoor, ...parsed.indoor]) {
+        if (existingOwnSports.has(sportName)) continue;
+        const max = getSportMaxPlayers(record.gender, sportName);
+        if (max === null) continue;
+        const registeredCount = await collection.countDocuments({
+          registrationStatus: "completed",
+          role: "sports",
+          branch: record.branch,
+          gender: record.gender,
+          firebaseUid: { $ne: user.uid },
+          $or: [{ outdoor: sportName }, { indoor: sportName }],
+        });
+        if (registeredCount >= max) {
+          return Response.json(
+            {
+              error: `You cannot register for ${sportName} because your branch has reached the maximum number of allowed registrations.`,
+            },
+            { status: 409 }
+          );
+        }
+      }
     }
 
     const updateFields: Record<string, unknown> = {

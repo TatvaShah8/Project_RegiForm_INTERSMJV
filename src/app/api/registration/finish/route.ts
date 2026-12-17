@@ -1,6 +1,7 @@
 import { readForm } from "@/lib/request-body";
 import sharp from "sharp";
 import { kitSchema, validateSports, validationError } from "@/lib/registration-helpers";
+import { getSportMaxPlayers } from "@/lib/fest";
 import { randomUUID } from "node:crypto";
 import { authenticatedUser, authError } from "@/lib/firebase-admin";
 import { REGISTRATION_OPEN } from "@/lib/fest";
@@ -51,6 +52,29 @@ export async function POST(request: Request) {
       }
       const taken = await collection.findOne({ branch: record.branch, gender: record.gender, jerseyNumber, firebaseUid: { $ne: user.uid } });
       if (taken) return Response.json({ error: "Jersey number already taken in your branch and gender" }, { status: 409 });
+
+      if (!bhavnagar && typeof collection.countDocuments === "function") {
+        for (const sportName of [...outdoor, ...indoor]) {
+          const max = getSportMaxPlayers(record.gender, sportName);
+          if (max === null) continue;
+          const registeredCount = await collection.countDocuments({
+            registrationStatus: "completed",
+            role: "sports",
+            branch: record.branch,
+            gender: record.gender,
+            firebaseUid: { $ne: user.uid },
+            $or: [{ outdoor: sportName }, { indoor: sportName }],
+          });
+          if (registeredCount >= max) {
+            return Response.json(
+              {
+                error: `You cannot register for ${sportName} because your branch has reached the maximum number of allowed registrations.`,
+              },
+              { status: 409 }
+            );
+          }
+        }
+      }
     }
     const photos = form.getAll("images");
     if (photos.length < 1 || photos.length > 5 || photos.some(p => !(p instanceof File) || !types[p.type] || p.size > 5*1024*1024 || p.size === 0)) throw new Error("INVALID_IMAGES");

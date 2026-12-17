@@ -219,6 +219,40 @@ export function getIndoorSportsForGender(gender?: string | null) {
   return INDOOR_SPORTS;
 }
 
+export const BOYS_SPORT_MAX_PLAYERS: Record<string, number> = {
+  CRICKET: 15,
+  FOOTBALL: 13,
+  VOLLEYBALL: 10,
+  "TABLE TENNIS": 5,
+  CHESS: 5,
+  BADMINTON: 5,
+  CARROM: 5,
+  PICKLEBALL: 5,
+};
+
+export const GIRLS_SPORT_MAX_PLAYERS: Record<string, number> = {
+  CRICKET: 12,
+  THROWBALL: 10,
+  "TUG OF WAR": 10,
+  "KHO KHO": 12,
+  "TABLE TENNIS": 5,
+  CHESS: 5,
+  BADMINTON: 5,
+  CARROM: 5,
+  PICKLEBALL: 5,
+};
+
+export function getSportMaxPlayers(
+  gender?: string | null,
+  sportName?: string | null
+): number | null {
+  const key = String(sportName ?? "").trim().toUpperCase();
+  if (!key) return null;
+  const g = String(gender ?? "").trim().toUpperCase();
+  const table = g === "FEMALE" ? GIRLS_SPORT_MAX_PLAYERS : BOYS_SPORT_MAX_PLAYERS;
+  return table[key] ?? null;
+}
+
 export const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",

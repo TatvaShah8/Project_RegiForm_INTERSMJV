@@ -45,7 +45,23 @@ export function Step4Sports({
   const [showSizeModal, setShowSizeModal] = React.useState(false);
   const [sizeModalCategory, setSizeModalCategory] = React.useState<"jersey" | "track-pants">("track-pants");
   const [showQuotaInfo, setShowQuotaInfo] = React.useState(false);
+  const [sportCaps, setSportCaps] = React.useState<
+    Record<string, { count: number; max: number | null; full: boolean; overLimit: boolean }>
+  >({});
   const q = s.quotaStatus();
+
+  React.useEffect(() => {
+    let active = true;
+    if (!s.branch || !s.gender) return;
+    registrationRequest("sport-availability", "GET")
+      .then((data) => {
+        if (active && data?.sports) setSportCaps(data.sports);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [s.branch, s.gender]);
 
   const jerseySizes = React.useMemo(() => getTshirtSizesForGender(s.gender), [s.gender]);
   const trackPantSizes = React.useMemo(() => getTrackPantSizesForGender(s.gender), [s.gender]);
@@ -69,6 +85,17 @@ export function Step4Sports({
     s.gender === "MALE" ? "Male Player" : s.gender === "FEMALE" ? "Female Player" : "Player";
 
   const onSport = (kind: "outdoor" | "indoor", name: string) => {
+    const activeList = kind === "outdoor" ? s.outdoor : s.indoor;
+    const isAlreadySelected = activeList.includes(name);
+    const cap = sportCaps[name];
+    if (!q.isBhavnagar && !isAlreadySelected && cap?.full) {
+      toast({
+        title: "REGISTRATION LIMIT REACHED",
+        description: `You cannot register for ${name} because your branch has reached the maximum number of allowed registrations.`,
+        variant: "destructive",
+      });
+      return;
+    }
     const res = s.toggleSport(kind, name);
     if (!res.ok)
       toast({ title: "SPORTS QUOTA", description: res.reason, variant: "destructive" });
