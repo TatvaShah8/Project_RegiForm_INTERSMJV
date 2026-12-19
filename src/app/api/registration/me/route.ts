@@ -1,5 +1,6 @@
 import { authenticatedUser, authError, hasGsDatabaseAccess, isFirebaseUserVerified } from "@/lib/firebase-admin";
 import { hasFoodCoordinatorAccess } from "@/lib/food-server";
+import { hasCommandDashboardAccess } from "@/lib/admin-access-server";
 import { hasScoringCoordinatorAccess } from "@/lib/match-scoring-server";
 import { diamondRegistrations, registrations } from "@/lib/mongodb";
 import { registrationProfile } from "@/lib/registration-profile";
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
     const record =
       (await (await registrations()).findOne({ firebaseUid: user.uid })) ??
       (await (await diamondRegistrations()).findOne({ firebaseUid: user.uid }));
-    return Response.json({ account: record ? { ...await registrationProfile(record), emailVerified: isFirebaseUserVerified(user), hasDatabaseAccess: hasGsDatabaseAccess(user), hasFoodAccess: await hasFoodCoordinatorAccess(user), hasScoringAccess: await hasScoringCoordinatorAccess(user) } : null }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ account: record ? { ...await registrationProfile(record), emailVerified: isFirebaseUserVerified(user), hasDatabaseAccess: hasGsDatabaseAccess(user), hasFoodAccess: await hasFoodCoordinatorAccess(user), hasScoringAccess: await hasScoringCoordinatorAccess(user), hasCommandAccess: await hasCommandDashboardAccess(user) } : null }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Profile load failed");
     const msg = "Could not load your registration. Please try again.";

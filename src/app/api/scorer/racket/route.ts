@@ -1,0 +1,136 @@
+import { z } from "zod";
+import { authError } from "@/lib/firebase-admin";
+import { readJson } from "@/lib/request-body";
+import { badInput, validationError } from "@/lib/registration-helpers";
+import { canAccessDivision, canAccessSport } from "@/lib/admin-access";
+import { matchScores } from "@/lib/mongodb";
+import {
+  authenticatedScorer,
+  buildMatchKey,
+  findScheduleMatchBySlug,
+  getMatchCenterData,
+  verifyMatchAccessCode,
+} from "@/lib/match-scoring-server";
+
+export const runtime = "nodejs";
+
+const playerSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  role: z.string().trim().max(80).default("Verified Player"),
+  badge: z.string().trim().max(20).optional(),
+  photoUrl: z.string().trim().max(1000).optional(),
+  jerseyNumber: z.number().int().min(0).max(999).nullable().optional(),
+});
+
+const setSchema = z.object({
+  setNo: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  format: z.enum(["Singles", "Doubles"]),
+  status: z.enum(["pending", "live", "completed", "not_needed"]),
+  team1Points: z.number().int().min(0).max(99),
+  team2Points: z.number().int().min(0).max(99),
+  servingSide: z.enum(["team1", "team2"]),
+  winner: z.enum(["pending", "team1", "team2"]),
+  team1Players: z.array(playerSchema).max(2),
+  team2Players: z.array(playerSchema).max(2),
+});
+
+const putRacketSchema = z.object({
+  division: z.enum(["boys", "girls"]),
+  sport: z.string().trim().min(1).max(60),
+  matchSlug: z.string().trim().min(1).max(160),
+  code: z.string().trim().regex(/^\d{6}$/),
+  venue: z.string().trim().max(80).optional(),
+  streamUrl: z.string().trim().max(500).optional().default(""),
+  racket: z.object({
+    matchState: z.enum(["upcoming", "toss", "live", "completed"]),
+    tossWinner: z.string().trim().max(80).optional(),
+    tossDecision: z.enum(["serve", "receive", "side"]).optional(),
+    team1VerifiedPlayers: z.array(playerSchema).max(8),
+    team2VerifiedPlayers: z.array(playerSchema).max(8),
+    sets: z.array(setSchema).length(3),
+    summaryNote: z.string().trim().max(200).optional(),
+  }),
+});
+
+export async function PUT(request: Request) {
+  let scorer;
+  try {
+    scorer = await authenticatedScorer(request);
+  } catch (error) {
+    return authError(error);
+  }
+
+  try {
+    const body = putRacketSchema.parse(await readJson(request, 128000));
+    if (!canAccessDivision(scorer, body.division)) {
+      return Response.json({ error: "Forbidden division" }, { status: 403 });
+    }
+
+    const lookup = await findScheduleMatchBySlug(
+      body.division,
+      body.sport,
+      body.matchSlug
+    );
+    if (!lookup) {
+      return Response.json({ error: "Match not found" }, { status: 404 });
+    }
+    if (!canAccessSport(scorer, lookup.sport)) {
+      return Response.json({ error: "Forbidden sport" }, { status: 403 });
+    }
+
+    const upperSport = lookup.sport.trim().toUpperCase();
+    if (upperSport !== "TABLE TENNIS" && upperSport !== "BADMINTON") {
+      return Response.json({ error: "Unsupported racket sport" }, { status: 400 });
+    }
+
+    const matchKey = buildMatchKey(
+      body.division,
+      lookup.sport,
+      lookup.matchSlug
+    );
+    const codeOk = await verifyMatchAccessCode(matchKey, body.code);
+    if (!codeOk) {
+      return Response.json(
+        { error: "Invalid 6-digit match code." },
+        { status: 403 }
+      );
+    }
+
+    const field = upperSport === "TABLE TENNIS" ? "tableTennis" : "badminton";
+    const now = new Date();
+    const actor = scorer.email || scorer.uid;
+    const col = await matchScores();
+
+    await col.updateOne(
+      { matchKey },
+      {
+        $set: {
+          matchKey,
+          division: body.division,
+          sport: lookup.sport,
+          matchSlug: lookup.matchSlug,
+          venue: body.venue || undefined,
+          streamUrl: body.streamUrl,
+          [field]: body.racket,
+          updatedAt: now,
+          updatedBy: actor,
+        },
+        $setOnInsert: { createdAt: now },
+      },
+      { upsert: true }
+    );
+
+    const updated = await getMatchCenterData(
+      body.division,
+      lookup.sport,
+      lookup.matchSlug
+    );
+    return Response.json({ match: updated });
+  } catch (error) {
+    if (validationError(error)) return badInput(error);
+    return Response.json(
+      { error: "Could not save score" },
+      { status: 503 }
+    );
+  }
+}

@@ -29,7 +29,7 @@ import { useRegister } from "@/lib/store";
 import { useFestQr, IdPass } from "@/components/register/IdPass";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { getSportMaxPlayers } from "@/lib/fest";
+import { getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
 
 interface SyncStatusRow {
   sync_name?: string;
@@ -304,8 +304,8 @@ export function GsDashboardView() {
     for (const r of rows) {
       if (r.registrationStatus !== "completed" || r.role !== "sports") continue;
       const branch = (r.branch || "Unknown").trim();
-      if (branch.toLowerCase() === "bhavnagar") continue;
       const gender = (r.gender || "").trim().toUpperCase();
+      if (isQuotaExemptBranch(branch, gender)) continue;
       const list = [...parseSportsList(r.outdoorSports), ...parseSportsList(r.indoorSports)];
       for (const spLower of list) {
         const sport = spLower.toUpperCase();

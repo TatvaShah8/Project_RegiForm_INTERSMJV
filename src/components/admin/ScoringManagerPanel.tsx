@@ -80,6 +80,33 @@ export function ScoringManagerPanel({
               Two 20:00 halves, scan 13 players &amp; pick Playing 8, log Goals, Yellow/Red cards, and 5-kick + Sudden Death Penalty Shootout on ties.
             </p>
           </div>
+
+          <div className="rounded-xl border border-fest-border bg-white p-4">
+            <div className="font-display text-base uppercase text-fest-deep">
+              🥒 Pickleball (Boys &amp; Girls)
+            </div>
+            <p className="mt-1 text-xs text-fest-label">
+              S–D–S format (11 pts win by 2; Final 3 games each / 9 sets). Scan 5-player squad, assign Singles/Doubles, track serve &amp; live points.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-fest-border bg-white p-4">
+            <div className="font-display text-base uppercase text-fest-deep">
+              🏐 Throwball (Girls)
+            </div>
+            <p className="mt-1 text-xs text-fest-label">
+              Best of 3 sets to 15 points (rally scoring). Scan 10-player squad (7 playing + 3 subs), set toss &amp; serve, and update set points live.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-fest-border bg-white p-4">
+            <div className="font-display text-base uppercase text-fest-deep">
+              🏓 Table Tennis &amp; 🏸 Badminton (Boys &amp; Girls)
+            </div>
+            <p className="mt-1 text-xs text-fest-label">
+              Best of 3 S–D–S sets to 15 points (min 2-pt lead). Scan 5-player squad (3 + 2), assign Singles/Doubles, track serve &amp; live points.
+            </p>
+          </div>
         </div>
       </div>
     </div>

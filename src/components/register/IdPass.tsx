@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { X, QrCode, Database, Utensils, Trophy } from "lucide-react";
+import { X, QrCode, Database, Utensils, Trophy, ShieldCheck } from "lucide-react";
 import { useRegister, selectAge } from "@/lib/store";
 import {
   FEST_NAME,
@@ -221,6 +221,17 @@ export function IdPass({
                     >
                       <Trophy className="h-3 w-3" />
                       <span>Scoring Dashboard</span>
+                    </Link>
+                  )}
+                  {s.hasCommandAccess && (
+                    <Link
+                      href="/ctrl-8d2f-4b9a-smjv-command-Z7qW3"
+                      onClick={() => onOpenChange(false)}
+                      className="inline-flex items-center gap-1 rounded-full border border-violet-600/40 bg-violet-500/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-violet-700 shadow-xs transition hover:bg-violet-600 hover:text-white active:scale-95"
+                      title="Open SMJV Command"
+                    >
+                      <ShieldCheck className="h-3 w-3" />
+                      <span>SMJV Command</span>
                     </Link>
                   )}
                 </div>

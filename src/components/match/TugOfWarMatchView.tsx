@@ -16,6 +16,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { useLiveMatchSync } from "@/hooks/use-live-match-sync";
 import {
   computeTugOfWarTotals,
   teamShortCode,
@@ -29,37 +30,14 @@ export function TugOfWarMatchView({
 }: {
   initialMatch: MatchCenterRecord;
 }) {
-  const [match, setMatch] = React.useState<MatchCenterRecord>(initialMatch);
+  const { match, refreshing, fetchLatest } = useLiveMatchSync(
+    initialMatch,
+    initialMatch.tugOfWar?.matchState
+  );
   const [activeTeamTab, setActiveTeamTab] = React.useState<"team1" | "team2">(
     "team1"
   );
-  const [refreshing, setRefreshing] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
-
-  const fetchLatest = React.useCallback(async () => {
-    setRefreshing(true);
-    try {
-      const res = await fetch(
-        `/api/matches/${match.division}/${encodeURIComponent(match.sport.toLowerCase())}/${encodeURIComponent(match.matchSlug)}`,
-        { cache: "no-store" }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.match) setMatch(data.match);
-      }
-    } catch {
-      // ignore transient error
-    } finally {
-      setRefreshing(false);
-    }
-  }, [match.division, match.matchSlug, match.sport]);
-
-  React.useEffect(() => {
-    const state = match.tugOfWar?.matchState ?? "upcoming";
-    if (state !== "live" && state !== "toss") return;
-    const poll = setInterval(fetchLatest, 6000);
-    return () => clearInterval(poll);
-  }, [fetchLatest, match.tugOfWar?.matchState]);
 
   const tug = match.tugOfWar ?? {
     matchState: "upcoming" as const,

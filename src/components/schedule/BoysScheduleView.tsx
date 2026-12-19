@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { BOYS_SCHEDULE, TEAM_COLORS, type ScheduleMatch, type ScheduleSport } from "@/lib/schedule";
-import { buildMatchUrl, isScoringEnabled, parseVsTeams } from "@/lib/match-scoring";
+import { buildMatchUrl, isScoringEnabled, parseVsTeams, slugifyPart } from "@/lib/match-scoring";
 import { SPORT_ICONS } from "@/components/landing/SportsIcons";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useRegister } from "@/lib/store";
@@ -171,6 +171,15 @@ function SportSection({
             {sport.matches.length} {sport.matches.length === 1 ? "fixture" : "fixtures"}
           </p>
         </div>
+        {isScoringEnabled() && (
+          <Link
+            href={`/boys/${slugifyPart(sport.name)}`}
+            className="inline-flex items-center gap-1 rounded-lg border border-fest-orange/30 bg-fest-orange/10 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wide text-fest-orange transition-colors hover:bg-fest-orange hover:text-white"
+          >
+            {sport.name === "CRICKET" ? "Points Table & Stats" : "Points Table"}
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        )}
         <span className="rounded-md border border-white/80 bg-white/60 px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-fest-orange shadow-sm backdrop-blur-sm">
           {sport.matches.length} MATCH{sport.matches.length > 1 ? "ES" : ""}
         </span>
@@ -194,7 +203,10 @@ function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: strin
     (upperSport === "CRICKET" ||
       upperSport === "CHESS" ||
       upperSport === "CARROM" ||
-      upperSport === "FOOTBALL");
+      upperSport === "FOOTBALL" ||
+      upperSport === "PICKLE BALL" ||
+      upperSport === "TABLE TENNIS" ||
+      upperSport === "BADMINTON");
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">

@@ -255,6 +255,17 @@ export const GIRLS_SPORT_MAX_PLAYERS: Record<string, number> = {
   PICKLEBALL: 5,
 };
 
+export function isQuotaExemptBranch(
+  branch?: string | null,
+  gender?: string | null
+): boolean {
+  const b = String(branch ?? "").trim().toLowerCase();
+  const g = String(gender ?? "").trim().toUpperCase();
+  if (b === "bhavnagar") return true;
+  if (b === "surat" && g === "FEMALE") return true;
+  return false;
+}
+
 export function getSportMaxPlayers(
   gender?: string | null,
   sportName?: string | null

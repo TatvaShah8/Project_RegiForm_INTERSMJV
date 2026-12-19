@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { calcAge, type Role } from "@/lib/fest";
+import { calcAge, isQuotaExemptBranch, type Role } from "@/lib/fest";
 
 export type { Role } from "@/lib/fest";
 export type Gender = "MALE" | "FEMALE";
@@ -66,6 +66,7 @@ export interface RegisterState {
   hasDatabaseAccess?: boolean;
   hasFoodAccess?: boolean;
   hasScoringAccess?: boolean;
+  hasCommandAccess?: boolean;
 
   set: <K extends keyof RegisterState>(key: K, value: RegisterState[K]) => void;
   toggleSport: (kind: "outdoor" | "indoor", name: string) => { ok: boolean; reason?: string };
@@ -137,6 +138,7 @@ const initial = {
   hasDatabaseAccess: false,
   hasFoodAccess: false,
   hasScoringAccess: false,
+  hasCommandAccess: false,
 };
 
 const dummyStorage = {
@@ -159,10 +161,10 @@ export const useRegister = create<RegisterState>()(
         const list = kind === "outdoor" ? s.outdoor : s.indoor;
         const other = kind === "outdoor" ? s.indoor : s.outdoor;
         const has = list.includes(name);
-        const isBhavnagar = (s.branch || "").trim().toLowerCase() === "bhavnagar";
+        const isExempt = isQuotaExemptBranch(s.branch, s.gender);
 
         if (!has) {
-          if (!isBhavnagar) {
+          if (!isExempt) {
             if (list.length >= 2)
               return {
                 ok: false,
@@ -188,19 +190,20 @@ export const useRegister = create<RegisterState>()(
 
       quotaStatus: () => {
         const s = get();
-        const { outdoor, indoor, branch } = s;
+        const { outdoor, indoor, branch, gender } = s;
         const total = outdoor.length + indoor.length;
-        const isBhavnagar = (branch || "").trim().toLowerCase() === "bhavnagar";
+        const isExempt = isQuotaExemptBranch(branch, gender);
+        const branchLabel = (branch || "").trim().toLowerCase() === "surat" ? "Surat Girls" : "Bhavnagar";
 
-        if (isBhavnagar) {
+        if (isExempt) {
           const valid = total >= 1;
           let message: string;
           let tone: "ok" | "pending";
           if (valid) {
-            message = `Bhavnagar Special Quota: ${total} sport(s) selected (${outdoor.length} Outdoor + ${indoor.length} Indoor). No upper limit!`;
+            message = `${branchLabel} Special Quota: ${total} sport(s) selected (${outdoor.length} Outdoor + ${indoor.length} Indoor). No upper limit!`;
             tone = "ok";
           } else {
-            message = "Bhavnagar Special Quota: Please select at least 1 sport (no upper limit on sports).";
+            message = `${branchLabel} Special Quota: Please select at least 1 sport (no upper limit on sports).`;
             tone = "pending";
           }
           return {

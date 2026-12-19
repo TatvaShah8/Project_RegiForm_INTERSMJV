@@ -17,6 +17,7 @@ import {
   Flame,
 } from "lucide-react";
 import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { useLiveMatchSync } from "@/hooks/use-live-match-sync";
 import { CricketScorecardSection } from "@/components/match/CricketScorecardSection";
 import { TEAM_COLORS } from "@/lib/schedule";
 import {
@@ -75,11 +76,13 @@ export function CricketMatchView({
 }: {
   initialMatch: MatchCenterRecord;
 }) {
-  const [match, setMatch] = React.useState<MatchCenterRecord>(initialMatch);
+  const { match, setMatch, refreshing, fetchLatest } = useLiveMatchSync(
+    initialMatch,
+    initialMatch.cricket.matchState
+  );
   const [activeTeamTab, setActiveTeamTab] = React.useState<"team1" | "team2">(
     "team1"
   );
-  const [refreshing, setRefreshing] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const [votedTeam, setVotedTeam] = React.useState<"team1" | "team2" | null>(
     null
@@ -145,33 +148,6 @@ export function CricketMatchView({
     }
   };
 
-  const fetchLatest = React.useCallback(async () => {
-    setRefreshing(true);
-    try {
-      const res = await fetch(
-        `/api/matches/${match.division}/${encodeURIComponent(match.sport.toLowerCase())}/${encodeURIComponent(match.matchSlug)}`,
-        { cache: "no-store" }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.match) setMatch(data.match);
-      }
-    } catch {
-      // ignore transient poll errors
-    } finally {
-      setRefreshing(false);
-    }
-  }, [match.division, match.matchSlug, match.sport]);
-
-  React.useEffect(() => {
-    const state = match.cricket.matchState;
-    if (state !== "live" && state !== "toss" && state !== "innings_break") {
-      return;
-    }
-    const timer = setInterval(fetchLatest, 8000);
-    return () => clearInterval(timer);
-  }, [fetchLatest, match.cricket.matchState]);
-
   const { cricket } = match;
   const embedUrl = toEmbedStreamUrl(match.streamUrl);
   const badge = STATE_BADGE[cricket.matchState] ?? STATE_BADGE.upcoming;
@@ -216,6 +192,12 @@ export function CricketMatchView({
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to {match.division} schedule
+          </Link>
+          <Link
+            href={`/${match.division}/cricket`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-fest-deep px-3.5 py-1.5 font-mono text-xs font-bold text-fest-yellow shadow-xs transition hover:opacity-90"
+          >
+            Points Table &amp; Stats →
           </Link>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-fest-label">

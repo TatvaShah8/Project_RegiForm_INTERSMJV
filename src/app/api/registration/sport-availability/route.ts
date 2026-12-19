@@ -3,6 +3,7 @@ import {
   getIndoorSportsForGender,
   getOutdoorSportsForGender,
   getSportMaxPlayers,
+  isQuotaExemptBranch,
 } from "@/lib/fest";
 import { registrations } from "@/lib/mongodb";
 
@@ -57,7 +58,7 @@ export async function GET(request: Request) {
       ...getIndoorSportsForGender(own.gender).map((s) => s.name),
     ];
 
-    const isBhavnagar = String(own.branch).trim().toLowerCase() === "bhavnagar";
+    const isBhavnagar = isQuotaExemptBranch(own.branch, own.gender);
 
     const sports: Record<
       string,

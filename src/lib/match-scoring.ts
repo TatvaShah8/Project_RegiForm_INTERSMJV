@@ -54,14 +54,38 @@ export interface CricketBowlerStat {
   noBalls: number;
 }
 
+export interface CricketFallOfWicket {
+  wicketNo: number;
+  runs: number;
+  overs: string;
+  batterName: string;
+}
+
+export interface CricketOverSummary {
+  overNo: number;
+  bowler: string;
+  runs: number;
+  wickets: number;
+  balls: string[];
+}
+
 export interface CricketInningsDetails {
   battingTeam: "team1" | "team2";
   runs: number;
   wickets: number;
   legalBalls: number;
-  extras: { wide: number; noBall: number; penalty?: number };
+  extras: {
+    wide: number;
+    noBall: number;
+    bye?: number;
+    legBye?: number;
+    penalty?: number;
+  };
   batters: CricketBatterStat[];
   bowlers: CricketBowlerStat[];
+  fallOfWickets?: CricketFallOfWicket[];
+  partnership?: { runs: number; balls: number };
+  oversLog?: CricketOverSummary[];
   currentStriker?: string;
   currentNonStriker?: string;
   currentBowler?: string;
@@ -91,6 +115,7 @@ export interface CricketScoreData {
   bowlingPattern?: number[];
   inningsNumber?: 1 | 2;
   freeHit?: boolean;
+  winnerSide?: "team1" | "team2" | "tie" | "no_result";
   team1: TeamInningsScore;
   team2: TeamInningsScore;
   innings1?: CricketInningsDetails;
@@ -241,6 +266,88 @@ export interface CarromScoreData {
   summaryNote?: string;
 }
 
+export type PickleballMatchState = "upcoming" | "toss" | "live" | "completed";
+export type PickleballRoundStatus = "pending" | "live" | "completed" | "not_needed";
+
+export interface PickleballGameScore {
+  gameNo: 1 | 2 | 3;
+  team1Points: number;
+  team2Points: number;
+  servingSide: "team1" | "team2";
+  winner: "pending" | "team1" | "team2";
+}
+
+export interface PickleballRoundEntry {
+  roundNo: 1 | 2 | 3;
+  format: "Singles" | "Doubles";
+  status: PickleballRoundStatus;
+  winner: "pending" | "team1" | "team2";
+  team1Players: MatchPlayerEntry[];
+  team2Players: MatchPlayerEntry[];
+  games: PickleballGameScore[];
+}
+
+export interface PickleballScoreData {
+  matchState: PickleballMatchState;
+  isFinal?: boolean;
+  gamesPerRound: 1 | 3;
+  tossWinner?: string;
+  tossDecision?: "serve" | "receive" | "side";
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  rounds: PickleballRoundEntry[];
+  summaryNote?: string;
+}
+
+export type ThrowballMatchState = "upcoming" | "toss" | "live" | "completed";
+export type ThrowballSetStatus = "pending" | "live" | "completed" | "not_needed";
+
+export interface ThrowballSetEntry {
+  setNo: 1 | 2 | 3;
+  status: ThrowballSetStatus;
+  team1Points: number;
+  team2Points: number;
+  servingSide: "team1" | "team2";
+  winner: "pending" | "team1" | "team2";
+  team1Playing: MatchPlayerEntry[];
+  team2Playing: MatchPlayerEntry[];
+}
+
+export interface ThrowballScoreData {
+  matchState: ThrowballMatchState;
+  tossWinner?: string;
+  tossDecision?: "serve" | "receive" | "side";
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  sets: ThrowballSetEntry[];
+  summaryNote?: string;
+}
+
+export type RacketMatchState = "upcoming" | "toss" | "live" | "completed";
+export type RacketSetStatus = "pending" | "live" | "completed" | "not_needed";
+
+export interface RacketSetEntry {
+  setNo: 1 | 2 | 3;
+  format: "Singles" | "Doubles";
+  status: RacketSetStatus;
+  team1Points: number;
+  team2Points: number;
+  servingSide: "team1" | "team2";
+  winner: "pending" | "team1" | "team2";
+  team1Players: MatchPlayerEntry[];
+  team2Players: MatchPlayerEntry[];
+}
+
+export interface RacketScoreData {
+  matchState: RacketMatchState;
+  tossWinner?: string;
+  tossDecision?: "serve" | "receive" | "side";
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  sets: RacketSetEntry[];
+  summaryNote?: string;
+}
+
 export type FootballMatchState =
   | "upcoming"
   | "toss"
@@ -314,6 +421,10 @@ export interface MatchCenterRecord {
   tugOfWar?: TugOfWarScoreData;
   carrom?: CarromScoreData;
   football?: FootballScoreData;
+  pickleball?: PickleballScoreData;
+  throwball?: ThrowballScoreData;
+  tableTennis?: RacketScoreData;
+  badminton?: RacketScoreData;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -329,6 +440,33 @@ export function computeCarromTotals(rounds: CarromRoundEntry[]): {
     else if (r.winner === "team2") team2Rounds += 1;
   }
   return { team1Rounds, team2Rounds };
+}
+
+export function computePickleballTotals(rounds: PickleballRoundEntry[]): {
+  team1Rounds: number;
+  team2Rounds: number;
+  team1Games: number;
+  team2Games: number;
+  team1Points: number;
+  team2Points: number;
+} {
+  let team1Rounds = 0;
+  let team2Rounds = 0;
+  let team1Games = 0;
+  let team2Games = 0;
+  let team1Points = 0;
+  let team2Points = 0;
+  for (const r of rounds) {
+    if (r.winner === "team1") team1Rounds += 1;
+    else if (r.winner === "team2") team2Rounds += 1;
+    for (const g of r.games ?? []) {
+      team1Points += g.team1Points ?? 0;
+      team2Points += g.team2Points ?? 0;
+      if (g.winner === "team1") team1Games += 1;
+      else if (g.winner === "team2") team2Games += 1;
+    }
+  }
+  return { team1Rounds, team2Rounds, team1Games, team2Games, team1Points, team2Points };
 }
 
 export function countPlayerCarromRounds(
@@ -355,6 +493,44 @@ export function computeTugOfWarTotals(sets: TugOfWarSetEntry[]): {
     else if (s.winner === "team2") team2Sets += 1;
   }
   return { team1Sets, team2Sets };
+}
+
+export function computeThrowballTotals(sets: ThrowballSetEntry[]): {
+  team1Sets: number;
+  team2Sets: number;
+  team1Points: number;
+  team2Points: number;
+} {
+  let team1Sets = 0;
+  let team2Sets = 0;
+  let team1Points = 0;
+  let team2Points = 0;
+  for (const s of sets) {
+    team1Points += s.team1Points ?? 0;
+    team2Points += s.team2Points ?? 0;
+    if (s.winner === "team1") team1Sets += 1;
+    else if (s.winner === "team2") team2Sets += 1;
+  }
+  return { team1Sets, team2Sets, team1Points, team2Points };
+}
+
+export function computeRacketTotals(sets: RacketSetEntry[]): {
+  team1Sets: number;
+  team2Sets: number;
+  team1Points: number;
+  team2Points: number;
+} {
+  let team1Sets = 0;
+  let team2Sets = 0;
+  let team1Points = 0;
+  let team2Points = 0;
+  for (const s of sets) {
+    team1Points += s.team1Points ?? 0;
+    team2Points += s.team2Points ?? 0;
+    if (s.winner === "team1") team1Sets += 1;
+    else if (s.winner === "team2") team2Sets += 1;
+  }
+  return { team1Sets, team2Sets, team1Points, team2Points };
 }
 
 export function computeChessTotals(boards: ChessBoardEntry[]): {

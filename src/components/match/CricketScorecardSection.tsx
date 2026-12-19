@@ -87,6 +87,25 @@ export function CricketScorecardSection({
             )}
           </div>
 
+          {currentInn.partnership && (
+            <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-300">
+              <span>
+                Partnership:{" "}
+                <strong className="text-emerald-300">
+                  {currentInn.partnership.runs} ({currentInn.partnership.balls})
+                </strong>
+              </span>
+              {currentInn.legalBalls > 0 && (
+                <span>
+                  CRR:{" "}
+                  <strong className="text-amber-300">
+                    {(currentInn.runs / (currentInn.legalBalls / 6)).toFixed(2)}
+                  </strong>
+                </span>
+              )}
+            </div>
+          )}
+
           {currentInn.recentBalls.length > 0 && (
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <span className="font-mono text-[10px] uppercase text-slate-400">
@@ -148,10 +167,19 @@ export function CricketScorecardSection({
         <div className="space-y-5 p-4 md:px-7 md:py-5">
           {/* Batting Table */}
           <div>
-            <div className="mb-2 flex items-center justify-between text-xs font-mono uppercase text-slate-400">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono uppercase text-slate-400">
               <span>Batting</span>
               <span>
-                Extras: {inn.extras.wide + inn.extras.noBall} (Wd {inn.extras.wide}, NB {inn.extras.noBall})
+                Extras:{" "}
+                {inn.extras.wide +
+                  inn.extras.noBall +
+                  (inn.extras.bye ?? 0) +
+                  (inn.extras.legBye ?? 0) +
+                  (inn.extras.penalty ?? 0)}{" "}
+                (Wd {inn.extras.wide}, NB {inn.extras.noBall}
+                {(inn.extras.bye ?? 0) > 0 ? `, B ${inn.extras.bye}` : ""}
+                {(inn.extras.legBye ?? 0) > 0 ? `, LB ${inn.extras.legBye}` : ""}
+                {(inn.extras.penalty ?? 0) > 0 ? `, Pen ${inn.extras.penalty}` : ""})
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -211,6 +239,53 @@ export function CricketScorecardSection({
               </table>
             </div>
           </div>
+
+          {/* Fall of Wickets */}
+          {inn.fallOfWickets && inn.fallOfWickets.length > 0 && (
+            <div className="rounded-xl border border-white/10 bg-[#17191c] p-3">
+              <div className="mb-1.5 font-mono text-[10px] font-bold uppercase text-slate-400">
+                Fall of Wickets
+              </div>
+              <div className="flex flex-wrap gap-2 text-[11px] text-slate-200">
+                {inn.fallOfWickets.map((f) => (
+                  <span
+                    key={`${f.wicketNo}-${f.batterName}`}
+                    className="rounded-md bg-white/5 px-2 py-1 font-mono"
+                  >
+                    <strong className="text-rose-300">
+                      {f.runs}-{f.wicketNo}
+                    </strong>{" "}
+                    ({f.batterName}, {f.overs} ov)
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Over-by-Over Summary */}
+          {inn.oversLog && inn.oversLog.length > 0 && (
+            <div className="rounded-xl border border-white/10 bg-[#17191c] p-3">
+              <div className="mb-1.5 font-mono text-[10px] font-bold uppercase text-slate-400">
+                Over-by-Over Summary
+              </div>
+              <div className="flex flex-wrap gap-2 text-[11px]">
+                {inn.oversLog.map((ov) => (
+                  <div
+                    key={ov.overNo}
+                    className="rounded-lg border border-white/10 bg-[#1f2124] px-2.5 py-1.5"
+                  >
+                    <span className="font-mono font-bold text-amber-300">
+                      Ov {ov.overNo}
+                    </span>{" "}
+                    <span className="text-slate-300">({ov.bowler}):</span>{" "}
+                    <span className="font-mono font-bold text-white">
+                      {ov.runs}R{ov.wickets > 0 ? ` · ${ov.wickets}W` : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Bowling Table */}
           <div>

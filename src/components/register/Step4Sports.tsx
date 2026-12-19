@@ -375,7 +375,9 @@ export function Step4Sports({
                     )}
                   >
                     {q.isBhavnagar
-                      ? "🌟 BHAVNAGAR BRANCH SPECIAL EXCEPTION"
+                      ? s.branch.trim().toLowerCase() === "surat"
+                        ? "🌟 SURAT GIRLS SPECIAL EXCEPTION"
+                        : "🌟 BHAVNAGAR BRANCH SPECIAL EXCEPTION"
                       : `${q.tone === "ok" ? "✓" : "ℹ"} ${genderWord} Sports Quota Rule:`}
                   </span>
                   <div className="flex items-center gap-2">
@@ -397,12 +399,13 @@ export function Step4Sports({
                 <p className="mt-2 text-xs sm:text-sm leading-relaxed text-fest-label">
                   {q.isBhavnagar ? (
                     <span>
-                      Students of <b className="text-fest-deep">Bhavnagar SMJV Branch</b> have{" "}
-                      <b className="text-fest-orange">no limit on sports selection</b>! You can register for as many indoor and outdoor sports as you wish (minimum 1 sport).
-                    </span>
-                  ) : s.gender === "FEMALE" ? (
-                    <span>
-                      Girls Sports Quota: You can choose <b className="text-fest-deep">1, 2, or 3 sports</b>. All 3 can be outdoor sports, all 3 can be indoor sports, or any combination!
+                      Students of{" "}
+                      <b className="text-fest-deep">
+                        {s.branch.trim().toLowerCase() === "surat"
+                          ? "Surat Girls Branch"
+                          : "Bhavnagar SMJV Branch"}
+                      </b>{" "}
+                      have <b className="text-fest-orange">no limit on sports selection</b>! You can register for as many indoor and outdoor sports as you wish (minimum 1 sport).
                     </span>
                   ) : (
                     <span>

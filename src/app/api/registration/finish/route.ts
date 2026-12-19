@@ -1,7 +1,7 @@
 import { readForm } from "@/lib/request-body";
 import sharp from "sharp";
 import { kitSchema, validateSports, validationError } from "@/lib/registration-helpers";
-import { getSportMaxPlayers } from "@/lib/fest";
+import { getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
 import { randomUUID } from "node:crypto";
 import { authenticatedUser, authError } from "@/lib/firebase-admin";
 import { isRegistrationOpen } from "@/lib/fest";
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     validateSports(outdoor, indoor, record.gender, role);
     if (role === "sports") {
       const count = outdoor.length + indoor.length;
-      const bhavnagar = record.branch === "bhavnagar";
+      const bhavnagar = isQuotaExemptBranch(record.branch, record.gender);
       if (
         count < 1 ||
         (!bhavnagar && (count > 3 || outdoor.length > 2 || indoor.length > 2))

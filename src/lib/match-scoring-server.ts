@@ -17,6 +17,9 @@ import {
   type FootballScoreData,
   type MatchCenterRecord,
   type MatchPlayerEntry,
+  type PickleballScoreData,
+  type RacketScoreData,
+  type ThrowballScoreData,
   type TugOfWarScoreData,
 } from "@/lib/match-scoring";
 import type { AdminAccessProfile, DivisionScope } from "@/lib/admin-access";
@@ -141,6 +144,84 @@ export function defaultCarromScore(): CarromScoreData {
         clockDurationSec: 600,
         clockRemainingSec: 600,
       },
+    ],
+    summaryNote: "",
+  };
+}
+
+export function defaultPickleballScore(isFinal = false): PickleballScoreData {
+  const gamesPerRound: 1 | 3 = isFinal ? 3 : 1;
+  const makeGames = () =>
+    Array.from({ length: gamesPerRound }, (_, idx) => ({
+      gameNo: (idx + 1) as 1 | 2 | 3,
+      team1Points: 0,
+      team2Points: 0,
+      servingSide: "team1" as const,
+      winner: "pending" as const,
+    }));
+
+  return {
+    matchState: "upcoming",
+    isFinal,
+    gamesPerRound,
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    rounds: [
+      {
+        roundNo: 1,
+        format: "Singles",
+        status: "pending",
+        winner: "pending",
+        team1Players: [],
+        team2Players: [],
+        games: makeGames(),
+      },
+      {
+        roundNo: 2,
+        format: "Doubles",
+        status: "pending",
+        winner: "pending",
+        team1Players: [],
+        team2Players: [],
+        games: makeGames(),
+      },
+      {
+        roundNo: 3,
+        format: "Singles",
+        status: "pending",
+        winner: "pending",
+        team1Players: [],
+        team2Players: [],
+        games: makeGames(),
+      },
+    ],
+    summaryNote: "",
+  };
+}
+
+export function defaultThrowballScore(): ThrowballScoreData {
+  return {
+    matchState: "upcoming",
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    sets: [
+      { setNo: 1, status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Playing: [], team2Playing: [] },
+      { setNo: 2, status: "pending", team1Points: 0, team2Points: 0, servingSide: "team2", winner: "pending", team1Playing: [], team2Playing: [] },
+      { setNo: 3, status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Playing: [], team2Playing: [] },
+    ],
+    summaryNote: "",
+  };
+}
+
+export function defaultRacketScore(): RacketScoreData {
+  return {
+    matchState: "upcoming",
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    sets: [
+      { setNo: 1, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
+      { setNo: 2, format: "Doubles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team2", winner: "pending", team1Players: [], team2Players: [] },
+      { setNo: 3, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
     ],
     summaryNote: "",
   };
@@ -427,6 +508,62 @@ export async function getMatchCenterData(
     team2Players,
   };
 
+  const basePickleball = defaultPickleballScore(
+    /final/i.test(lookup.matchNo) || /final/i.test(lookup.day) && !/semi/i.test(lookup.matchNo)
+  );
+  const savedPickleball =
+    savedDoc && typeof savedDoc.pickleball === "object" && savedDoc.pickleball
+      ? (savedDoc.pickleball as Partial<PickleballScoreData>)
+      : {};
+  const pickleball: PickleballScoreData = {
+    ...basePickleball,
+    ...savedPickleball,
+    team1VerifiedPlayers: Array.isArray(savedPickleball.team1VerifiedPlayers)
+      ? savedPickleball.team1VerifiedPlayers
+      : [],
+    team2VerifiedPlayers: Array.isArray(savedPickleball.team2VerifiedPlayers)
+      ? savedPickleball.team2VerifiedPlayers
+      : [],
+    rounds:
+      Array.isArray(savedPickleball.rounds) && savedPickleball.rounds.length === 3
+        ? savedPickleball.rounds
+        : basePickleball.rounds,
+  };
+
+  const baseThrowball = defaultThrowballScore();
+  const savedThrowball =
+    savedDoc && typeof savedDoc.throwball === "object" && savedDoc.throwball
+      ? (savedDoc.throwball as Partial<ThrowballScoreData>)
+      : {};
+  const throwball: ThrowballScoreData = {
+    ...baseThrowball,
+    ...savedThrowball,
+    team1VerifiedPlayers: Array.isArray(savedThrowball.team1VerifiedPlayers)
+      ? savedThrowball.team1VerifiedPlayers
+      : [],
+    team2VerifiedPlayers: Array.isArray(savedThrowball.team2VerifiedPlayers)
+      ? savedThrowball.team2VerifiedPlayers
+      : [],
+    sets:
+      Array.isArray(savedThrowball.sets) && savedThrowball.sets.length === 3
+        ? savedThrowball.sets
+        : baseThrowball.sets,
+  };
+
+  const hydrateRacket = (raw: unknown): RacketScoreData => {
+    const base = defaultRacketScore();
+    const saved = raw && typeof raw === "object" ? (raw as Partial<RacketScoreData>) : {};
+    return {
+      ...base,
+      ...saved,
+      team1VerifiedPlayers: Array.isArray(saved.team1VerifiedPlayers) ? saved.team1VerifiedPlayers : [],
+      team2VerifiedPlayers: Array.isArray(saved.team2VerifiedPlayers) ? saved.team2VerifiedPlayers : [],
+      sets: Array.isArray(saved.sets) && saved.sets.length === 3 ? saved.sets : base.sets,
+    };
+  };
+  const tableTennis = hydrateRacket(savedDoc?.tableTennis);
+  const badminton = hydrateRacket(savedDoc?.badminton);
+
   return {
     matchKey,
     division,
@@ -448,6 +585,10 @@ export async function getMatchCenterData(
     tugOfWar,
     carrom,
     football,
+    pickleball,
+    throwball,
+    tableTennis,
+    badminton,
     updatedAt:
       savedDoc?.updatedAt instanceof Date
         ? savedDoc.updatedAt.toISOString()
@@ -672,12 +813,15 @@ export async function verifySportPlayerPass(
     };
   }
 
+  const normalizeSport = (s: string) =>
+    s.trim().toUpperCase().replace(/[\s-]+/g, "");
+  const normalizedTarget = normalizeSport(targetSport);
   const allSports = [
     ...(Array.isArray(doc.indoor) ? doc.indoor : []),
     ...(Array.isArray(doc.outdoor) ? doc.outdoor : []),
-  ].map((s) => String(s).trim().toUpperCase());
+  ].map((s) => normalizeSport(String(s)));
 
-  if (!allSports.includes(targetSport)) {
+  if (!allSports.includes(normalizedTarget)) {
     return {
       ok: false,
       error: `This participant is NOT registered for ${targetSport}.`,

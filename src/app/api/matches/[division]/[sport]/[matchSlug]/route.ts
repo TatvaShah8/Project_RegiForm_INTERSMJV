@@ -2,6 +2,7 @@ import { getMatchCenterData } from "@/lib/match-scoring-server";
 import type { DivisionScope } from "@/lib/admin-access";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET(
   _request: Request,

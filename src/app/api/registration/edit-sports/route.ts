@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EDIT_SPORTS_OPEN, getSportMaxPlayers } from "@/lib/fest";
+import { EDIT_SPORTS_OPEN, getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
 import { authError, authenticatedUser } from "@/lib/firebase-admin";
 import { registrations } from "@/lib/mongodb";
 import {
@@ -63,7 +63,7 @@ export async function PATCH(request: Request) {
     validateSports(parsed.outdoor, parsed.indoor, record.gender, "sports");
 
     const count = parsed.outdoor.length + parsed.indoor.length;
-    const bhavnagar = record.branch === "bhavnagar";
+    const bhavnagar = isQuotaExemptBranch(record.branch, record.gender);
     if (
       count < 1 ||
       (!bhavnagar && (count > 3 || parsed.outdoor.length > 2 || parsed.indoor.length > 2))

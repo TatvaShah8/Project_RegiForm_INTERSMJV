@@ -40,6 +40,7 @@ import {
   getTrackPantSizeInfo,
   getTrackPantSizesForGender,
   getTshirtSizesForGender,
+  isQuotaExemptBranch,
 } from "@/lib/fest";
 import { auth } from "@/lib/firebase";
 import { loadRegistration } from "@/lib/registration-api";
@@ -295,7 +296,7 @@ export default function EditSportsRegistrationPage() {
   const jerseyInfo = getJerseySizeInfo(tshirt, s.gender);
   const pantInfo = getTrackPantSizeInfo(waist, s.gender);
 
-  const isBhavnagar = s.branch.trim().toLowerCase() === "bhavnagar";
+  const isBhavnagar = isQuotaExemptBranch(s.branch, s.gender);
   const isFemale = s.gender === "FEMALE";
   const totalSelected = outdoor.length + indoor.length;
 

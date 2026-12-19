@@ -116,6 +116,19 @@ export async function resolveAdminAccess(user: {
   };
 }
 
+export async function hasCommandDashboardAccess(user: {
+  uid: string;
+  email?: string;
+  displayName?: string;
+}): Promise<boolean> {
+  try {
+    const access = await resolveAdminAccess(user);
+    return access.isRoot || access.permissions.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function authenticatedCommandUser(
   request: Request,
   requiredPermission?: AdminPermission

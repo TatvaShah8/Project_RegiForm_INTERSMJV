@@ -41,6 +41,21 @@ const bowlerSchema = z.object({
   noBalls: z.number().int().min(0).max(100),
 });
 
+const fowSchema = z.object({
+  wicketNo: z.number().int().min(1).max(15),
+  runs: z.number().int().min(0).max(2000),
+  overs: z.string().trim().min(1).max(12),
+  batterName: z.string().trim().min(1).max(100),
+});
+
+const overSummarySchema = z.object({
+  overNo: z.number().int().min(1).max(50),
+  bowler: z.string().trim().min(1).max(100),
+  runs: z.number().int().min(0).max(100),
+  wickets: z.number().int().min(0).max(10),
+  balls: z.array(z.string().trim().max(16)).max(30),
+});
+
 const inningsDetailsSchema = z.object({
   battingTeam: z.enum(["team1", "team2"]),
   runs: z.number().int().min(0).max(2000),
@@ -49,10 +64,20 @@ const inningsDetailsSchema = z.object({
   extras: z.object({
     wide: z.number().int().min(0).max(200),
     noBall: z.number().int().min(0).max(200),
+    bye: z.number().int().min(0).max(200).optional(),
+    legBye: z.number().int().min(0).max(200).optional(),
     penalty: z.number().int().min(0).max(200).optional(),
   }),
   batters: z.array(batterSchema).max(15),
   bowlers: z.array(bowlerSchema).max(15),
+  fallOfWickets: z.array(fowSchema).max(15).optional(),
+  partnership: z
+    .object({
+      runs: z.number().int().min(0).max(2000),
+      balls: z.number().int().min(0).max(600),
+    })
+    .optional(),
+  oversLog: z.array(overSummarySchema).max(50).optional(),
   currentStriker: z.string().trim().max(100).optional(),
   currentNonStriker: z.string().trim().max(100).optional(),
   currentBowler: z.string().trim().max(100).optional(),
@@ -84,6 +109,7 @@ const putCricketSchema = z.object({
     bowlingPattern: z.array(z.number().int().min(1).max(20)).max(11).optional(),
     inningsNumber: z.union([z.literal(1), z.literal(2)]).optional(),
     freeHit: z.boolean().optional(),
+    winnerSide: z.enum(["team1", "team2", "tie", "no_result"]).optional(),
     team1: z.object({
       runs: z.number().int().min(0).max(2000),
       wickets: z.number().int().min(0).max(15),

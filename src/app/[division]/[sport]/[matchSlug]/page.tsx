@@ -7,6 +7,9 @@ import { ChessMatchView } from "@/components/match/ChessMatchView";
 import { TugOfWarMatchView } from "@/components/match/TugOfWarMatchView";
 import { CarromMatchView } from "@/components/match/CarromMatchView";
 import { FootballMatchView } from "@/components/match/FootballMatchView";
+import { PickleballMatchView } from "@/components/match/PickleballMatchView";
+import { ThrowballMatchView } from "@/components/match/ThrowballMatchView";
+import { RacketMatchView } from "@/components/match/RacketMatchView";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import type { DivisionScope } from "@/lib/admin-access";
 
@@ -59,6 +62,10 @@ export default async function MatchCenterPage({
   const isTugOfWar = upperSport === "TUG OF WAR";
   const isCarrom = upperSport === "CARROM";
   const isFootball = upperSport === "FOOTBALL";
+  const isPickleball = upperSport === "PICKLE BALL";
+  const isThrowball = upperSport === "THROW BALL";
+  const isTableTennis = upperSport === "TABLE TENNIS";
+  const isBadminton = upperSport === "BADMINTON";
 
   return (
     <SectionErrorBoundary name="Match Center Page">
@@ -70,6 +77,14 @@ export default async function MatchCenterPage({
         <CarromMatchView initialMatch={match} />
       ) : isFootball ? (
         <FootballMatchView initialMatch={match} />
+      ) : isPickleball ? (
+        <PickleballMatchView initialMatch={match} />
+      ) : isThrowball ? (
+        <ThrowballMatchView initialMatch={match} />
+      ) : isTableTennis ? (
+        <RacketMatchView sportKey="TABLE TENNIS" initialMatch={match} />
+      ) : isBadminton ? (
+        <RacketMatchView sportKey="BADMINTON" initialMatch={match} />
       ) : (
         <CricketMatchView initialMatch={match} />
       )}

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  ArrowLeftRight,
   Camera,
   CameraOff,
   QrCode,
@@ -47,9 +48,12 @@ function emptyInnings(battingTeam: "team1" | "team2"): CricketInningsDetails {
     runs: 0,
     wickets: 0,
     legalBalls: 0,
-    extras: { wide: 0, noBall: 0 },
+    extras: { wide: 0, noBall: 0, bye: 0, legBye: 0, penalty: 0 },
     batters: [],
     bowlers: [],
+    fallOfWickets: [],
+    partnership: { runs: 0, balls: 0 },
+    oversLog: [],
     recentBalls: [],
   };
 }
@@ -120,8 +124,10 @@ export function CricketScorerSection({
   const [undoStack, setUndoStack] = React.useState<CricketScoreData[]>([]);
   const [wicketMode, setWicketMode] = React.useState(false);
   const [dismissalType, setDismissalType] = React.useState<
-    "Bowled" | "Caught" | "Run Out" | "Stumped" | "Hit Wicket"
+    "Bowled" | "Caught" | "Run Out" | "Stumped" | "Hit Wicket" | "Wall / Net Out" | "Retired Out"
   >("Bowled");
+  const [fielderName, setFielderName] = React.useState("");
+  const [runOutBatter, setRunOutBatter] = React.useState<"striker" | "nonStriker">("striker");
 
   const cricket = match.cricket;
   const isBoys = match.division === "boys";
@@ -336,7 +342,7 @@ export function CricketScorerSection({
   };
 
   const applyDelivery = (opts: {
-    kind: "legal" | "wide" | "noball" | "dead";
+    kind: "legal" | "wide" | "noball" | "bye" | "legbye" | "dead";
     batRuns: number;
     isWicket?: boolean;
   }) => {
@@ -360,8 +366,10 @@ export function CricketScorerSection({
       maxOversPerBowler,
       bowlingPattern
     );
+    const isLegalKind =
+      opts.kind === "legal" || opts.kind === "bye" || opts.kind === "legbye";
     if (
-      opts.kind === "legal" &&
+      isLegalKind &&
       bowlerStat &&
       bowlerStat.legalBalls >= allowedBowlerOvers * 6
     ) {
@@ -386,6 +394,11 @@ export function CricketScorerSection({
       ...activeInnings,
       batters: [...activeInnings.batters],
       bowlers: [...activeInnings.bowlers],
+      fallOfWickets: [...(activeInnings.fallOfWickets ?? [])],
+      partnership: activeInnings.partnership
+        ? { ...activeInnings.partnership }
+        : { runs: 0, balls: 0 },
+      oversLog: [...(activeInnings.oversLog ?? [])],
       recentBalls: [...activeInnings.recentBalls],
       extras: { ...activeInnings.extras },
     };
@@ -401,54 +414,109 @@ export function CricketScorerSection({
 
     const wideBonus = opts.kind === "wide" ? 1 : 0;
     const totalRunsAdded = wideBonus + opts.batRuns;
-    const isLegal = opts.kind === "legal";
+    const isLegal = isLegalKind;
+    const currentOverNo = Math.floor(activeInnings.legalBalls / 6) + 1;
 
     nextInn.runs += totalRunsAdded;
     if (isLegal) nextInn.legalBalls += 1;
     if (opts.kind === "wide") nextInn.extras.wide += totalRunsAdded;
     if (opts.kind === "noball") nextInn.extras.noBall += 1;
+    if (opts.kind === "bye") nextInn.extras.bye = (nextInn.extras.bye ?? 0) + opts.batRuns;
+    if (opts.kind === "legbye")
+      nextInn.extras.legBye = (nextInn.extras.legBye ?? 0) + opts.batRuns;
 
-    // Update batter stats (Wide does not count as ball faced or bat runs; No-Ball counts bat runs)
+    // Update batter stats (Wide does not count as ball faced; Bye/LegBye count ball faced but 0 bat runs)
     if (opts.kind !== "wide") {
+      const batCredit =
+        opts.kind === "bye" || opts.kind === "legbye" ? 0 : opts.batRuns;
       nextInn.batters = upsertBatter(nextInn.batters, striker, (b) => ({
         ...b,
-        runs: b.runs + opts.batRuns,
+        runs: b.runs + batCredit,
         balls: b.balls + (isLegal ? 1 : 0),
-        fours: b.fours + (opts.batRuns === 4 ? 1 : 0),
-        sixes: b.sixes + (opts.batRuns === 6 ? 1 : 0),
+        fours: b.fours + (batCredit === 4 ? 1 : 0),
+        sixes: b.sixes + (batCredit === 6 ? 1 : 0),
       }));
     }
 
-    // Update bowler stats
+    // Update bowler stats (Bye/LegBye do not count as runs conceded)
+    const bowlerRunsCredit =
+      opts.kind === "bye" || opts.kind === "legbye" ? 0 : totalRunsAdded;
+    const bowlerGetsWicket =
+      Boolean(opts.isWicket) &&
+      dismissalType !== "Run Out" &&
+      dismissalType !== "Retired Out";
     nextInn.bowlers = upsertBowler(nextInn.bowlers, bowler, (b) => ({
       ...b,
       legalBalls: b.legalBalls + (isLegal ? 1 : 0),
-      runsConceded: b.runsConceded + totalRunsAdded,
+      runsConceded: b.runsConceded + bowlerRunsCredit,
       wides: b.wides + (opts.kind === "wide" ? 1 : 0),
       noBalls: b.noBalls + (opts.kind === "noball" ? 1 : 0),
-      wickets:
-        b.wickets + (opts.isWicket && dismissalType !== "Run Out" ? 1 : 0),
+      wickets: b.wickets + (bowlerGetsWicket ? 1 : 0),
     }));
 
-    // Handle wicket
+    // Handle ball label & wicket
     let label = String(opts.batRuns);
     if (opts.kind === "wide") {
       label = opts.batRuns > 0 ? `Wd+${opts.batRuns}` : "Wd";
     } else if (opts.kind === "noball") {
       label = opts.batRuns > 0 ? `NB+${opts.batRuns}` : "NB";
+    } else if (opts.kind === "bye") {
+      label = `B${opts.batRuns}`;
+    } else if (opts.kind === "legbye") {
+      label = `LB${opts.batRuns}`;
     }
 
     if (opts.isWicket) {
       label = "W";
       nextInn.wickets += 1;
-      nextInn.batters = upsertBatter(nextInn.batters, striker, (b) => ({
+      const outName =
+        dismissalType === "Run Out" && runOutBatter === "nonStriker" && nonStriker
+          ? nonStriker
+          : striker;
+
+      let dismissalText = `${dismissalType.toLowerCase()} b ${bowler}`;
+      if (dismissalType === "Caught") {
+        dismissalText =
+          fielderName && fielderName === bowler
+            ? `c & b ${bowler}`
+            : fielderName
+              ? `c ${fielderName} b ${bowler}`
+              : `c & b ${bowler}`;
+      } else if (dismissalType === "Stumped") {
+        dismissalText = fielderName ? `st ${fielderName} b ${bowler}` : `st b ${bowler}`;
+      } else if (dismissalType === "Run Out") {
+        dismissalText = fielderName ? `run out (${fielderName})` : "run out";
+      } else if (dismissalType === "Wall / Net Out") {
+        dismissalText = `wall/net out b ${bowler}`;
+      } else if (dismissalType === "Retired Out") {
+        dismissalText = "retired out";
+      }
+
+      nextInn.batters = upsertBatter(nextInn.batters, outName, (b) => ({
         ...b,
         isOut: true,
-        dismissalText:
-          dismissalType === "Run Out" ? "run out" : `${dismissalType.toLowerCase()} b ${bowler}`,
+        dismissalText,
       }));
-      nextInn.currentStriker = undefined;
+      nextInn.fallOfWickets = [
+        ...(nextInn.fallOfWickets ?? []),
+        {
+          wicketNo: nextInn.wickets,
+          runs: nextInn.runs,
+          overs: formatBallsToOvers(nextInn.legalBalls),
+          batterName: outName,
+        },
+      ];
+      nextInn.partnership = { runs: 0, balls: 0 };
+      if (outName === nonStriker) {
+        nextInn.currentNonStriker = undefined;
+      } else {
+        nextInn.currentStriker = undefined;
+      }
     } else {
+      nextInn.partnership = {
+        runs: (nextInn.partnership?.runs ?? 0) + totalRunsAdded,
+        balls: (nextInn.partnership?.balls ?? 0) + (isLegal ? 1 : 0),
+      };
       // Rotate strike on odd runs
       if (opts.batRuns % 2 === 1 && nonStriker) {
         nextInn.currentStriker = nonStriker;
@@ -462,6 +530,27 @@ export function CricketScorerSection({
       }
     }
 
+    // Update Over-by-Over summary
+    const log = [...(nextInn.oversLog ?? [])];
+    const lastOv = log[log.length - 1];
+    if (lastOv && lastOv.overNo === currentOverNo) {
+      log[log.length - 1] = {
+        ...lastOv,
+        bowler,
+        runs: lastOv.runs + totalRunsAdded,
+        wickets: lastOv.wickets + (opts.isWicket ? 1 : 0),
+        balls: [...lastOv.balls, label],
+      };
+    } else {
+      log.push({
+        overNo: currentOverNo,
+        bowler,
+        runs: totalRunsAdded,
+        wickets: opts.isWicket ? 1 : 0,
+        balls: [label],
+      });
+    }
+    nextInn.oversLog = log;
     nextInn.recentBalls = [...nextInn.recentBalls.slice(-17), label];
 
     // Free hit activates on No-Ball, clears on next legal ball
@@ -471,13 +560,15 @@ export function CricketScorerSection({
     // Check auto-chase win in 2nd innings
     let nextMatchState: CricketMatchState = "live";
     let summaryNote = cricket.summaryNote ?? "";
+    let winnerSide = cricket.winnerSide;
     if (inningsNum === 2 && cricket.innings1) {
       const target = cricket.innings1.runs + 1;
       if (nextInn.runs >= target) {
         nextMatchState = "completed";
+        winnerSide = battingTeamSide;
         const winnerName =
           battingTeamSide === "team1" ? match.team1Name : match.team2Name;
-        const wicketsLeft = Math.max(0, 8 - nextInn.wickets);
+        const wicketsLeft = Math.max(0, playingSize - 1 - nextInn.wickets);
         summaryNote = `${winnerName} won by ${wicketsLeft} wicket${wicketsLeft === 1 ? "" : "s"}`;
       }
     }
@@ -488,12 +579,15 @@ export function CricketScorerSection({
         matchState: nextMatchState,
         inningsNumber: inningsNum,
         freeHit: nextFreeHit,
+        winnerSide,
         summaryNote,
         [activeInningsKey]: nextInn,
       },
       true
     );
     setWicketMode(false);
+    setFielderName("");
+    setRunOutBatter("striker");
   };
 
   const applySubPenalty = (awardTo: "batting" | "bowling") => {
@@ -1021,6 +1115,44 @@ export function CricketScorerSection({
           </div>
         </div>
 
+        {/* Byes & Leg Byes */}
+        <div className="mb-3 grid gap-2 sm:grid-cols-2">
+          <div>
+            <div className="mb-1 font-mono text-[10px] font-bold uppercase text-fest-label">
+              Bye (Counts Ball · No Batter/Bowler Runs)
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((bRuns) => (
+                <button
+                  key={`b-${bRuns}`}
+                  type="button"
+                  onClick={() => applyDelivery({ kind: "bye", batRuns: bRuns })}
+                  className="min-h-[38px] rounded-xl border border-teal-300 bg-teal-50 text-xs font-bold text-teal-900"
+                >
+                  B{bRuns}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="mb-1 font-mono text-[10px] font-bold uppercase text-fest-label">
+              Leg Bye (Counts Ball · No Batter/Bowler Runs)
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((lbRuns) => (
+                <button
+                  key={`lb-${lbRuns}`}
+                  type="button"
+                  onClick={() => applyDelivery({ kind: "legbye", batRuns: lbRuns })}
+                  className="min-h-[38px] rounded-xl border border-indigo-300 bg-indigo-50 text-xs font-bold text-indigo-900"
+                >
+                  LB{lbRuns}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* Unauthorized Substitute Penalty (+5 Runs) */}
         <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50/70 p-2.5">
           <div className="mb-1.5 font-mono text-[10px] font-bold uppercase text-rose-800">
@@ -1044,7 +1176,7 @@ export function CricketScorerSection({
           </div>
         </div>
 
-        {/* Wicket + Undo + Innings Switch */}
+        {/* Wicket + Swap Strike + Undo + Innings Switch */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -1052,6 +1184,22 @@ export function CricketScorerSection({
             className="min-h-[42px] rounded-xl bg-rose-600 px-4 py-2 font-display text-xs uppercase text-white"
           >
             + Wicket
+          </button>
+
+          <button
+            type="button"
+            disabled={!activeInnings.currentStriker || !activeInnings.currentNonStriker}
+            onClick={() => {
+              const nextInn: CricketInningsDetails = {
+                ...activeInnings,
+                currentStriker: activeInnings.currentNonStriker,
+                currentNonStriker: activeInnings.currentStriker,
+              };
+              commitCricket({ ...cricket, [activeInningsKey]: nextInn }, true);
+            }}
+            className="inline-flex min-h-[42px] items-center gap-1 rounded-xl border border-fest-border bg-white px-3 py-2 text-xs font-bold text-fest-deep disabled:opacity-40"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" /> Swap Strike
           </button>
 
           <button
@@ -1075,9 +1223,9 @@ export function CricketScorerSection({
         </div>
 
         {wicketMode && (
-          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3">
+          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2.5">
             {cricket.freeHit && (
-              <p className="mb-2 text-xs font-bold text-rose-700">
+              <p className="text-xs font-bold text-rose-700">
                 FREE HIT active — only Run Out is allowed!
               </p>
             )}
@@ -1092,6 +1240,8 @@ export function CricketScorerSection({
                       | "Run Out"
                       | "Stumped"
                       | "Hit Wicket"
+                      | "Wall / Net Out"
+                      | "Retired Out"
                   )
                 }
                 className="rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold"
@@ -1101,11 +1251,52 @@ export function CricketScorerSection({
                 <option value="Run Out">Run Out</option>
                 {!cricket.freeHit && <option value="Stumped">Stumped</option>}
                 {!cricket.freeHit && <option value="Hit Wicket">Hit Wicket</option>}
+                {!cricket.freeHit && <option value="Wall / Net Out">Wall / Net Out</option>}
+                {!cricket.freeHit && <option value="Retired Out">Retired Out</option>}
               </select>
+
+              {(dismissalType === "Caught" ||
+                dismissalType === "Run Out" ||
+                dismissalType === "Stumped") && (
+                <select
+                  value={fielderName}
+                  onChange={(e) => setFielderName(e.target.value)}
+                  className="rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold"
+                >
+                  <option value="">-- Optional: Fielder --</option>
+                  {bowlingSquad.map((p, i) => (
+                    <option key={`fld-${p.name}-${i}`} value={p.name}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {dismissalType === "Run Out" && activeInnings.currentNonStriker && (
+                <select
+                  value={runOutBatter}
+                  onChange={(e) =>
+                    setRunOutBatter(e.target.value as "striker" | "nonStriker")
+                  }
+                  className="rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold"
+                >
+                  <option value="striker">
+                    Out: {activeInnings.currentStriker || "Striker"}
+                  </option>
+                  <option value="nonStriker">
+                    Out: {activeInnings.currentNonStriker}
+                  </option>
+                </select>
+              )}
+
               <button
                 type="button"
                 onClick={() =>
-                  applyDelivery({ kind: "legal", batRuns: 0, isWicket: true })
+                  applyDelivery({
+                    kind: dismissalType === "Retired Out" ? "dead" : "legal",
+                    batRuns: 0,
+                    isWicket: true,
+                  })
                 }
                 className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white"
               >
