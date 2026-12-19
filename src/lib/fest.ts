@@ -4,9 +4,9 @@
 export const FEST_NAME = "SMJV Youth Festival 2026";
 export const FEST_ORG = "SMJV Youth Festival Vadodara Organizing Committee";
 
-/** Registration window in IST (+05:30): 18 Dec 2026 12:02 AM – 4:00 AM */
-export const REGISTRATION_WINDOW_START_ISO = "2026-12-18T00:02:00+05:30";
-export const REGISTRATION_WINDOW_END_ISO = "2026-12-18T04:00:00+05:30";
+/** Registration window in IST (+05:30): 19 Dec 2026 11:50 AM – 12:20 PM */
+export const REGISTRATION_WINDOW_START_ISO = "2026-12-19T11:50:00+05:30";
+export const REGISTRATION_WINDOW_END_ISO = "2026-12-19T12:20:00+05:30";
 const REGISTRATION_WINDOW_START_MS = Date.parse(REGISTRATION_WINDOW_START_ISO);
 const REGISTRATION_WINDOW_END_MS = Date.parse(REGISTRATION_WINDOW_END_ISO);
 
