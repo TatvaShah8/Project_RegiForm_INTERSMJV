@@ -19,6 +19,7 @@ const scanSchema = z.object({
   route: z.string().trim().max(120).optional(),
   busNumber: z.number().int().min(1).max(12).optional(),
   accommodationAction: z.enum(["checkin", "checkout"]).optional(),
+  previewOnly: z.boolean().optional().default(false),
 });
 
 export async function GET(request: Request) {
@@ -120,6 +121,14 @@ export async function POST(request: Request) {
     const found = await lookupParticipantForLogistics(body.passId);
     if (!found.ok) {
       return Response.json({ ok: false, error: found.error }, { status: 404 });
+    }
+
+    if (body.previewOnly) {
+      return Response.json({
+        ok: true,
+        preview: true,
+        student: found.student,
+      });
     }
 
     const now = new Date();

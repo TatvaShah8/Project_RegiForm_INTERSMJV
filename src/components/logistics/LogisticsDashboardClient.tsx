@@ -68,6 +68,11 @@ export function LogisticsDashboardClient() {
     summary: string;
     scannedAt: string;
   } | null>(null);
+  const [pendingCandidate, setPendingCandidate] = React.useState<{
+    rawPass: string;
+    student: LogisticsScanStudent;
+    summary: string;
+  } | null>(null);
 
   // Logs & Head filters
   const [logs, setLogs] = React.useState<LogisticsLogEntry[]>([]);
@@ -219,9 +224,9 @@ export function LogisticsDashboardClient() {
 
   React.useEffect(() => () => stopCamera(), [stopCamera]);
 
-  const recordAttendance = React.useCallback(
+  const lookupCandidate = React.useCallback(
     async (rawPass: string) => {
-      if (submittingScan || !rawPass.trim()) return;
+      if (submittingScan || pendingCandidate || !rawPass.trim()) return;
       setSubmittingScan(true);
       try {
         const token = await getToken();
@@ -239,11 +244,13 @@ export function LogisticsDashboardClient() {
                   direction,
                   route,
                   busNumber,
+                  previewOnly: true,
                 }
               : {
                   passId: rawPass.trim(),
                   mode,
                   accommodationAction,
+                  previewOnly: true,
                 }
           ),
         });
@@ -255,16 +262,11 @@ export function LogisticsDashboardClient() {
           mode === "transportation"
             ? `Bus ${busNumber} · ${route}`
             : `Accommodation · ${accommodationAction === "checkin" ? "Check-In" : "Check-Out"}`;
-        setLastStudent({
+        setPendingCandidate({
+          rawPass: rawPass.trim(),
           student: data.student,
           summary,
-          scannedAt: data.log?.scannedAt || new Date().toISOString(),
         });
-        toast({
-          title: "Attendance Recorded ✓",
-          description: `${data.student.name} (${summary})`,
-        });
-        void fetchLogs();
       } catch (e) {
         toast({
           title: "Scan Failed",
@@ -279,14 +281,80 @@ export function LogisticsDashboardClient() {
       accommodationAction,
       busNumber,
       direction,
-      fetchLogs,
       getToken,
       mode,
+      pendingCandidate,
       route,
       submittingScan,
       toast,
     ]
   );
+
+  const confirmCandidate = React.useCallback(async () => {
+    if (!pendingCandidate || submittingScan) return;
+    setSubmittingScan(true);
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/logistics/scan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(
+          mode === "transportation"
+            ? {
+                passId: pendingCandidate.rawPass,
+                mode,
+                direction,
+                route,
+                busNumber,
+                previewOnly: false,
+              }
+            : {
+                passId: pendingCandidate.rawPass,
+                mode,
+                accommodationAction,
+                previewOnly: false,
+              }
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Could not record attendance");
+      }
+      setLastStudent({
+        student: data.student,
+        summary: pendingCandidate.summary,
+        scannedAt: data.log?.scannedAt || new Date().toISOString(),
+      });
+      toast({
+        title: "Attendance Recorded ✓",
+        description: `${data.student.name} (${pendingCandidate.summary})`,
+      });
+      setPendingCandidate(null);
+      void fetchLogs();
+    } catch (e) {
+      toast({
+        title: "Save Failed",
+        description: e instanceof Error ? e.message : "Could not save attendance",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmittingScan(false);
+    }
+  }, [
+    accommodationAction,
+    busNumber,
+    direction,
+    fetchLogs,
+    getToken,
+    mode,
+    pendingCandidate,
+    route,
+    submittingScan,
+    toast,
+  ]);
 
   React.useEffect(() => {
     if (!cameraOn) return;
@@ -305,11 +373,12 @@ export function LogisticsDashboardClient() {
           if (code?.data) {
             const now = Date.now();
             if (
-              code.data !== lastScanRef.current.value ||
-              now - lastScanRef.current.time > 3500
+              !pendingCandidate &&
+              (code.data !== lastScanRef.current.value ||
+                now - lastScanRef.current.time > 3500)
             ) {
               lastScanRef.current = { value: code.data, time: now };
-              void recordAttendance(code.data);
+              void lookupCandidate(code.data);
             }
           }
         }
@@ -318,7 +387,7 @@ export function LogisticsDashboardClient() {
     };
     raf = requestAnimationFrame(scanLoop);
     return () => cancelAnimationFrame(raf);
-  }, [cameraOn, recordAttendance]);
+  }, [cameraOn, lookupCandidate, pendingCandidate]);
 
   if (!authReady) {
     return (
@@ -655,7 +724,7 @@ export function LogisticsDashboardClient() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void recordAttendance(manualPass);
+                  void lookupCandidate(manualPass);
                   setManualPass("");
                 }}
                 className="flex gap-2"
@@ -797,6 +866,64 @@ export function LogisticsDashboardClient() {
           )}
         </section>
       </main>
+
+      {/* Confirmation Dialog on QR Scan */}
+      {pendingCandidate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-fest-border bg-white p-6 shadow-2xl">
+            <p className="text-center font-mono text-[11px] font-bold uppercase tracking-wider text-fest-label">
+              Confirm Student Attendance
+            </p>
+
+            <div className="mt-4 flex flex-col items-center text-center">
+              <div className="h-32 w-32 overflow-hidden rounded-2xl border-2 border-fest-orange bg-slate-100 shadow-md">
+                {pendingCandidate.student.photoUrl ? (
+                  <img
+                    src={pendingCandidate.student.photoUrl}
+                    alt={pendingCandidate.student.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-slate-400">
+                    <UserIcon className="h-14 w-14" />
+                  </div>
+                )}
+              </div>
+
+              <h2 className="mt-4 font-display text-2xl uppercase leading-tight text-fest-deep">
+                {pendingCandidate.student.name}
+              </h2>
+              <p className="mt-1 text-xs font-semibold text-fest-label">
+                {pendingCandidate.student.branch || "SMJV"} ·{" "}
+                {pendingCandidate.student.gender} ·{" "}
+                {pendingCandidate.student.passNo}
+              </p>
+              <span className="mt-2 inline-block rounded-full bg-fest-orange/10 px-3 py-1 font-mono text-[11px] font-bold text-fest-orange">
+                {pendingCandidate.summary}
+              </span>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={submittingScan}
+                onClick={() => setPendingCandidate(null)}
+                className="rounded-xl border border-rose-200 bg-rose-50 py-3 font-mono text-xs font-bold uppercase text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+              >
+                Reject
+              </button>
+              <button
+                type="button"
+                disabled={submittingScan}
+                onClick={() => void confirmCandidate()}
+                className="rounded-xl bg-emerald-600 py-3 font-mono text-xs font-bold uppercase text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {submittingScan ? "Saving..." : "Confirm"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
