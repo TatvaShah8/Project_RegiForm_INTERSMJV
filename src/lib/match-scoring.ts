@@ -348,6 +348,62 @@ export interface RacketScoreData {
   summaryNote?: string;
 }
 
+export type VolleyballMatchState = "upcoming" | "toss" | "live" | "completed";
+export type VolleyballSetStatus = "pending" | "live" | "completed" | "not_needed";
+
+export interface VolleyballSetEntry {
+  setNo: 1 | 2 | 3 | 4 | 5;
+  status: VolleyballSetStatus;
+  team1Points: number;
+  team2Points: number;
+  servingSide: "team1" | "team2";
+  team1TimeoutUsed?: boolean;
+  team2TimeoutUsed?: boolean;
+  winner: "pending" | "team1" | "team2";
+  team1Playing: MatchPlayerEntry[];
+  team2Playing: MatchPlayerEntry[];
+}
+
+export interface VolleyballScoreData {
+  matchState: VolleyballMatchState;
+  isFinal: boolean;
+  maxSets: 3 | 5;
+  targetPoints: 15 | 25;
+  tossWinner?: string;
+  tossDecision?: "serve" | "receive" | "side";
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  sets: VolleyballSetEntry[];
+  summaryNote?: string;
+}
+
+export type KhoKhoMatchState = "upcoming" | "toss" | "live" | "completed";
+export type KhoKhoTurnStatus = "pending" | "live" | "completed";
+
+export interface KhoKhoTurnEntry {
+  turnNo: 1 | 2;
+  chasingTeam: "team1" | "team2";
+  status: KhoKhoTurnStatus;
+  points: number;
+  clockStatus: "idle" | "running" | "paused" | "finished";
+  clockDurationSec: number;
+  clockStartedAt?: string;
+  clockRemainingSec?: number;
+}
+
+export interface KhoKhoScoreData {
+  matchState: KhoKhoMatchState;
+  tossWinner?: string;
+  tossDecision?: "chase" | "defend";
+  team1VerifiedPlayers: MatchPlayerEntry[];
+  team2VerifiedPlayers: MatchPlayerEntry[];
+  team1Playing: MatchPlayerEntry[];
+  team2Playing: MatchPlayerEntry[];
+  turns: KhoKhoTurnEntry[];
+  winnerSide?: "team1" | "team2" | "tie";
+  summaryNote?: string;
+}
+
 export type FootballMatchState =
   | "upcoming"
   | "toss"
@@ -425,6 +481,8 @@ export interface MatchCenterRecord {
   throwball?: ThrowballScoreData;
   tableTennis?: RacketScoreData;
   badminton?: RacketScoreData;
+  volleyball?: VolleyballScoreData;
+  khoKho?: KhoKhoScoreData;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -531,6 +589,38 @@ export function computeRacketTotals(sets: RacketSetEntry[]): {
     else if (s.winner === "team2") team2Sets += 1;
   }
   return { team1Sets, team2Sets, team1Points, team2Points };
+}
+
+export function computeVolleyballTotals(sets: VolleyballSetEntry[]): {
+  team1Sets: number;
+  team2Sets: number;
+  team1Points: number;
+  team2Points: number;
+} {
+  let team1Sets = 0;
+  let team2Sets = 0;
+  let team1Points = 0;
+  let team2Points = 0;
+  for (const s of sets) {
+    team1Points += s.team1Points ?? 0;
+    team2Points += s.team2Points ?? 0;
+    if (s.winner === "team1") team1Sets += 1;
+    else if (s.winner === "team2") team2Sets += 1;
+  }
+  return { team1Sets, team2Sets, team1Points, team2Points };
+}
+
+export function computeKhoKhoTotals(turns: KhoKhoTurnEntry[]): {
+  team1Points: number;
+  team2Points: number;
+} {
+  let team1Points = 0;
+  let team2Points = 0;
+  for (const t of turns) {
+    if (t.chasingTeam === "team1") team1Points += t.points ?? 0;
+    else if (t.chasingTeam === "team2") team2Points += t.points ?? 0;
+  }
+  return { team1Points, team2Points };
 }
 
 export function computeChessTotals(boards: ChessBoardEntry[]): {

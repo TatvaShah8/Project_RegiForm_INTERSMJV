@@ -10,6 +10,8 @@ import { FootballMatchView } from "@/components/match/FootballMatchView";
 import { PickleballMatchView } from "@/components/match/PickleballMatchView";
 import { ThrowballMatchView } from "@/components/match/ThrowballMatchView";
 import { RacketMatchView } from "@/components/match/RacketMatchView";
+import { VolleyballMatchView } from "@/components/match/VolleyballMatchView";
+import { KhoKhoMatchView } from "@/components/match/KhoKhoMatchView";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import type { DivisionScope } from "@/lib/admin-access";
 
@@ -66,6 +68,8 @@ export default async function MatchCenterPage({
   const isThrowball = upperSport === "THROW BALL";
   const isTableTennis = upperSport === "TABLE TENNIS";
   const isBadminton = upperSport === "BADMINTON";
+  const isVolleyball = upperSport === "VOLLEYBALL";
+  const isKhoKho = upperSport === "KHO-KHO" || upperSport === "KHO KHO";
 
   return (
     <SectionErrorBoundary name="Match Center Page">
@@ -85,6 +89,10 @@ export default async function MatchCenterPage({
         <RacketMatchView sportKey="TABLE TENNIS" initialMatch={match} />
       ) : isBadminton ? (
         <RacketMatchView sportKey="BADMINTON" initialMatch={match} />
+      ) : isVolleyball ? (
+        <VolleyballMatchView initialMatch={match} />
+      ) : isKhoKho ? (
+        <KhoKhoMatchView initialMatch={match} />
       ) : (
         <CricketMatchView initialMatch={match} />
       )}

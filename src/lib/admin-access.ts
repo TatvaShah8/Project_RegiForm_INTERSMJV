@@ -5,7 +5,9 @@ export type AdminPermission =
   | "verify_registrations"
   | "manage_support"
   | "food_main"
-  | "food_volunteer";
+  | "food_volunteer"
+  | "logistics_head"
+  | "logistics_volunteer";
 
 export type AdminRolePreset =
   | "super_admin"
@@ -14,6 +16,8 @@ export type AdminRolePreset =
   | "verification_support"
   | "food_main_coordinator"
   | "food_volunteer_coordinator"
+  | "logistics_head"
+  | "logistics_volunteer"
   | "custom";
 
 export type DivisionScope = "boys" | "girls";
@@ -83,6 +87,14 @@ export const ADMIN_PERMISSION_INFO: Record<
     label: "Volunteer Food Coordinator",
     description: "Scan participant passes during breakfast, lunch, and dinner",
   },
+  logistics_head: {
+    label: "Transport & Stay Head",
+    description: "Scan passes, select routes/buses, and view all attendance logs",
+  },
+  logistics_volunteer: {
+    label: "Transport & Stay Volunteer",
+    description: "Scan participant passes for bus routes and accommodation",
+  },
 };
 
 export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = [
@@ -93,6 +105,8 @@ export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = [
   "manage_support",
   "food_main",
   "food_volunteer",
+  "logistics_head",
+  "logistics_volunteer",
 ];
 
 export const ADMIN_ROLE_PRESETS: Record<
@@ -128,6 +142,16 @@ export const ADMIN_ROLE_PRESETS: Record<
     label: "Volunteer Food Coordinator",
     description: "Scan passes and verify participant eligibility during meals",
     permissions: ["food_volunteer"],
+  },
+  logistics_head: {
+    label: "Transport & Stay Head",
+    description: "Full access to Transportation & Accommodation scanning and attendance logs",
+    permissions: ["logistics_head", "logistics_volunteer"],
+  },
+  logistics_volunteer: {
+    label: "Transport & Stay Volunteer",
+    description: "Scan QR passes for Bus routes and Accommodation attendance",
+    permissions: ["logistics_volunteer"],
   },
   custom: {
     label: "Custom Access",

@@ -246,7 +246,8 @@ function MatchRow({ match, sportName }: { match: ScheduleMatch; sportName: strin
       upperSport === "PICKLE BALL" ||
       upperSport === "THROW BALL" ||
       upperSport === "TABLE TENNIS" ||
-      upperSport === "BADMINTON");
+      upperSport === "BADMINTON" ||
+      upperSport === "KHO-KHO");
 
   return (
     <div className="px-4 py-3 md:px-5 md:py-4">

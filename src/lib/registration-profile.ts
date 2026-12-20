@@ -3,7 +3,7 @@ import type { Document } from "mongodb";
 import { imageUrls } from "./supabase";
 import { BRANCHES } from "./fest";
 export async function registrationProfile(record: Document) {
-  const urls = await imageUrls(record.imagePaths ?? []);
+  const urls = await imageUrls(record.imagePaths ?? []).catch(() => []);
   const profile: Record<string, unknown> = {};
   for (const field of ["firstName", "middleName", "surname", "email", "gender", "bloodGroup", "dob", "homeTown", "college", "course", "year", "emergency", "relation", "role", "designation", "companyName", "position", "industry", "allowMentorshipShare", "tshirt", "waist", "outdoor", "indoor", "agreement", "passNo", "isVerified"]) {
     if (record[field] !== undefined) profile[field] = record[field];

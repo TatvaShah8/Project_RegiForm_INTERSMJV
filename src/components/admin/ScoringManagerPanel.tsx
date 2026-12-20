@@ -107,6 +107,24 @@ export function ScoringManagerPanel({
               Best of 3 S–D–S sets to 15 points (min 2-pt lead). Scan 5-player squad (3 + 2), assign Singles/Doubles, track serve &amp; live points.
             </p>
           </div>
+
+          <div className="rounded-xl border border-fest-border bg-white p-4">
+            <div className="font-display text-base uppercase text-fest-deep">
+              🏐 Volleyball (Boys)
+            </div>
+            <p className="mt-1 text-xs text-fest-label">
+              Best of 3 sets to 15 pts (Final: Best of 5 to 15 pts, win by 2). Scan 10-player squad (6 + 4), track timeouts, serve &amp; live points.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-fest-border bg-white p-4">
+            <div className="font-display text-base uppercase text-fest-deep">
+              🏃‍♀️ Kho-Kho (Girls)
+            </div>
+            <p className="mt-1 text-xs text-fest-label">
+              2 turns of 9:00 each (1 runner out = 1 pt). Scan 12-player squad &amp; pick Playing 9, run live 9:00 turn clock, and track chasing points.
+            </p>
+          </div>
         </div>
       </div>
     </div>

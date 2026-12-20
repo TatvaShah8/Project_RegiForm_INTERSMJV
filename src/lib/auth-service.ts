@@ -174,7 +174,7 @@ export async function loginWithEmailPassword(
       email: cred.user.email || email,
     };
   } catch (err: any) {
-    console.error("Email login error:", err);
+    console.warn("Email login failed:", err?.code ?? "unknown");
     let msg = err.message || "Invalid email or password";
     if (err.code === "auth/user-not-found" || err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") {
       msg = "Unable to sign in with that email and password. If you registered using Google, use Google sign-in or reset your password.";

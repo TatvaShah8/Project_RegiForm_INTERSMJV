@@ -149,10 +149,10 @@ export function MatchCodeGeneratorCard({
           onChange={(e) => {
             const nextDivision = e.target.value as DivisionScope;
             setDivision(nextDivision);
-            if (nextDivision === "boys" && (sportFilter === "TUG OF WAR" || sportFilter === "THROW BALL")) {
+            if (nextDivision === "boys" && (sportFilter === "TUG OF WAR" || sportFilter === "THROW BALL" || sportFilter === "KHO-KHO")) {
               setSportFilter("CHESS");
             }
-            if (nextDivision === "girls" && sportFilter === "FOOTBALL") {
+            if (nextDivision === "girls" && (sportFilter === "FOOTBALL" || sportFilter === "VOLLEYBALL")) {
               setSportFilter("CHESS");
             }
           }}
@@ -173,11 +173,17 @@ export function MatchCodeGeneratorCard({
           <option value="TABLE TENNIS">Table Tennis</option>
           <option value="BADMINTON">Badminton</option>
           <option value="CRICKET">Cricket</option>
-          {division === "boys" && <option value="FOOTBALL">Football</option>}
+          {division === "boys" && (
+            <>
+              <option value="FOOTBALL">Football</option>
+              <option value="VOLLEYBALL">Volleyball</option>
+            </>
+          )}
           {division === "girls" && (
             <>
               <option value="TUG OF WAR">Tug of War</option>
               <option value="THROW BALL">Throwball</option>
+              <option value="KHO-KHO">Kho-Kho</option>
             </>
           )}
         </select>

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { X, QrCode, Database, Utensils, Trophy, ShieldCheck } from "lucide-react";
+import { X, QrCode, Database, Utensils, Trophy, ShieldCheck, Bus } from "lucide-react";
 import { useRegister, selectAge } from "@/lib/store";
 import {
   FEST_NAME,
@@ -232,6 +232,17 @@ export function IdPass({
                     >
                       <ShieldCheck className="h-3 w-3" />
                       <span>SMJV Command</span>
+                    </Link>
+                  )}
+                  {s.hasLogisticsAccess && (
+                    <Link
+                      href="/tr-7x4m-9k2p-logistics-83vN5"
+                      onClick={() => onOpenChange(false)}
+                      className="inline-flex items-center gap-1 rounded-full border border-teal-600/40 bg-teal-500/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-teal-700 shadow-xs transition hover:bg-teal-600 hover:text-white active:scale-95"
+                      title="Open Transport & Accommodation Dashboard"
+                    >
+                      <Bus className="h-3 w-3" />
+                      <span>Transport &amp; Stay</span>
                     </Link>
                   )}
                 </div>

@@ -24,6 +24,8 @@ const permissionEnum = z.enum([
   "manage_support",
   "food_main",
   "food_volunteer",
+  "logistics_head",
+  "logistics_volunteer",
 ]);
 
 const roleEnum = z.enum([
@@ -33,6 +35,8 @@ const roleEnum = z.enum([
   "verification_support",
   "food_main_coordinator",
   "food_volunteer_coordinator",
+  "logistics_head",
+  "logistics_volunteer",
   "custom",
 ]);
 
@@ -47,7 +51,7 @@ const grantSchema = z.object({
   email: z.email().max(254),
   name: z.string().trim().max(120).optional().default(""),
   role: roleEnum.default("custom"),
-  permissions: z.array(permissionEnum).max(10).optional(),
+  permissions: z.array(permissionEnum).max(12).optional(),
   scope: scopeSchema.optional(),
 });
 
@@ -56,7 +60,7 @@ const patchSchema = z.object({
   action: z.enum(["revoke", "restore", "update"]).default("update"),
   name: z.string().trim().max(120).optional(),
   role: roleEnum.optional(),
-  permissions: z.array(permissionEnum).max(10).optional(),
+  permissions: z.array(permissionEnum).max(12).optional(),
   scope: scopeSchema.optional(),
 });
 

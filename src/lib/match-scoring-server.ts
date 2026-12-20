@@ -15,12 +15,14 @@ import {
   type ChessScoreData,
   type CricketScoreData,
   type FootballScoreData,
+  type KhoKhoScoreData,
   type MatchCenterRecord,
   type MatchPlayerEntry,
   type PickleballScoreData,
   type RacketScoreData,
   type ThrowballScoreData,
   type TugOfWarScoreData,
+  type VolleyballScoreData,
 } from "@/lib/match-scoring";
 import type { AdminAccessProfile, DivisionScope } from "@/lib/admin-access";
 
@@ -222,6 +224,63 @@ export function defaultRacketScore(): RacketScoreData {
       { setNo: 1, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
       { setNo: 2, format: "Doubles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team2", winner: "pending", team1Players: [], team2Players: [] },
       { setNo: 3, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
+    ],
+    summaryNote: "",
+  };
+}
+
+export function defaultVolleyballScore(isFinal = false): VolleyballScoreData {
+  const maxSets: 3 | 5 = isFinal ? 5 : 3;
+  const targetPoints: 15 | 25 = 15;
+  return {
+    matchState: "upcoming",
+    isFinal,
+    maxSets,
+    targetPoints,
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    sets: Array.from({ length: maxSets }, (_, idx) => ({
+      setNo: (idx + 1) as 1 | 2 | 3 | 4 | 5,
+      status: "pending",
+      team1Points: 0,
+      team2Points: 0,
+      servingSide: idx % 2 === 0 ? "team1" : "team2",
+      team1TimeoutUsed: false,
+      team2TimeoutUsed: false,
+      winner: "pending",
+      team1Playing: [],
+      team2Playing: [],
+    })),
+    summaryNote: "",
+  };
+}
+
+export function defaultKhoKhoScore(): KhoKhoScoreData {
+  return {
+    matchState: "upcoming",
+    team1VerifiedPlayers: [],
+    team2VerifiedPlayers: [],
+    team1Playing: [],
+    team2Playing: [],
+    turns: [
+      {
+        turnNo: 1,
+        chasingTeam: "team1",
+        status: "pending",
+        points: 0,
+        clockStatus: "idle",
+        clockDurationSec: 540,
+        clockRemainingSec: 540,
+      },
+      {
+        turnNo: 2,
+        chasingTeam: "team2",
+        status: "pending",
+        points: 0,
+        clockStatus: "idle",
+        clockDurationSec: 540,
+        clockRemainingSec: 540,
+      },
     ],
     summaryNote: "",
   };
@@ -564,6 +623,56 @@ export async function getMatchCenterData(
   const tableTennis = hydrateRacket(savedDoc?.tableTennis);
   const badminton = hydrateRacket(savedDoc?.badminton);
 
+  const baseVolleyball = defaultVolleyballScore(
+    /final/i.test(lookup.matchNo) && !/semi/i.test(lookup.matchNo)
+  );
+  const savedVolleyball =
+    savedDoc && typeof savedDoc.volleyball === "object" && savedDoc.volleyball
+      ? (savedDoc.volleyball as Partial<VolleyballScoreData>)
+      : {};
+  const volleyball: VolleyballScoreData = {
+    ...baseVolleyball,
+    ...savedVolleyball,
+    targetPoints: 15,
+    team1VerifiedPlayers: Array.isArray(savedVolleyball.team1VerifiedPlayers)
+      ? savedVolleyball.team1VerifiedPlayers
+      : [],
+    team2VerifiedPlayers: Array.isArray(savedVolleyball.team2VerifiedPlayers)
+      ? savedVolleyball.team2VerifiedPlayers
+      : [],
+    sets:
+      Array.isArray(savedVolleyball.sets) &&
+      (savedVolleyball.sets.length === 3 || savedVolleyball.sets.length === 5)
+        ? savedVolleyball.sets
+        : baseVolleyball.sets,
+  };
+
+  const baseKhoKho = defaultKhoKhoScore();
+  const savedKhoKho =
+    savedDoc && typeof savedDoc.khoKho === "object" && savedDoc.khoKho
+      ? (savedDoc.khoKho as Partial<KhoKhoScoreData>)
+      : {};
+  const khoKho: KhoKhoScoreData = {
+    ...baseKhoKho,
+    ...savedKhoKho,
+    team1VerifiedPlayers: Array.isArray(savedKhoKho.team1VerifiedPlayers)
+      ? savedKhoKho.team1VerifiedPlayers
+      : [],
+    team2VerifiedPlayers: Array.isArray(savedKhoKho.team2VerifiedPlayers)
+      ? savedKhoKho.team2VerifiedPlayers
+      : [],
+    team1Playing: Array.isArray(savedKhoKho.team1Playing)
+      ? savedKhoKho.team1Playing
+      : [],
+    team2Playing: Array.isArray(savedKhoKho.team2Playing)
+      ? savedKhoKho.team2Playing
+      : [],
+    turns:
+      Array.isArray(savedKhoKho.turns) && savedKhoKho.turns.length === 2
+        ? savedKhoKho.turns
+        : baseKhoKho.turns,
+  };
+
   return {
     matchKey,
     division,
@@ -589,6 +698,8 @@ export async function getMatchCenterData(
     throwball,
     tableTennis,
     badminton,
+    volleyball,
+    khoKho,
     updatedAt:
       savedDoc?.updatedAt instanceof Date
         ? savedDoc.updatedAt.toISOString()

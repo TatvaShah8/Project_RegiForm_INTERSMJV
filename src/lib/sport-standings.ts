@@ -5,19 +5,23 @@ import {
   buildMatchSlug,
   computeCarromTotals,
   computeChessTotals,
+  computeKhoKhoTotals,
   computePickleballTotals,
   computeRacketTotals,
   computeThrowballTotals,
   computeTugOfWarTotals,
+  computeVolleyballTotals,
   parseVsTeams,
   slugifyPart,
   type CarromScoreData,
   type ChessScoreData,
   type FootballScoreData,
+  type KhoKhoScoreData,
   type PickleballScoreData,
   type RacketScoreData,
   type ThrowballScoreData,
   type TugOfWarScoreData,
+  type VolleyballScoreData,
 } from "@/lib/match-scoring";
 
 export interface SportGroupDef {
@@ -343,6 +347,7 @@ function getMetricLabel(sportName: string): string {
     case "THROW BALL":
     case "TABLE TENNIS":
     case "BADMINTON":
+    case "VOLLEYBALL":
       return "Sets + / -";
     case "PICKLE BALL":
     case "CARROM":
@@ -362,6 +367,8 @@ const LIVE_SCORED_SPORTS = new Set([
   "THROW BALL",
   "TABLE TENNIS",
   "BADMINTON",
+  "VOLLEYBALL",
+  "KHO-KHO",
 ]);
 
 function extractMatchOutcome(
@@ -542,6 +549,51 @@ function extractMatchOutcome(
       t2Val: g2,
       winner,
       summaryNote: fb.summaryNote,
+    };
+  }
+
+  if (sportName === "VOLLEYBALL" && savedDoc.volleyball) {
+    const vb = savedDoc.volleyball as VolleyballScoreData;
+    const totals = computeVolleyballTotals(vb.sets ?? []);
+    const winner =
+      vb.matchState === "completed"
+        ? totals.team1Sets > totals.team2Sets
+          ? "team1"
+          : totals.team2Sets > totals.team1Sets
+          ? "team2"
+          : "draw"
+        : undefined;
+    return {
+      matchState: vb.matchState,
+      t1Text: `${totals.team1Sets} Sets (${totals.team1Points} pts)`,
+      t2Text: `${totals.team2Sets} Sets (${totals.team2Points} pts)`,
+      t1Val: totals.team1Sets,
+      t2Val: totals.team2Sets,
+      winner,
+      summaryNote: vb.summaryNote,
+    };
+  }
+
+  if (sportName === "KHO-KHO" && savedDoc.khoKho) {
+    const kk = savedDoc.khoKho as KhoKhoScoreData;
+    const totals = computeKhoKhoTotals(kk.turns ?? []);
+    const winner =
+      kk.matchState === "completed"
+        ? kk.winnerSide ??
+          (totals.team1Points > totals.team2Points
+            ? "team1"
+            : totals.team2Points > totals.team1Points
+            ? "team2"
+            : "draw")
+        : undefined;
+    return {
+      matchState: kk.matchState,
+      t1Text: `${totals.team1Points} Pts`,
+      t2Text: `${totals.team2Points} Pts`,
+      t1Val: totals.team1Points,
+      t2Val: totals.team2Points,
+      winner: winner === "tie" ? "draw" : winner,
+      summaryNote: kk.summaryNote,
     };
   }
 
