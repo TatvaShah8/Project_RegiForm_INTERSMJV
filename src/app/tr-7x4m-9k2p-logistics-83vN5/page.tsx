@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LogisticsDashboardClient } from "@/components/logistics/LogisticsDashboardClient";
+import { LogisticsPortalClient } from "@/components/logistics/LogisticsPortalClient";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 
 export const metadata: Metadata = {
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function LogisticsPortalPage() {
   return (
     <SectionErrorBoundary name="Transport & Accommodation Portal">
-      <LogisticsDashboardClient />
+      <LogisticsPortalClient />
     </SectionErrorBoundary>
   );
 }
