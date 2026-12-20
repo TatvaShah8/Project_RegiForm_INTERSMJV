@@ -76,6 +76,7 @@ export function LogisticsDashboardClient() {
 
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const streamRef = React.useRef<MediaStream | null>(null);
   const lastScanRef = React.useRef<{ value: string; time: number }>({ value: "", time: 0 });
 
   const filteredRoutes = React.useMemo(
@@ -162,6 +163,10 @@ export function LogisticsDashboardClient() {
   }, [coordinator, fetchLogs]);
 
   const stopCamera = React.useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
     const video = videoRef.current;
     if (video?.srcObject) {
       const tracks = (video.srcObject as MediaStream).getTracks();
@@ -172,23 +177,45 @@ export function LogisticsDashboardClient() {
   }, []);
 
   const startCamera = React.useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-      });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        setCameraOn(true);
-      }
-    } catch {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       toast({
         title: "Camera unavailable",
-        description: "Please allow camera access or enter the pass/GR manually.",
+        description: "Camera access requires HTTPS or localhost. Enter Pass/GR manually.",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      }
+      streamRef.current = stream;
+      setScannerActive(true);
+      setCameraOn(true);
+    } catch {
+      toast({
+        title: "Camera permission denied",
+        description: "Please allow camera access in browser settings or enter Pass/GR manually.",
         variant: "destructive",
       });
     }
   }, [toast]);
+
+  React.useEffect(() => {
+    if (!cameraOn || !scannerActive) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+    }
+    void video.play().catch(() => {});
+  }, [cameraOn, scannerActive]);
 
   React.useEffect(() => () => stopCamera(), [stopCamera]);
 
