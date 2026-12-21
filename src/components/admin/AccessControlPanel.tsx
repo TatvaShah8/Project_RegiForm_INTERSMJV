@@ -273,7 +273,7 @@ export function AccessControlPanel({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="coordinator@gmail.com"
-              className="w-full rounded-xl border border-fest-border bg-white px-3.5 py-2.5 text-sm text-fest-ink outline-none focus:border-fest-orange disabled:bg-slate-100"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-black placeholder:text-slate-400 outline-none focus:border-fest-orange disabled:bg-slate-100"
             />
           </div>
 
@@ -286,7 +286,7 @@ export function AccessControlPanel({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Het Shah (Cricket Lead)"
-              className="w-full rounded-xl border border-fest-border bg-white px-3.5 py-2 text-sm text-fest-ink outline-none focus:border-fest-orange"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-black placeholder:text-slate-400 outline-none focus:border-fest-orange"
             />
           </div>
 
