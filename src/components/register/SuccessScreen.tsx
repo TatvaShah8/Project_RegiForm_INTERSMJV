@@ -21,11 +21,34 @@ export function SuccessScreen() {
   const sports = [...s.outdoor, ...s.indoor];
   const roleMeta = s.role ? ROLE_META[s.role] : null;
 
+  const divisionLabel = s.gender
+    ? s.gender.charAt(0) + s.gender.slice(1).toLowerCase()
+    : s.role === "Daimond"
+      ? "Daimond"
+      : s.role === "cultural"
+        ? "Cultural"
+        : "—";
+
+  const hasSelectedSports = s.role === "sports" && sports.length > 0;
+  const formTypeLabel =
+    s.role === "Daimond"
+      ? s.designation
+        ? `Diamond · ${s.designation}`
+        : "Diamond"
+      : s.role === "cultural"
+        ? "Cultural"
+        : s.role === "sports"
+          ? "Sports Player"
+          : roleMeta?.title ?? "Participant";
+
   const printPass = () => {
+    const isDark =
+      typeof document !== "undefined" &&
+      document.documentElement.getAttribute("data-theme") === "dark";
     printPassCard({
       name: fullName(s) || "SMJVIAN",
       grNo: s.grNo || "—",
-      branch: s.branch?.toUpperCase() || "SMJV",
+      branch: s.branch || "Vadodara",
       bloodGroup: s.bloodGroup || "—",
       age: age ? `${age} yrs` : "—",
       gender: s.gender ? s.gender.charAt(0) + s.gender.slice(1).toLowerCase() : "—",
@@ -36,15 +59,17 @@ export function SuccessScreen() {
       course: s.course || "—",
       year: s.year || "—",
       role: s.role === "Daimond" ? "Daimond" : s.role === "cultural" ? "CULTURAL" : "PLAYER",
+      division: divisionLabel,
+      formType: formTypeLabel,
+      theme: isDark ? "dark" : "light",
       isVerified: !!s.isVerified,
-      sports:
-        s.role === "Daimond"
-          ? [s.designation || "Official", ...(s.industry ? [s.industry] : [])]
-          : sports.map((name) => {
-              const all = [...BOYS_OUTDOOR_SPORTS, ...GIRLS_OUTDOOR_SPORTS, ...INDOOR_SPORTS];
-              const found = all.find((sp) => sp.name === name);
-              return found ? `${found.emoji} ${found.name}` : name;
-            }),
+      sports: hasSelectedSports
+        ? sports.map((name) => {
+            const all = [...BOYS_OUTDOOR_SPORTS, ...GIRLS_OUTDOOR_SPORTS, ...INDOOR_SPORTS];
+            const found = all.find((sp) => sp.name === name);
+            return found ? `${found.emoji} ${found.name}` : name;
+          })
+        : [],
       kit:
         s.role === "Daimond"
           ? `${s.tshirt || "—"} / ${s.waist || "—"}`
@@ -95,65 +120,73 @@ export function SuccessScreen() {
         </div>
 
         {/* mini ID card */}
-        <div className="mt-8 w-full max-w-xl rounded-2xl border border-white/80 bg-white/50 p-5 text-left shadow-[0_16px_40px_rgba(28,36,56,0.06),inset_0_1.5px_2px_rgba(255,255,255,0.95)] backdrop-blur-2xl backdrop-saturate-180">
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-display text-lg uppercase tracking-wide text-fest-white">
+        <div
+          className="mt-8 w-full max-w-xl overflow-hidden rounded-[18px] border text-left shadow-[0_14px_34px_rgba(27,15,17,0.09)]"
+          style={{
+            borderColor: "var(--line)",
+            background: "var(--card)",
+            color: "var(--ink)",
+          }}
+        >
+          <div
+            className="flex items-center justify-between gap-3 px-5 py-3 text-white"
+            style={{ background: "#901c20" }}
+          >
+            <span className="text-sm font-extrabold uppercase tracking-wide">
               SMJV YOUTH FESTIVAL 2026
             </span>
             <div className="flex items-center gap-1.5">
-              <span
-                className={cn(
-                  "rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-widest uppercase",
-                  s.role === "Daimond"
-                    ? "border-sky-400/50 bg-sky-500/15 text-sky-700"
-                    : s.role === "cultural"
-                      ? "border-purple-400/50 bg-purple-500/15 text-purple-700"
-                      : "border-fest-orange/50 bg-fest-orange/15 text-fest-orange"
-                )}
-              >
-                {s.role === "Daimond" ? "Daimond" : s.role === "cultural" ? "CULTURAL" : "PLAYER"}
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase text-white">
+                {formTypeLabel}
               </span>
               <span
                 className={cn(
-                  "rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider",
-                  s.isVerified
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700"
-                    : "border-red-500/40 bg-red-500/15 text-red-700"
+                  "rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase",
+                  s.isVerified ? "bg-emerald-500/25 text-emerald-100" : "bg-amber-400/25 text-amber-100"
                 )}
               >
-                {s.isVerified ? "✓ VERIFIED" : "UNVERIFIED"}
+                {s.isVerified ? "✓ Verified" : "Pending"}
               </span>
             </div>
           </div>
-          <div className="mt-4 flex items-center gap-4">
+          <div className="flex items-center gap-4 p-5">
             {s.photo ? (
               <img
                 src={s.photo}
                 alt="Pass portrait"
-                className="h-16 w-14 rounded-lg border border-fest-border object-cover"
+                className="h-16 w-16 rounded-xl border object-cover"
+                style={{ borderColor: "var(--line)" }}
               />
             ) : (
-              <div className="flex h-16 w-14 items-center justify-center rounded-lg border border-dashed border-fest-border bg-fest-input font-mono text-[9px] text-fest-label">
+              <div
+                className="flex h-16 w-16 items-center justify-center rounded-xl border border-dashed text-[9px] font-bold"
+                style={{
+                  borderColor: "var(--line)",
+                  background: "var(--surface-warm)",
+                  color: "var(--muted)",
+                }}
+              >
                 PHOTO
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-lg uppercase text-fest-white">
+              <p className="truncate text-lg font-extrabold" style={{ color: "var(--ink)" }}>
                 {fullName(s) || "SMJVIAN"}
               </p>
-              <p className="mt-0.5 font-mono text-xs text-fest-label">
-                Age: {age ?? "—"} yrs · DOB: {formatDob(s.dob)} · GR: <span className="text-fest-gold">{s.grNo || "—"}</span> · {s.branch || "—"} {s.role === "sports" && s.jerseyNumber ? `· Jersey #${s.jerseyNumber}` : ""}
+              <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>
+                Age: {age ?? "—"} yrs · DOB: {formatDob(s.dob)} · GR:{" "}
+                <span className="font-bold" style={{ color: "var(--ink)" }}>
+                  {s.grNo || "—"}
+                </span>{" "}
+                · {s.branch || "—"}{" "}
+                {s.role === "sports" && s.jerseyNumber ? `· Jersey #${s.jerseyNumber}` : ""}
               </p>
-              <p className="mt-0.5 truncate font-mono text-xs text-fest-yellow">
-                {s.role === "sports" && sports.length > 0
-                  ? sports.join(", ")
-                  : roleMeta
-                    ? `${roleMeta.emoji} ${roleMeta.title}`
-                    : "—"}
+              <p className="mt-0.5 truncate text-xs font-bold" style={{ color: "var(--maroon)" }}>
+                {hasSelectedSports ? sports.join(", ") : formTypeLabel}
               </p>
             </div>
             {qr && (
-              <div className="rounded-lg bg-white p-1.5">
+              <div className="rounded-xl border bg-white p-1.5" style={{ borderColor: "var(--line)" }}>
                 <img src={qr} alt="Pass QR code" className="h-16 w-16" />
               </div>
             )}
@@ -162,15 +195,34 @@ export function SuccessScreen() {
 
         {/* actions */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <CTAButton variant="gradient" onClick={() => setPassOpen(true)} className="px-7">
-            🖥 VIEW OFFICIAL ID CARD
-          </CTAButton>
-          <CTAButton variant="dark" onClick={printPass}>
-            🖨 PRINT PASS
-          </CTAButton>
-          <CTAButton
-            variant="dark"
-            className="border-fest-orange/50 text-fest-orange hover:bg-fest-orange/10 font-display"
+          <button
+            type="button"
+            onClick={() => setPassOpen(true)}
+            className="inline-flex h-11 items-center justify-center rounded-xl px-6 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:opacity-90 active:scale-[0.98]"
+            style={{ background: "var(--maroon)" }}
+          >
+            🖥 View Official ID Card
+          </button>
+          <button
+            type="button"
+            onClick={printPass}
+            className="inline-flex h-11 items-center justify-center rounded-xl border px-5 text-xs font-bold uppercase tracking-wider transition hover:opacity-80 active:scale-[0.98]"
+            style={{
+              borderColor: "var(--line)",
+              background: "var(--card)",
+              color: "var(--ink)",
+            }}
+          >
+            🖨 Print Pass
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-11 items-center justify-center rounded-xl border px-5 text-xs font-bold uppercase tracking-wider transition hover:opacity-80 active:scale-[0.98]"
+            style={{
+              borderColor: "var(--maroon)",
+              background: "transparent",
+              color: "var(--maroon)",
+            }}
             onClick={async () => {
               try {
                 await logoutFirebase();
@@ -179,11 +231,12 @@ export function SuccessScreen() {
               window.location.href = "/register";
             }}
           >
-            + REGISTER ANOTHER STUDENT
-          </CTAButton>
-          <CTAButton
-            variant="ghost"
-            className="font-display text-fest-white"
+            + Register Another Student
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-11 items-center justify-center rounded-xl px-4 text-xs font-bold uppercase tracking-wider transition hover:underline"
+            style={{ color: "var(--muted)" }}
             onClick={() =>
               toast({
                 title: "🚀 DASHBOARD COMING SOON",
@@ -191,8 +244,8 @@ export function SuccessScreen() {
               })
             }
           >
-            GO TO DASHBOARD →
-          </CTAButton>
+            Go to Dashboard →
+          </button>
         </div>
       </motion.div>
 

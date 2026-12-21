@@ -1,7 +1,7 @@
 /**
  * Dedicated utility for printing and exporting the SMJV Youth Festival 2026 Accreditation ID Pass.
  * Generates an isolated, self-contained HTML document inside a hidden iframe.
- * Ensures exact 1-page output, vibrant print colors, scannable QR code, and zero blank sheets.
+ * Matches the current ID pass card design in both light and dark themes.
  */
 
 export interface PassPrintData {
@@ -18,6 +18,9 @@ export interface PassPrintData {
   course: string;
   year: string;
   role: string;
+  division?: string;
+  formType?: string;
+  theme?: "light" | "dark";
   isVerified?: boolean;
   sports: string[];
   kit: string;
@@ -27,7 +30,13 @@ export interface PassPrintData {
 }
 
 function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]!);
 }
 
 function imageSource(value: string | null | undefined) {
@@ -36,14 +45,22 @@ function imageSource(value: string | null | undefined) {
 }
 
 export function printPassCard(input: PassPrintData) {
-  // Every value interpolated into the print document must remain text, never HTML.
-  const data = Object.fromEntries(Object.entries(input).map(([key, value]) =>
-    [key, typeof value === "string" ? escapeHtml(value) : value]
-  )) as unknown as PassPrintData;
+  const data = Object.fromEntries(
+    Object.entries(input).map(([key, value]) => [key, typeof value === "string" ? escapeHtml(value) : value])
+  ) as unknown as PassPrintData;
   data.sports = input.sports.map(escapeHtml);
   data.photo = imageSource(input.photo);
   data.qr = imageSource(input.qr);
   if (typeof window === "undefined") return;
+
+  const isDark = data.theme === "dark";
+  const divisionText = data.division || data.gender || data.role || "—";
+  const hasSports = data.sports.length > 0;
+  const sportsOrFormValue = hasSports
+    ? data.sports.join(", ")
+    : data.formType || data.role || "Participant";
+  const kitValue = `${data.kit || "—"}${data.jerseyNumber ? ` (#${data.jerseyNumber})` : ""}`;
+  const isDaimond = data.role === "Daimond" || data.formType?.startsWith("Diamond");
 
   const iframe = document.createElement("iframe");
   iframe.style.position = "fixed";
@@ -61,12 +78,47 @@ export function printPassCard(input: PassPrintData) {
     return;
   }
 
-  const sportsHtml =
-    data.sports.length > 0
-      ? data.sports
-          .map((s) => `<span class="sport-badge">${s}</span>`)
-          .join(" ")
-      : `<span class="sport-badge">${data.role}</span>`;
+  const colors = isDark
+    ? {
+        cardBg: "#1b0e0f",
+        cardBorder: "#3a2224",
+        ink: "#ffffff",
+        muted: "#9e8b8c",
+        sub: "#b4a0a1",
+        photoBg: "#2a1718",
+        photoBorder: "#4a2e30",
+        divider: "#362224",
+        verifiedBg: "rgba(16, 185, 129, 0.2)",
+        verifiedInk: "#6ee7b7",
+        verifiedBorder: "rgba(16, 185, 129, 0.35)",
+        pendingBg: "rgba(245, 158, 11, 0.2)",
+        pendingInk: "#fcd34d",
+        pendingBorder: "rgba(245, 158, 11, 0.35)",
+        bloodBg: "rgba(239, 68, 68, 0.15)",
+        bloodInk: "#fecaca",
+        bloodBorder: "rgba(248, 113, 113, 0.3)",
+        qrBorder: "#362224",
+      }
+    : {
+        cardBg: "#faf4e8",
+        cardBorder: "#e3d9cb",
+        ink: "#1c1513",
+        muted: "#6f625c",
+        sub: "#6f625c",
+        photoBg: "#f0e6d6",
+        photoBorder: "#dfd4c4",
+        divider: "#e3d9cb",
+        verifiedBg: "rgba(5, 150, 105, 0.15)",
+        verifiedInk: "#065f46",
+        verifiedBorder: "rgba(5, 150, 105, 0.3)",
+        pendingBg: "rgba(217, 119, 6, 0.15)",
+        pendingInk: "#92400e",
+        pendingBorder: "rgba(217, 119, 6, 0.3)",
+        bloodBg: "rgba(220, 38, 38, 0.1)",
+        bloodInk: "#b91c1c",
+        bloodBorder: "rgba(220, 38, 38, 0.3)",
+        qrBorder: "#e3d9cb",
+      };
 
   const html = `<!DOCTYPE html>
 <html>
@@ -86,279 +138,190 @@ export function printPassCard(input: PassPrintData) {
     }
     html, body {
       margin: 0;
-      padding: 10px 0;
+      padding: 16px 0;
       background: #ffffff !important;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      color: #0f172a;
     }
     .pass-container {
       width: 440px;
       max-width: 100%;
-      border: 2px solid #cbd5e1;
-      border-radius: 20px;
+      border: 1.5px solid ${colors.cardBorder};
+      border-radius: 18px;
       overflow: hidden;
-      background: #ffffff;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      background: ${colors.cardBg};
+      color: ${colors.ink};
       page-break-inside: avoid;
     }
     .pass-header {
-      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
-      padding: 14px 18px;
+      background: #901c20;
+      padding: 13px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      color: #0a0e2a;
+      color: #ffffff;
     }
     .header-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      min-width: 0;
     }
     .header-logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      border: 2px solid rgba(0,0,0,0.15);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
       object-fit: cover;
+      flex-shrink: 0;
     }
     .header-title {
-      font-size: 19px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
       margin: 0;
-      line-height: 1.1;
       text-transform: uppercase;
-      color: #0a0e2a;
-    }
-    .header-subtitle {
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 2.5px;
-      margin: 2px 0 0 0;
-      color: rgba(10, 14, 42, 0.85);
-      text-transform: uppercase;
-    }
-    .role-badge {
-      background: #000000;
       color: #ffffff;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      padding: 4px 12px;
-      border-radius: 9999px;
-      text-transform: uppercase;
+    }
+    .header-division {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
     }
     .pass-body {
-      padding: 16px 18px;
+      padding: 18px 20px;
     }
     .identity-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 14px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .photo-wrapper {
-      position: relative;
-      width: 76px;
-      height: 92px;
-      border-radius: 12px;
+      width: 82px;
+      height: 82px;
+      border-radius: 14px;
       overflow: hidden;
-      border: 2px solid #cbd5e1;
-      background: #f1f5f9;
+      border: 1px solid ${colors.photoBorder};
+      background: ${colors.photoBg};
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: ${colors.muted};
     }
     .photo-img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
-    .photo-placeholder {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: bold;
-      color: #1C2438;
-      letter-spacing: 1px;
-    }
-    .prov-badge {
-      position: absolute;
-      bottom: 2px;
-      left: 2px;
-      right: 2px;
-      color: #ffffff;
-      font-size: 7px;
-      font-weight: 800;
-      text-align: center;
-      border-radius: 4px;
-      padding: 1.5px 0;
-      letter-spacing: 0.5px;
-    }
-    .prov-badge.verified {
-      background: #059669;
-    }
-    .prov-badge.unverified {
-      background: #dc2626;
-    }
     .identity-details {
       flex: 1;
       min-width: 0;
     }
-    .tag-row {
+    .student-name {
+      font-size: 18px;
+      font-weight: 800;
+      color: ${colors.ink};
+      margin: 0;
+      line-height: 1.22;
+      word-break: break-word;
+    }
+    .branch-sub {
+      font-size: 13px;
+      color: ${colors.sub};
+      margin: 2px 0 6px 0;
+    }
+    .badge-row {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 4px;
     }
-    .tag {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      padding: 2px 7px;
-      border-radius: 6px;
+    .badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
       text-transform: uppercase;
-    }
-    .tag-player {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-    }
-    .tag-cultural {
-      background: #faf5ff;
-      color: #7e22ce;
-      border: 1px solid #e9d5ff;
-    }
-    .tag-verified {
-      background: #ecfdf5;
-      color: #047857;
-      border: 1px solid #a7f3d0;
-    }
-    .tag-unverified {
-      background: #fffbeb;
-      color: #b45309;
-      border: 1px solid #fde68a;
-    }
-    .tag-branch {
-      background: #fef3c7;
-      color: #b45309;
-      border: 1px solid #fde68a;
-    }
-    .tag-blood {
-      background: #fee2e2;
-      color: #b91c1c;
-      border: 1px solid #fecaca;
-    }
-    .tag-gr {
-      background: #f1f5f9;
-      color: #0f172a;
-      border: 1px solid #cbd5e1;
-    }
-    .student-name {
-      font-size: 18px;
-      font-weight: 900;
-      color: #0f172a;
-      margin: 0;
-      line-height: 1.2;
-      text-transform: uppercase;
-      word-break: break-word;
-    }
-    .meta-line {
-      font-size: 11px;
-      color: #475569;
-      margin: 3px 0 0 0;
-    }
-    .info-card {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 9px 12px;
-      margin-bottom: 8px;
-      font-size: 11px;
-      line-height: 1.4;
-    }
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .info-label {
-      font-size: 9px;
-      font-weight: 800;
-      color: #1C2438;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-    }
-    .info-value {
-      font-weight: 600;
-      color: #0f172a;
-    }
-    .sports-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 8px 12px;
-      margin-bottom: 10px;
-    }
-    .sport-badge {
-      display: inline-block;
-      background: #fef3c7;
-      color: #b45309;
-      border: 1px solid #fde68a;
-      font-size: 9px;
-      font-weight: 800;
       padding: 2px 8px;
       border-radius: 9999px;
-      margin-right: 4px;
-      text-transform: uppercase;
+      border: 1px solid transparent;
     }
-    .kit-badge {
-      font-size: 11px;
-      font-weight: 800;
-      color: #ea580c;
+    .badge-verified {
+      background: ${colors.verifiedBg};
+      color: ${colors.verifiedInk};
+      border-color: ${colors.verifiedBorder};
     }
-    .qr-container {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 10px;
+    .badge-pending {
+      background: ${colors.pendingBg};
+      color: ${colors.pendingInk};
+      border-color: ${colors.pendingBorder};
+    }
+    .badge-blood {
+      background: ${colors.bloodBg};
+      color: ${colors.bloodInk};
+      border-color: ${colors.bloodBorder};
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      margin-bottom: 14px;
+    }
+    .meta-full {
+      grid-column: span 2;
+    }
+    .meta-label {
+      font-size: 10.5px;
+      color: ${colors.muted};
+      margin: 0;
+      line-height: 1.2;
+    }
+    .meta-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: ${colors.ink};
+      margin: 2px 0 0 0;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .qr-section {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .qr-box {
+      background: #ffffff;
+      border: 1px solid ${colors.qrBorder};
+      border-radius: 14px;
+      padding: 10px;
     }
     .qr-img {
-      width: 130px;
-      height: 130px;
+      width: 220px;
+      height: 220px;
       object-fit: contain;
+      display: block;
     }
     .qr-caption {
-      font-size: 9px;
-      font-weight: 700;
-      color: #1C2438;
-      letter-spacing: 0.5px;
-      margin-top: 6px;
-      text-transform: uppercase;
+      font-size: 10.5px;
+      color: ${colors.muted};
+      text-align: center;
+      margin: 0;
     }
     .pass-footer {
-      border-top: 1px dashed #cbd5e1;
-      padding: 8px 18px;
-      background: #f8fafc;
-      font-size: 8px;
-      font-weight: 700;
-      color: #94a3b8;
-      text-align: center;
-      letter-spacing: 1px;
-      text-transform: uppercase;
+      border-top: 1px solid ${colors.divider};
+      padding: 11px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: ${colors.muted};
     }
   </style>
 </head>
@@ -366,66 +329,83 @@ export function printPassCard(input: PassPrintData) {
   <div class="pass-container">
     <div class="pass-header">
       <div class="header-left">
-        <img src="/logo.jpg" alt="SMJV Youth Festival Logo" class="header-logo" onerror="this.style.display='none'" />
-        <div>
-          <h1 class="header-title">SMJV YOUTH FESTIVAL 2026</h1>
-          <p class="header-subtitle">VADODARA</p>
-        </div>
+        <img src="/assets/inter-smjv-logo.jpg" alt="SMJV Youth Festival Logo" class="header-logo" onerror="this.style.display='none'" />
+        <h1 class="header-title">SMJV YOUTH FESTIVAL 2026</h1>
       </div>
-      <div class="role-badge">${data.role}</div>
+      <span class="header-division">${divisionText}</span>
     </div>
+
     <div class="pass-body">
       <div class="identity-row">
         <div class="photo-wrapper">
           ${
             data.photo
               ? `<img src="${data.photo}" alt="Portrait" class="photo-img" />`
-              : `<div class="photo-placeholder">PHOTO</div>`
+              : `<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0" stroke-linecap="round"/></svg>`
           }
-          <div class="prov-badge ${data.isVerified ? "verified" : "unverified"}">
-            ${data.isVerified ? "✓ VERIFIED" : "UNVERIFIED"}
-          </div>
         </div>
         <div class="identity-details">
-          <div class="tag-row">
-            <span class="tag tag-branch">${data.branch}</span>
-            <span class="tag tag-blood">🩸 ${data.bloodGroup}</span>
-          </div>
           <h2 class="student-name">${data.name}</h2>
-          <p class="meta-line">Age: ${data.age} · ${data.gender} · DOB: ${data.dob} · GR: <b style="color: #b45309;">${data.grNo}</b></p>
-        </div>
-      </div>
-
-      <div class="info-card">
-        <div class="info-row">
-          <span class="info-label">CONTACT</span>
-          <span class="info-value">+91 ${data.mobile} · ${data.email}</span>
-        </div>
-        <div style="border-top: 1px solid #e2e8f0; margin-top: 6px; padding-top: 6px;">
-          <div class="info-label">COLLEGE / COURSE</div>
-          <div class="info-value" style="font-size: 10.5px; margin-top: 2px;">
-            ${data.college} · <b style="color: #b45309;">${data.course} (${data.year})</b>
+          <p class="branch-sub">${data.branch || "Vadodara"}</p>
+          <div class="badge-row">
+            <span class="badge ${data.isVerified ? "badge-verified" : "badge-pending"}">
+              ${data.isVerified ? "✓ Verified" : "Pending Verification"}
+            </span>
+            ${data.bloodGroup && data.bloodGroup !== "—" ? `<span class="badge badge-blood">${data.bloodGroup}</span>` : ""}
           </div>
         </div>
       </div>
 
-      <div class="sports-row">
+      <div class="meta-grid">
         <div>
-          <span class="info-label" style="margin-right: 6px;">${data.sports.length > 0 ? "SPORTS:" : "TEAM:"}</span>
-          ${sportsHtml}
+          <p class="meta-label">${isDaimond ? "Role" : "GR number"}</p>
+          <p class="meta-value">${isDaimond ? (data.formType || "Diamond") : (data.grNo || "—")}</p>
         </div>
-        <div class="kit-badge">
-          <span class="info-label">${data.jerseyNumber ? "KIT:" : "JERSEY:"}</span> ${data.kit} ${data.jerseyNumber ? `· <span style="color:#d97706;font-weight:800;">#${data.jerseyNumber}</span>` : ""}
+        <div>
+          <p class="meta-label">Division</p>
+          <p class="meta-value">${divisionText}</p>
+        </div>
+        <div>
+          <p class="meta-label">Age · DOB</p>
+          <p class="meta-value">${data.age || "—"} · ${data.dob || "—"}</p>
+        </div>
+        <div>
+          <p class="meta-label">Kit size</p>
+          <p class="meta-value">${kitValue}</p>
+        </div>
+        <div>
+          <p class="meta-label">${hasSports ? "Sports" : "Form type"}</p>
+          <p class="meta-value">${sportsOrFormValue}</p>
+        </div>
+        <div>
+          <p class="meta-label">Valid</p>
+          <p class="meta-value">24–26 Dec 2026</p>
+        </div>
+        <div class="meta-full">
+          <p class="meta-label">Contact</p>
+          <p class="meta-value">+91 ${data.mobile || "—"} · ${data.email || "—"}</p>
+        </div>
+        <div class="meta-full">
+          <p class="meta-label">${isDaimond ? "Professional info" : "College / Course"}</p>
+          <p class="meta-value">${data.college || "—"}${data.course && data.course !== "—" ? ` · ${data.course} (${data.year || "—"})` : ""}</p>
         </div>
       </div>
 
-      <div class="qr-container">
-        <img src="${data.qr}" alt="Accreditation QR" class="qr-img" />
-        <span class="qr-caption">OFFICIAL ACCREDITATION PASS · SCANNABLE AT ENTRY GATE</span>
-      </div>
+      ${
+        data.qr
+          ? `<div class="qr-section">
+              <div class="qr-box">
+                <img src="${data.qr}" alt="Official Accreditation QR Code" class="qr-img" />
+              </div>
+              <p class="qr-caption">Scan for venue entry, meals, transport &amp; match check-in</p>
+            </div>`
+          : ""
+      }
     </div>
+
     <div class="pass-footer">
-      SHREE MAHAVIRA JAINA VIDYALAYA · SMJV YOUTH FESTIVAL 2026 · VADODARA
+      <span>SMJV Hostel Branch</span>
+      <span>${data.branch || "Vadodara"}</span>
     </div>
   </div>
 </body>
@@ -435,7 +415,6 @@ export function printPassCard(input: PassPrintData) {
   doc.write(html);
   doc.close();
 
-  // Allow images to load in the document before triggering print
   setTimeout(() => {
     try {
       iframe.contentWindow?.focus();

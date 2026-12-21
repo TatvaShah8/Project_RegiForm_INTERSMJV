@@ -6,6 +6,7 @@ import { findScoringAllowlistEntry } from "@/lib/scoring-access-config";
 import { adminAccess, matchScores, registrations } from "@/lib/mongodb";
 import { imageUrls } from "@/lib/supabase";
 import { getLiveSchedule } from "@/lib/schedule-server";
+import { MATCHES as NEW_UI_MATCHES, DAYS as NEW_UI_DAYS, type SportId as NewUiSportId } from "@/data/new-ui/schedule.js";
 import {
   buildMatchSlug,
   parseVsTeams,
@@ -286,6 +287,35 @@ export function defaultKhoKhoScore(): KhoKhoScoreData {
   };
 }
 
+const NEW_UI_SPORT_TO_CANONICAL: Record<NewUiSportId, string> = {
+  cricket: "CRICKET",
+  football: "FOOTBALL",
+  volleyball: "VOLLEYBALL",
+  badminton: "BADMINTON",
+  tt: "TABLE TENNIS",
+  pickleball: "PICKLE BALL",
+  carrom: "CARROM",
+  chess: "CHESS",
+  throwball: "THROW BALL",
+  tug: "TUG OF WAR",
+  khokho: "KHO-KHO",
+};
+
+const NEW_UI_TEAM_TO_CANONICAL: Record<string, string> = {
+  vadodara: "Victorious Vadodara",
+  ahmedabad: "Aatmiya Ahmedabad",
+  vvn: "Valorious VVN",
+  pune: "Spirit of Pune",
+  bhavnagar: "Rising Bhavnagar",
+  andheri: "Active Andheri",
+  sandhurst: "Sandhurst Strikers",
+  surat: "Sparkling Surat",
+};
+
+function canonicalTeamName(shortName: string): string {
+  return NEW_UI_TEAM_TO_CANONICAL[slugifyPart(shortName)] ?? shortName;
+}
+
 export async function findScheduleMatchBySlug(
   division: DivisionScope,
   sportSlug: string,
@@ -324,6 +354,65 @@ export async function findScheduleMatchBySlug(
         }
       }
     }
+  }
+
+  // Fallback: resolve new-ui schedule.js slugs (e.g. /boys/cricket/bhavnagarvsvadodarab30)
+  const uiMatch = NEW_UI_MATCHES.find((m) => {
+    if (m.category !== division) return false;
+    const canonicalSport = NEW_UI_SPORT_TO_CANONICAL[m.sport] ?? m.sport;
+    if (slugifyPart(canonicalSport) !== targetSport) return false;
+    return buildMatchSlug(m.a, m.b, m.id) === targetMatch;
+  });
+
+  if (uiMatch) {
+    const canonicalSport = NEW_UI_SPORT_TO_CANONICAL[uiMatch.sport] ?? uiMatch.sport;
+    const team1 = canonicalTeamName(uiMatch.a);
+    const team2 = canonicalTeamName(uiMatch.b);
+    const t1Key = slugifyPart(team1);
+    const t2Key = slugifyPart(team2);
+
+    // Match against canonical schedule.ts pairing so live scores stay 100% in sync with Scorer
+    for (const day of schedule.days) {
+      for (const sport of day.sports) {
+        if (slugifyPart(sport.name) !== targetSport) continue;
+        for (const match of sport.matches) {
+          for (const pairing of match.pairings) {
+            const parsed = parseVsTeams(pairing.label);
+            if (!parsed) continue;
+            const p1 = slugifyPart(parsed.team1);
+            const p2 = slugifyPart(parsed.team2);
+            if ((p1 === t1Key && p2 === t2Key) || (p1 === t2Key && p2 === t1Key)) {
+              return {
+                division,
+                sport: sport.name,
+                matchSlug: buildMatchSlug(parsed.team1, parsed.team2, match.no),
+                matchNo: match.no,
+                day: day.day,
+                date: day.date,
+                time: match.time,
+                venue: match.venue,
+                team1Name: parsed.team1,
+                team2Name: parsed.team2,
+              };
+            }
+          }
+        }
+      }
+    }
+
+    const dayInfo = NEW_UI_DAYS.find((d) => d.id === uiMatch.day);
+    return {
+      division,
+      sport: canonicalSport,
+      matchSlug: targetMatch,
+      matchNo: uiMatch.id,
+      day: dayInfo ? `DAY ${dayInfo.n}` : "DAY 1",
+      date: dayInfo ? dayInfo.date.toUpperCase() : "24 DEC",
+      time: `${uiMatch.time} – ${uiMatch.end}`,
+      venue: uiMatch.venue,
+      team1Name: team1,
+      team2Name: team2,
+    };
   }
 
   return null;

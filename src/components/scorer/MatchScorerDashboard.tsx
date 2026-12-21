@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import jsQR from "@/lib/jsqr";
 import { auth } from "@/lib/firebase";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
 import {
   loginWithEmailPassword,
   logoutFirebase,
@@ -529,110 +530,137 @@ export function MatchScorerDashboard() {
 
   if (authLoading || checkingAccess) {
     return (
-      <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-fest-bg p-6">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-fest-orange border-t-transparent" />
-        <p className="mt-3 font-mono text-xs uppercase tracking-widest text-fest-label">
-          Verifying Scorer Access...
-        </p>
-      </div>
+      <NewUiShell hideFooter>
+        <div className="flex min-h-[60vh] w-full flex-col items-center justify-center p-6">
+          <div
+            className="h-9 w-9 animate-spin rounded-full border-2 border-t-transparent"
+            style={{ borderColor: "var(--maroon)", borderTopColor: "transparent" }}
+          />
+          <p className="mt-3 text-xs font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>
+            Verifying Scorer Access...
+          </p>
+        </div>
+      </NewUiShell>
     );
   }
 
   if (!firebaseUser) {
     return (
-      <div className="flex min-h-[100dvh] w-full items-center justify-center bg-fest-bg p-4">
-        <div className="w-full max-w-md rounded-3xl border border-white/80 bg-white/90 p-7 shadow-xl backdrop-blur-md">
-          <div className="mb-5 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-fest-yellow to-fest-orange text-fest-ink shadow-md">
-              <Trophy className="h-6 w-6" />
-            </div>
-            <h1 className="font-display text-3xl uppercase text-fest-deep">
-              Match Scorer Portal
-            </h1>
-            <p className="mt-1 text-xs text-fest-label">
-              Sign in with an authorized Scoring Coordinator account.
-            </p>
-          </div>
-          {loginError && (
-            <div className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
-              {loginError}
-            </div>
-          )}
-          <button
-            type="button"
-            disabled={loginBusy}
-            onClick={async () => {
-              setLoginBusy(true);
-              setLoginError(null);
-              const res = await signInWithGoogle();
-              if (!res.ok) setLoginError(res.error || "Sign-in failed");
-              setLoginBusy(false);
-            }}
-            className="mb-4 w-full rounded-xl border border-fest-border bg-white px-4 py-2.5 text-sm font-semibold text-fest-deep"
+      <NewUiShell hideFooter>
+        <div className="flex min-h-[70vh] w-full items-center justify-center p-4">
+          <div
+            className="w-full max-w-md rounded-[18px] border p-7 shadow-[0_14px_34px_rgba(27,15,17,0.09)]"
+            style={{ background: "var(--card)", borderColor: "var(--line)", color: "var(--ink)" }}
           >
-            Continue with Google
-          </button>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setLoginBusy(true);
-              setLoginError(null);
-              const res = await loginWithEmailPassword(emailInput, passwordInput);
-              if (!res.ok) setLoginError(res.error || "Sign-in failed");
-              setLoginBusy(false);
-            }}
-            className="space-y-3"
-          >
-            <input
-              type="email"
-              required
-              value={emailInput}
-              onChange={(e) => setEmailInput(e.target.value)}
-              placeholder="Email address"
-              className="w-full rounded-xl border border-fest-border px-3.5 py-2.5 text-sm outline-none focus:border-fest-orange"
-            />
-            <input
-              type="password"
-              required
-              value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
-              placeholder="Password"
-              className="w-full rounded-xl border border-fest-border px-3.5 py-2.5 text-sm outline-none focus:border-fest-orange"
-            />
+            <div className="mb-5 text-center">
+              <div
+                className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-sm"
+                style={{ background: "var(--maroon)" }}
+              >
+                <Trophy className="h-6 w-6" />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: "var(--ink)" }}>
+                Match Scorer Portal
+              </h1>
+              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
+                Sign in with an authorized Scoring Coordinator account.
+              </p>
+            </div>
+            {loginError && (
+              <div className="mb-3 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {loginError}
+              </div>
+            )}
             <button
-              type="submit"
+              type="button"
               disabled={loginBusy}
-              className="w-full rounded-xl bg-gradient-to-r from-fest-yellow to-fest-orange px-4 py-2.5 font-display text-sm uppercase text-fest-ink"
+              onClick={async () => {
+                setLoginBusy(true);
+                setLoginError(null);
+                const res = await signInWithGoogle();
+                if (!res.ok) setLoginError(res.error || "Sign-in failed");
+                setLoginBusy(false);
+              }}
+              className="mb-4 w-full rounded-xl border px-4 py-2.5 text-sm font-bold transition hover:opacity-80"
+              style={{
+                borderColor: "var(--line)",
+                background: "var(--surface-warm)",
+                color: "var(--ink)",
+              }}
             >
-              {loginBusy ? "Signing In..." : "Sign In"}
+              Continue with Google
             </button>
-          </form>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setLoginBusy(true);
+                setLoginError(null);
+                const res = await loginWithEmailPassword(emailInput, passwordInput);
+                if (!res.ok) setLoginError(res.error || "Sign-in failed");
+                setLoginBusy(false);
+              }}
+              className="space-y-3"
+            >
+              <input
+                type="email"
+                required
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="Email address"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+                style={{ borderColor: "var(--line)", background: "var(--surface-raised)", color: "var(--ink)" }}
+              />
+              <input
+                type="password"
+                required
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="Password"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+                style={{ borderColor: "var(--line)", background: "var(--surface-raised)", color: "var(--ink)" }}
+              />
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="w-full rounded-xl px-4 py-2.5 text-sm font-bold uppercase tracking-wider text-white transition hover:opacity-90"
+                style={{ background: "var(--maroon)" }}
+              >
+                {loginBusy ? "Signing In..." : "Sign In"}
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
+      </NewUiShell>
     );
   }
 
   if (!scorer) {
     return (
-      <div className="flex min-h-[100dvh] w-full items-center justify-center bg-fest-bg p-4">
-        <div className="w-full max-w-md rounded-3xl border border-rose-200 bg-white/95 p-7 text-center shadow-xl">
-          <Shield className="mx-auto h-10 w-10 text-rose-600" />
-          <h1 className="mt-3 font-display text-2xl uppercase text-fest-deep">
-            Scoring Access Required
-          </h1>
-          <p className="mt-2 text-sm text-fest-label">{accessError}</p>
-          <p className="mt-3 font-mono text-xs text-slate-600">
-            {firebaseUser.email}
-          </p>
-          <button
-            type="button"
-            onClick={() => logoutFirebase()}
-            className="mt-5 w-full rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold uppercase text-white"
+      <NewUiShell hideFooter>
+        <div className="flex min-h-[70vh] w-full items-center justify-center p-4">
+          <div
+            className="w-full max-w-md rounded-[18px] border p-7 text-center shadow-[0_14px_34px_rgba(27,15,17,0.09)]"
+            style={{ background: "var(--card)", borderColor: "var(--line)", color: "var(--ink)" }}
           >
-            Sign Out
-          </button>
+            <Shield className="mx-auto h-10 w-10" style={{ color: "var(--maroon)" }} />
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight" style={{ color: "var(--ink)" }}>
+              Scoring Access Required
+            </h1>
+            <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{accessError}</p>
+            <p className="mt-3 text-xs font-semibold" style={{ color: "var(--muted)" }}>
+              {firebaseUser.email}
+            </p>
+            <button
+              type="button"
+              onClick={() => logoutFirebase()}
+              className="mt-5 w-full rounded-xl px-4 py-2.5 text-xs font-bold uppercase text-white transition hover:opacity-90"
+              style={{ background: "var(--maroon)" }}
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
-      </div>
+      </NewUiShell>
     );
   }
 
@@ -640,115 +668,14 @@ export function MatchScorerDashboard() {
   const totals = chess ? computeChessTotals(chess.boards) : { team1Points: 0, team2Points: 0 };
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-fest-bg pb-16">
-      <header className="sticky top-0 z-30 border-b border-white/75 bg-white/85 shadow-xs backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-3 py-2.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:px-4 sm:py-3">
-          {/* Middle on mobile (Row 1) & Middle on desktop */}
-          <Link
-            href="/"
-            title="SMJV Youth Festival 2026 - Go to Home"
-            className="flex items-center justify-center gap-2 transition hover:opacity-90 active:scale-95 sm:order-2"
-          >
-            <img
-              src="/logo.jpg"
-              alt="SMJV Youth Festival 2026 Logo"
-              className="h-7 w-7 shrink-0 rounded-full border border-fest-orange/30 object-cover shadow-xs sm:h-8 sm:w-8"
-            />
-            <span className="font-display text-sm uppercase tracking-wide text-fest-deep sm:text-base md:text-lg whitespace-nowrap">
-              SMJV YOUTH FESTIVAL <span className="fest-gradient-text">2026</span>
-            </span>
-          </Link>
-
-          {/* Left: Game Name (Row 2 left on mobile) */}
-          <div className="flex w-full items-center justify-between gap-2 sm:order-1 sm:w-auto sm:justify-start">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="truncate rounded-full bg-amber-100 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-800 sm:text-xs">
-                {sportType === "TUG OF WAR"
-                  ? "Tug of War Scorer"
-                  : sportType === "CRICKET"
-                    ? division === "boys"
-                      ? "Boys Cricket Scorer"
-                      : "Girls Cricket Scorer"
-                    : sportType === "CARROM"
-                      ? "Carrom Match Scorer"
-                      : sportType === "FOOTBALL"
-                        ? "Football Match Scorer"
-                        : sportType === "PICKLE BALL"
-                          ? "Pickleball S–D–S Scorer"
-                          : sportType === "THROW BALL"
-                            ? "Girls Throwball Scorer"
-                            : sportType === "TABLE TENNIS"
-                              ? "Table Tennis S–D–S Scorer"
-                              : sportType === "BADMINTON"
-                                ? "Badminton S–D–S Scorer"
-                                : sportType === "VOLLEYBALL"
-                                  ? "Boys Volleyball Scorer"
-                                  : sportType === "KHO-KHO"
-                                    ? "Girls Kho-Kho Scorer"
-                                    : "Chess Match Scorer"}
-              </span>
-              {saving && (
-                <span className="rounded-full bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700">
-                  Syncing...
-                </span>
-              )}
-            </div>
-
-            {/* Mobile-only Profile + Sign Out on same row */}
-            <div className="flex items-center gap-1.5 sm:hidden">
-              <div className="flex items-center gap-1 rounded-full border border-fest-border bg-white px-2 py-1 shadow-2xs max-w-[130px]">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-fest-deep font-mono text-[10px] font-bold text-fest-yellow">
-                  {(scorer.name || scorer.email || "S").charAt(0).toUpperCase()}
-                </span>
-                <span className="truncate text-[11px] font-semibold text-fest-deep">
-                  {scorer.name || scorer.email}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  stopCamera();
-                  logoutFirebase();
-                }}
-                title="Sign Out"
-                className="inline-flex shrink-0 items-center rounded-full border border-rose-200 bg-rose-50 p-1.5 text-rose-700"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Desktop Right: Scorer Profile + Sign Out */}
-          <div className="hidden items-center justify-end gap-1.5 sm:order-3 sm:flex min-w-0">
-            <div className="flex items-center gap-1.5 rounded-full border border-fest-border bg-white px-2.5 py-1 shadow-2xs min-w-0 max-w-[200px]">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-fest-deep font-mono text-[10px] font-bold text-fest-yellow">
-                {(scorer.name || scorer.email || "S").charAt(0).toUpperCase()}
-              </span>
-              <span className="truncate text-xs font-semibold text-fest-deep">
-                {scorer.name || scorer.email}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                stopCamera();
-                logoutFirebase();
-              }}
-              title="Sign Out"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      </header>
-
+    <NewUiShell hideFooter>
+      <div className="w-full overflow-x-hidden pb-16">
       <main className="mx-auto w-full max-w-5xl space-y-4 px-3 pt-4 sm:space-y-5 sm:px-4 sm:pt-5">
         {/* Step 1: Select Match + Enter 6-Digit Code */}
         <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-display text-lg uppercase text-fest-deep">
-              <KeyRound className="h-5 w-5 text-fest-orange" />
+            <h2 className="flex items-center gap-2 font-display text-lg uppercase text-[var(--ink)]">
+              <KeyRound className="h-5 w-5 text-[var(--maroon)]" />
               1. Select Match &amp; Enter 6-Digit Code
             </h2>
             {unlockedCode && match && (
@@ -761,7 +688,7 @@ export function MatchScorerDashboard() {
                   match.matchNo
                 )}
                 target="_blank"
-                className="inline-flex items-center gap-1 rounded-xl border border-fest-border bg-white px-3 py-1.5 text-xs font-semibold text-fest-deep"
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)]"
               >
                 View Live Page <ExternalLink className="h-3.5 w-3.5" />
               </Link>
@@ -781,7 +708,7 @@ export function MatchScorerDashboard() {
                 setUnlockedCode(null);
                 setMatch(null);
               }}
-              className="w-full min-w-0 rounded-xl border border-fest-border bg-white px-3 py-2.5 text-xs font-bold uppercase"
+              className="w-full min-w-0 rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-xs font-bold uppercase"
             >
               {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "CHESS") && (
                 <option value="boys:CHESS">Boys Chess</option>
@@ -843,7 +770,7 @@ export function MatchScorerDashboard() {
                 setUnlockedCode(null);
                 setMatch(null);
               }}
-              className="w-full min-w-0 max-w-full truncate rounded-xl border border-fest-border bg-white px-3 py-2.5 text-xs font-semibold"
+              className="w-full min-w-0 max-w-full truncate rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-xs font-semibold"
             >
               {matchOptions.map((opt) => (
                 <option key={opt.matchSlug} value={opt.matchSlug}>
@@ -860,7 +787,7 @@ export function MatchScorerDashboard() {
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, ""))}
               placeholder="6-digit code"
-              className="w-full min-w-0 rounded-xl border border-fest-border bg-white px-3.5 py-2.5 text-center font-mono text-base font-bold tracking-[0.25em] outline-none focus:border-fest-orange"
+              className="w-full min-w-0 rounded-xl border border-[var(--line)] bg-white px-3.5 py-2.5 text-center font-mono text-base font-bold tracking-[0.25em] outline-none focus:border-[var(--maroon)]"
             />
 
             <button
@@ -1052,11 +979,11 @@ export function MatchScorerDashboard() {
             <section className="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="flex items-center gap-2 font-display text-lg uppercase text-fest-deep">
-                    <QrCode className="h-5 w-5 text-fest-orange" />
+                  <h2 className="flex items-center gap-2 font-display text-lg uppercase text-[var(--ink)]">
+                    <QrCode className="h-5 w-5 text-[var(--maroon)]" />
                     2. Scan Whole Team Passes (Up to 5 per Team)
                   </h2>
-                  <p className="text-xs text-fest-label">
+                  <p className="text-xs text-[var(--muted)]">
                     Scan all arriving players to verify <strong>CHESS</strong> registration, then pick the Playing 3 for Boards 1–3 below.
                   </p>
                 </div>
@@ -1085,8 +1012,8 @@ export function MatchScorerDashboard() {
                   onClick={() => setScanTargetTeam("team1")}
                   className={`rounded-xl border px-3.5 py-2 text-xs font-bold ${
                     scanTargetTeam === "team1"
-                      ? "border-fest-orange bg-amber-50 text-fest-deep"
-                      : "border-fest-border bg-white text-fest-label"
+                      ? "border-[var(--maroon)] bg-amber-50 text-[var(--ink)]"
+                      : "border-[var(--line)] bg-white text-[var(--muted)]"
                   }`}
                 >
                   Scanning for: {match.team1Name} ({chess.team1VerifiedPlayers.length}/5)
@@ -1096,8 +1023,8 @@ export function MatchScorerDashboard() {
                   onClick={() => setScanTargetTeam("team2")}
                   className={`rounded-xl border px-3.5 py-2 text-xs font-bold ${
                     scanTargetTeam === "team2"
-                      ? "border-fest-orange bg-amber-50 text-fest-deep"
-                      : "border-fest-border bg-white text-fest-label"
+                      ? "border-[var(--maroon)] bg-amber-50 text-[var(--ink)]"
+                      : "border-[var(--line)] bg-white text-[var(--muted)]"
                   }`}
                 >
                   Scanning for: {match.team2Name} ({chess.team2VerifiedPlayers.length}/5)
@@ -1125,7 +1052,7 @@ export function MatchScorerDashboard() {
                   value={manualPassInput}
                   onChange={(e) => setManualPassInput(e.target.value)}
                   placeholder="Enter Pass ID or GR Number..."
-                  className="w-full min-w-0 flex-1 rounded-xl border border-fest-border px-3.5 py-2.5 text-sm outline-none focus:border-fest-orange"
+                  className="w-full min-w-0 flex-1 rounded-xl border border-[var(--line)] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--maroon)]"
                 />
                 <button
                   type="submit"
@@ -1143,12 +1070,12 @@ export function MatchScorerDashboard() {
                     { key: "team2VerifiedPlayers", title: match.team2Name },
                   ] as const
                 ).map(({ key, title }) => (
-                  <div key={key} className="rounded-xl border border-fest-border bg-slate-50 p-3">
-                    <div className="mb-2 font-display text-xs uppercase text-fest-deep">
+                  <div key={key} className="rounded-xl border border-[var(--line)] bg-slate-50 p-3">
+                    <div className="mb-2 font-display text-xs uppercase text-[var(--ink)]">
                       {title} Verified Squad ({chess[key].length}/5)
                     </div>
                     {chess[key].length === 0 ? (
-                      <p className="text-xs text-fest-label">No players scanned yet.</p>
+                      <p className="text-xs text-[var(--muted)]">No players scanned yet.</p>
                     ) : (
                       <div className="space-y-1.5">
                         {chess[key].map((p, idx) => (
@@ -1156,7 +1083,7 @@ export function MatchScorerDashboard() {
                             key={`${p.name}-${idx}`}
                             className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-xs"
                           >
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-fest-deep">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)]">
                               <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
                               {p.name}
                             </span>
@@ -1193,11 +1120,11 @@ export function MatchScorerDashboard() {
             <section className="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="flex items-center gap-2 font-display text-lg uppercase text-fest-deep">
-                    <Timer className="h-5 w-5 text-fest-orange" />
+                  <h2 className="flex items-center gap-2 font-display text-lg uppercase text-[var(--ink)]">
+                    <Timer className="h-5 w-5 text-[var(--maroon)]" />
                     3. 20-Minute Match Clock
                   </h2>
-                  <p className="text-xs text-fest-label">
+                  <p className="text-xs text-[var(--muted)]">
                     Start when players start their board clocks (10 min per player = 20 min match window).
                   </p>
                 </div>
@@ -1226,7 +1153,7 @@ export function MatchScorerDashboard() {
                   <button
                     type="button"
                     onClick={() => handleClockAction("reset")}
-                    className="inline-flex items-center gap-1 rounded-xl border border-fest-border bg-white px-3 py-2 text-xs font-semibold text-fest-deep"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-xs font-semibold text-[var(--ink)]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" /> Reset 20:00
                   </button>
@@ -1235,7 +1162,7 @@ export function MatchScorerDashboard() {
 
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[var(--muted)]">
                     Live Stream URL (Auto-saves)
                   </label>
                   <input
@@ -1248,11 +1175,11 @@ export function MatchScorerDashboard() {
                     }
                     onBlur={() => saveChessState()}
                     placeholder="https://www.youtube.com/live/..."
-                    className="w-full rounded-xl border border-fest-border px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[var(--line)] px-3 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[var(--muted)]">
                     Match Status (Auto-saves)
                   </label>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -1275,8 +1202,8 @@ export function MatchScorerDashboard() {
                               ? "border-rose-500 bg-rose-600 text-white"
                               : st === "completed"
                                 ? "border-emerald-600 bg-emerald-600 text-white"
-                                : "border-fest-orange bg-amber-100 text-fest-deep"
-                            : "border-fest-border bg-white text-fest-label"
+                                : "border-[var(--maroon)] bg-amber-100 text-[var(--ink)]"
+                            : "border-[var(--line)] bg-white text-[var(--muted)]"
                         }`}
                       >
                         {st}
@@ -1291,10 +1218,10 @@ export function MatchScorerDashboard() {
             <section className="rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-lg uppercase text-fest-deep">
+                  <h2 className="font-display text-lg uppercase text-[var(--ink)]">
                     4. Board Toss &amp; Live Scoring
                   </h2>
-                  <p className="text-xs text-fest-label">
+                  <p className="text-xs text-[var(--muted)]">
                     Tap to update — saves live automatically ({match.team1Name}:{" "}
                     <strong>{totals.team1Points}</strong> vs {match.team2Name}:{" "}
                     <strong>{totals.team2Points}</strong>)
@@ -1307,9 +1234,9 @@ export function MatchScorerDashboard() {
 
               <div className="grid gap-4 md:grid-cols-3">
                 {chess.boards.map((board, idx) => (
-                  <div key={board.boardNo} className="rounded-2xl border border-fest-border bg-white p-4 shadow-2xs">
+                  <div key={board.boardNo} className="rounded-2xl border border-[var(--line)] bg-white p-4 shadow-2xs">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="font-display text-base uppercase text-fest-deep">
+                      <span className="font-display text-base uppercase text-[var(--ink)]">
                         Board {board.boardNo}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700">
@@ -1325,7 +1252,7 @@ export function MatchScorerDashboard() {
 
                     <div className="mb-3 space-y-2 rounded-xl bg-slate-50 p-2.5 text-xs">
                       <div>
-                        <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
+                        <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[var(--muted)]">
                           {match.team1Name} Player
                         </label>
                         <select
@@ -1344,7 +1271,7 @@ export function MatchScorerDashboard() {
                             setMatch(nextMatch);
                             void saveChessState(nextMatch);
                           }}
-                          className="w-full rounded-lg border border-fest-border bg-white px-2 py-2 text-xs font-semibold text-fest-deep"
+                          className="w-full rounded-lg border border-[var(--line)] bg-white px-2 py-2 text-xs font-semibold text-[var(--ink)]"
                         >
                           <option value="">-- Select scanned player --</option>
                           {chess.team1VerifiedPlayers.map((p, pIdx) => (
@@ -1356,7 +1283,7 @@ export function MatchScorerDashboard() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
+                        <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[var(--muted)]">
                           {match.team2Name} Player
                         </label>
                         <select
@@ -1375,7 +1302,7 @@ export function MatchScorerDashboard() {
                             setMatch(nextMatch);
                             void saveChessState(nextMatch);
                           }}
-                          className="w-full rounded-lg border border-fest-border bg-white px-2 py-2 text-xs font-semibold text-fest-deep"
+                          className="w-full rounded-lg border border-[var(--line)] bg-white px-2 py-2 text-xs font-semibold text-[var(--ink)]"
                         >
                           <option value="">-- Select scanned player --</option>
                           {chess.team2VerifiedPlayers.map((p, pIdx) => (
@@ -1389,7 +1316,7 @@ export function MatchScorerDashboard() {
 
                     <div className="space-y-3">
                       <div>
-                        <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-fest-label">
+                        <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-[var(--muted)]">
                           Toss (White Pieces)
                         </label>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -1416,7 +1343,7 @@ export function MatchScorerDashboard() {
                               className={`min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-bold transition ${
                                 board.whiteSide === side
                                   ? "border-fest-deep bg-fest-deep text-fest-yellow"
-                                  : "border-fest-border bg-white text-fest-label"
+                                  : "border-[var(--line)] bg-white text-[var(--muted)]"
                               }`}
                             >
                               {label}
@@ -1426,7 +1353,7 @@ export function MatchScorerDashboard() {
                       </div>
 
                       <div>
-                        <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-fest-label">
+                        <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-[var(--muted)]">
                           Board Result
                         </label>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -1459,7 +1386,7 @@ export function MatchScorerDashboard() {
                                     : val === "pending"
                                       ? "border-slate-700 bg-slate-700 text-white"
                                       : "border-emerald-600 bg-emerald-600 text-white"
-                                  : "border-fest-border bg-white text-fest-deep"
+                                  : "border-[var(--line)] bg-white text-[var(--ink)]"
                               }`}
                             >
                               {label}
@@ -1475,6 +1402,7 @@ export function MatchScorerDashboard() {
           </>
         )}
       </main>
-    </div>
+      </div>
+    </NewUiShell>
   );
 }

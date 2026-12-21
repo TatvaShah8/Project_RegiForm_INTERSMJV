@@ -17,7 +17,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
 import { Field, PillGroup } from "@/components/register/ui-bits";
 import { TrackPantSizeModal } from "@/components/register/TrackPantSizeModal";
 import { Input } from "@/components/ui/input";
@@ -421,10 +421,8 @@ export default function EditSportsRegistrationPage() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col">
-      <TournamentNav activeNav="edit" />
-
-      <main className="fest-scroll mx-auto w-full max-w-4xl flex-1 px-4 pb-16 md:px-6">
+    <NewUiShell>
+      <div className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 md:px-6">
         {!EDIT_SPORTS_OPEN ? (
           <div className="mx-auto max-w-lg rounded-3xl border border-white/80 bg-white/75 p-8 text-center shadow-xl backdrop-blur-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-fest-orange/35 bg-fest-orange/15 text-fest-orange">
@@ -629,7 +627,7 @@ export default function EditSportsRegistrationPage() {
             </div>
           </form>
         )}
-      </main>
+      </div>
 
       <TrackPantSizeModal
         open={sizeModalOpen}
@@ -708,6 +706,6 @@ export default function EditSportsRegistrationPage() {
           </div>,
           document.body
         )}
-    </div>
+    </NewUiShell>
   );
 }

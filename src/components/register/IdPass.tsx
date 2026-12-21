@@ -71,16 +71,73 @@ export function IdPass({
   onOpenScanner?: () => void;
 }) {
   const s = useRegister();
+  const [isDark, setIsDark] = React.useState(false);
+
+  React.useEffect(() => {
+    const syncTheme = () => {
+      if (typeof document === "undefined") return;
+      const attr = document.documentElement.getAttribute("data-theme");
+      setIsDark(attr === "dark");
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, [open]);
+
+  const handleLogoutClick = () => {
+    if (onLogout) {
+      onLogout();
+    } else {
+      s.logout();
+      onOpenChange(false);
+    }
+  };
 
   const age = selectAge(s.dob);
   const sports = [...s.outdoor, ...s.indoor];
   const roleMeta = s.role ? ROLE_META[s.role] : null;
 
+  const divisionLabel = s.gender
+    ? s.gender.charAt(0) + s.gender.slice(1).toLowerCase()
+    : s.role === "Daimond"
+      ? "Daimond"
+      : s.role === "cultural"
+        ? "Cultural"
+        : "—";
+
+  const kitLabel =
+    s.role === "cultural"
+      ? s.tshirt || "—"
+      : s.tshirt && s.waist
+        ? `${s.tshirt} / ${s.waist}`
+        : s.tshirt || "—";
+
+  const hasSelectedSports = s.role === "sports" && sports.length > 0;
+
+  const formTypeLabel =
+    s.role === "Daimond"
+      ? s.designation
+        ? `Diamond · ${s.designation}`
+        : "Diamond"
+      : s.role === "cultural"
+        ? "Cultural"
+        : s.role === "sports"
+          ? "Sports Player"
+          : roleMeta?.title ?? (s.role ? s.role.charAt(0).toUpperCase() + s.role.slice(1) : "Participant");
+
+  const sportsDisplay = hasSelectedSports
+    ? sports.map((sp) => sportChip(sp)).join(", ")
+    : formTypeLabel;
+
   const handlePrint = () => {
     printPassCard({
       name: fullName(s) || "SMJVIAN",
       grNo: s.grNo || "—",
-      branch: s.branch?.toUpperCase() || "SMJV",
+      branch: s.branch || "Vadodara",
       bloodGroup: s.bloodGroup || "—",
       age: age ? `${age} yrs` : "—",
       gender: s.gender ? s.gender.charAt(0) + s.gender.slice(1).toLowerCase() : "—",
@@ -91,17 +148,12 @@ export function IdPass({
       course: s.course || "—",
       year: s.year || "—",
       role: s.role === "Daimond" ? "Daimond" : s.role === "cultural" ? "CULTURAL" : "PLAYER",
+      division: divisionLabel,
+      formType: formTypeLabel,
+      theme: isDark ? "dark" : "light",
       isVerified: !!s.isVerified,
-      sports:
-        s.role === "Daimond"
-          ? [s.designation || "Official", ...(s.industry ? [s.industry] : [])]
-          : sports.map((name) => sportChip(name)),
-      kit:
-        s.role === "Daimond"
-          ? `${s.tshirt || "—"} / ${s.waist || "—"}`
-          : s.role === "cultural"
-            ? (s.tshirt || "—")
-            : `${s.tshirt || "—"} / ${s.waist || "—"}`,
+      sports: hasSelectedSports ? sports.map((name) => sportChip(name)) : [],
+      kit: kitLabel,
       jerseyNumber: s.role === "sports" ? s.jerseyNumber : undefined,
       photo: s.photo,
       qr,
@@ -112,7 +164,12 @@ export function IdPass({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="flex flex-col gap-0 w-[calc(100%-1rem)] max-w-[460px] sm:max-w-[540px] overflow-hidden rounded-2xl sm:rounded-3xl border border-white/85 bg-white/95 p-0 shadow-[0_24px_64px_rgba(28,36,56,0.18),inset_0_1px_2px_rgba(255,255,255,0.95)] backdrop-blur-2xl"
+        className={cn(
+          "flex max-h-[92vh] flex-col gap-0 w-[calc(100%-1rem)] max-w-[440px] sm:max-w-[480px] overflow-hidden rounded-2xl border p-0",
+          isDark
+            ? "border-[#3a2224] bg-[#1b0e0f] shadow-[0_24px_64px_rgba(0,0,0,0.45)]"
+            : "border-[#e3d9cb] bg-[#faf4e8] shadow-[0_24px_64px_rgba(28,21,19,0.25)]"
+        )}
       >
         <DialogHeader className="sr-only">
           <DialogTitle>Official SMJV Youth Festival 2026 ID pass</DialogTitle>
@@ -120,245 +177,347 @@ export function IdPass({
         </DialogHeader>
 
         {/* printable card container */}
-        <div className="print-area font-sans text-fest-white">
-          {/* gradient header */}
-          <div className="flex items-center justify-between bg-gradient-to-r from-fest-yellow via-fest-orange to-fest-orange px-3.5 py-2 sm:px-5 sm:py-3 text-fest-ink">
-            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div
+          className={cn(
+            "print-area flex-1 overflow-y-auto font-sans",
+            isDark ? "text-white" : "text-[#1c1513]"
+          )}
+        >
+          {/* Crimson Header Bar */}
+          <div className="flex items-center justify-between bg-[#901c20] px-4 py-3 sm:px-5 sm:py-3.5 text-white">
+            <div className="flex items-center gap-2.5 min-w-0">
               <img
-                src="/logo.jpg"
+                src="/assets/inter-smjv-logo.jpg"
                 alt="SMJV Youth Festival 2026 Logo"
-                className="h-7 w-7 sm:h-9 sm:w-9 shrink-0 rounded-full border border-black/20 object-cover shadow-xs"
+                className="h-7 w-7 shrink-0 rounded-md border border-white/25 object-cover"
               />
-              <div className="min-w-0">
-                <p className="font-display text-base sm:text-xl uppercase leading-none tracking-wide text-fest-ink">
-                  SMJV YOUTH FESTIVAL 2026
-                </p>
-                <p className="mt-0.5 font-mono text-[8.5px] sm:text-[10px] font-bold tracking-[0.2em] text-fest-ink/80">
-                  VADODARA
-                </p>
-              </div>
+              <p className="truncate font-display text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white">
+                SMJV YOUTH FESTIVAL 2026
+              </p>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="whitespace-nowrap rounded-full bg-black/85 px-2 py-0.5 sm:px-3 sm:py-1 font-mono text-[8.5px] sm:text-[10px] font-bold tracking-widest text-white shadow-xs">
-                {s.role === "Daimond" ? "Daimond" : s.role === "cultural" ? "CULTURAL" : "PLAYER"}
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs sm:text-sm font-bold text-white">
+                {divisionLabel}
               </span>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="rounded-full bg-black/15 p-1 text-fest-ink transition hover:bg-black/25 active:scale-95 shrink-0"
+                className="rounded-full bg-black/20 p-1 text-white/85 transition hover:bg-black/35 hover:text-white active:scale-95 shrink-0"
                 title="Close"
               >
-                <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
-          {/* card body */}
-          <div className="space-y-2 sm:space-y-2.5 p-3 sm:p-4 font-sans">
-            {/* identity row */}
-            <div className="flex items-center gap-2.5 sm:gap-3.5">
+          {/* Card Body */}
+          <div className="space-y-2.5 px-4 py-3.5 sm:px-5 sm:py-4">
+            {/* Identity Row */}
+            <div className="flex items-start gap-4">
               <div className="relative shrink-0">
                 {s.photo ? (
                   <img
                     src={s.photo}
                     alt="Pass portrait"
-                    className="h-18 w-15 sm:h-22 sm:w-18 rounded-xl border-2 border-fest-white/25 object-cover shadow-xs"
+                    className={cn(
+                      "h-20 w-20 sm:h-22 sm:w-22 rounded-2xl border object-cover",
+                      isDark ? "border-[#4a2e30] bg-[#2a1718]" : "border-[#dfd4c4] bg-[#f0e6d6]"
+                    )}
                   />
                 ) : (
-                  <div className="flex h-18 w-15 sm:h-22 sm:w-18 items-center justify-center rounded-xl border-2 border-dashed border-white/80 bg-white/60 font-mono text-[9px] tracking-[0.2em] text-fest-label backdrop-blur-sm">
-                    PHOTO
+                  <div
+                    className={cn(
+                      "flex h-20 w-20 sm:h-22 sm:w-22 items-center justify-center rounded-2xl border",
+                      isDark
+                        ? "border-[#4a2e30] bg-[#2a1718] text-[#9e8889]"
+                        : "border-[#dfd4c4] bg-[#f0e6d6] text-[#6f625c]"
+                    )}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      className="h-11 w-11"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M5 20a7 7 0 0 1 14 0" strokeLinecap="round" />
+                    </svg>
                   </div>
-                )}
-                {s.isVerified ? (
-                  <span className="absolute bottom-0.5 left-0.5 rounded-full bg-emerald-600 px-1.5 py-0.2 text-[6.5px] sm:text-[7.5px] font-bold tracking-wider text-white shadow">
-                    ✓ VERIFIED
-                  </span>
-                ) : (
-                  <span className="absolute bottom-0.5 left-0.5 rounded-full bg-red-600 px-1.5 py-0.2 text-[6.5px] sm:text-[7.5px] font-bold tracking-wider text-white shadow">
-                    UNVERIFIED
-                  </span>
                 )}
               </div>
 
-              <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-1 sm:gap-1.5">
-                  <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-                    <span className="rounded-md border border-fest-yellow/40 bg-fest-yellow/10 px-1.5 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold tracking-wider text-fest-yellow">
-                      {s.branch.toUpperCase() || "SMJV"}
-                    </span>
-                    <span className="rounded-md border border-red-500/40 bg-red-500/15 px-1.5 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold tracking-wider text-red-700">
-                      🩸 {s.bloodGroup || "—"}
-                    </span>
-                  </div>
-                  {s.hasDatabaseAccess && (
-                    <Link
-                      href="/db-7f4a-9c2e-hostel-vault-83b1-Kx9mP"
-                      onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 rounded-full border border-fest-orange/40 bg-fest-orange/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-fest-orange shadow-xs transition hover:bg-fest-orange hover:text-white active:scale-95"
-                      title="Open Hostel Database"
-                    >
-                      <Database className="h-3 w-3" />
-                      <span>View Database</span>
-                    </Link>
+              <div className="min-w-0 flex-1 pt-0.5">
+                <p
+                  className={cn(
+                    "text-lg sm:text-xl font-extrabold leading-snug break-words",
+                    isDark ? "text-white" : "text-[#1c1513]"
                   )}
-                  {s.hasFoodAccess && (
-                    <Link
-                      href="/fd-5e8c-2a4f-food-counter-91mR4"
-                      onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 rounded-full border border-emerald-600/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-emerald-700 shadow-xs transition hover:bg-emerald-600 hover:text-white active:scale-95"
-                      title="Open Food Coordinator Dashboard"
-                    >
-                      <Utensils className="h-3 w-3" />
-                      <span>Food Dashboard</span>
-                    </Link>
-                  )}
-                  {s.hasScoringAccess && (
-                    <Link
-                      href="/sc-9f3a-7b2e-match-scorer-48kP6"
-                      onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 rounded-full border border-sky-600/40 bg-sky-500/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-sky-700 shadow-xs transition hover:bg-sky-600 hover:text-white active:scale-95"
-                      title="Open Match Scoring Dashboard"
-                    >
-                      <Trophy className="h-3 w-3" />
-                      <span>Scoring Dashboard</span>
-                    </Link>
-                  )}
-                  {s.hasCommandAccess && (
-                    <Link
-                      href="/ctrl-8d2f-4b9a-smjv-command-Z7qW3"
-                      onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 rounded-full border border-violet-600/40 bg-violet-500/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-violet-700 shadow-xs transition hover:bg-violet-600 hover:text-white active:scale-95"
-                      title="Open SMJV Command"
-                    >
-                      <ShieldCheck className="h-3 w-3" />
-                      <span>SMJV Command</span>
-                    </Link>
-                  )}
-                  {s.hasLogisticsAccess && (
-                    <Link
-                      href="/tr-7x4m-9k2p-logistics-83vN5"
-                      onClick={() => onOpenChange(false)}
-                      className="inline-flex items-center gap-1 rounded-full border border-teal-600/40 bg-teal-500/15 px-2.5 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-teal-700 shadow-xs transition hover:bg-teal-600 hover:text-white active:scale-95"
-                      title="Open Transport & Accommodation Dashboard"
-                    >
-                      <Bus className="h-3 w-3" />
-                      <span>Transport &amp; Stay</span>
-                    </Link>
-                  )}
-                </div>
-                <p className="font-display text-base sm:text-xl uppercase leading-tight text-fest-white break-words">
+                >
                   {fullName(s) || "SMJVIAN"}
                 </p>
-                <p className="font-mono text-[9px] sm:text-xs text-fest-label">
-                  Age: {age ?? "—"} yrs · {s.gender ? s.gender.charAt(0) + s.gender.slice(1).toLowerCase() : "—"} · DOB: {formatDob(s.dob)}{s.role !== "Daimond" ? <> · GR: <span className="font-bold text-fest-gold">{s.grNo || "—"}</span></> : null}
+                <p
+                  className={cn(
+                    "mt-0.5 text-sm",
+                    isDark ? "text-[#b4a0a1]" : "text-[#6f625c]"
+                  )}
+                >
+                  {s.branch || "Vadodara"}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                      s.isVerified
+                        ? isDark
+                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                          : "bg-emerald-600/15 text-emerald-800 border-emerald-600/30"
+                        : isDark
+                          ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                          : "bg-amber-600/15 text-amber-800 border-amber-600/30"
+                    )}
+                  >
+                    {s.isVerified ? "✓ Verified" : "Pending Verification"}
+                  </span>
+                  {s.bloodGroup && (
+                    <span
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                        isDark
+                          ? "border-red-400/30 bg-red-500/15 text-red-200"
+                          : "border-red-600/30 bg-red-600/10 text-red-700"
+                      )}
+                    >
+                      {s.bloodGroup}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 2-Column Metadata Grid */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-0.5">
+              <div>
+                <p className={cn("text-[10.5px] leading-tight", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>
+                  {s.role === "Daimond" ? "Role" : "GR number"}
+                </p>
+                <p className={cn("text-xs sm:text-sm font-bold leading-snug", isDark ? "text-white" : "text-[#1c1513]")}>
+                  {s.role === "Daimond" ? (s.designation || "Daimond") : (s.grNo || "—")}
+                </p>
+              </div>
+              <div>
+                <p className={cn("text-[10.5px] leading-tight", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>Division</p>
+                <p className={cn("text-xs sm:text-sm font-bold leading-snug", isDark ? "text-white" : "text-[#1c1513]")}>
+                  {divisionLabel}
+                </p>
+              </div>
+              <div>
+                <p className={cn("text-[10.5px] leading-tight", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>Age · DOB</p>
+                <p className={cn("text-xs sm:text-sm font-bold leading-snug", isDark ? "text-white" : "text-[#1c1513]")}>
+                  {age ?? "—"} yrs · {formatDob(s.dob)}
+                </p>
+              </div>
+              <div>
+                <p className={cn("text-[10.5px] leading-tight", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>Kit size</p>
+                <p className={cn("text-xs sm:text-sm font-bold leading-snug", isDark ? "text-white" : "text-[#1c1513]")}>
+                  {kitLabel}
+                  {s.role === "sports" && s.jerseyNumber ? ` (#${s.jerseyNumber})` : ""}
+                </p>
+              </div>
+              <div>
+                <p className={cn("text-[10.5px] leading-tight", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>
+                  {hasSelectedSports ? "Sports" : "Form type"}
+                </p>
+                <p className={cn("text-xs sm:text-sm font-bold leading-snug break-words", isDark ? "text-white" : "text-[#1c1513]")}>
+                  {sportsDisplay}
+                </p>
+              </div>
+              <div>
+                <p className={cn("text-[10.5px] leading-tight", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>Valid</p>
+                <p className={cn("text-xs sm:text-sm font-bold leading-snug", isDark ? "text-white" : "text-[#1c1513]")}>
+                  24–26 Dec 2026
+                </p>
+              </div>
+              <div className="col-span-2">
+                <p className={cn("text-[10.5px] leading-tight", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>Contact</p>
+                <p className={cn("text-xs font-bold leading-snug break-all", isDark ? "text-white" : "text-[#1c1513]")}>
+                  +91 {s.mobile || "—"} · {s.email || "—"}
+                </p>
+              </div>
+              <div className="col-span-2">
+                <p className={cn("text-[10.5px] leading-tight", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>
+                  {s.role === "Daimond" ? "Professional info" : "College / Course"}
+                </p>
+                <p className={cn("text-xs font-bold leading-snug break-words", isDark ? "text-white" : "text-[#1c1513]")}>
+                  {s.role === "Daimond"
+                    ? [s.position, s.companyName, s.industry].filter(Boolean).join(" · ") || "—"
+                    : `${s.college || "—"} · ${s.course || "—"} (${s.year || "—"})`}
                 </p>
               </div>
             </div>
 
-            {/* info panel */}
-            <div className="space-y-1 rounded-xl border border-white/80 bg-white/60 p-2 sm:p-2.5 text-xs shadow-xs backdrop-blur-md">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <span className="shrink-0 font-mono text-[8.5px] sm:text-[9.5px] font-bold tracking-wider text-fest-label">CONTACT</span>
-                <span className="font-mono text-[9px] sm:text-[10.5px] text-fest-white/95 break-all">
-                  +91 {s.mobile || "—"} · {s.email || "—"}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 border-t border-fest-border/40 pt-1">
-                <span className="font-mono text-[8.5px] sm:text-[9.5px] font-bold tracking-wider text-fest-label">
-                  {s.role === "Daimond" ? "PROFESSIONAL INFO" : "COLLEGE / COURSE"}
-                </span>
-                <span className="font-mono text-[9px] sm:text-[10.5px] leading-snug text-fest-white/95">
-                  {s.role === "Daimond" ? (
-                    [s.position, s.companyName, s.industry].filter(Boolean).join(" · ") || "—"
-                  ) : (
-                    <>
-                      {s.college || "—"} · <span className="font-bold text-fest-gold">{s.course || "—"} ({s.year || "—"})</span>
-                    </>
-                  )}
-                </span>
-              </div>
-            </div>
-
-            {/* sports + kit */}
-            <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border border-white/80 bg-white/60 px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-xs backdrop-blur-md">
-              <div className="flex flex-wrap items-center gap-1 min-w-0">
-                <span className="font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider text-fest-label mr-0.5">
-                  {s.role === "sports" ? "SPORTS:" : "ROLE:"}
-                </span>
-                {s.role === "sports" && sports.length > 0 ? (
-                  sports.map((sp) => (
-                    <span
-                      key={sp}
-                      className="whitespace-nowrap rounded-full border border-fest-yellow/40 bg-fest-yellow/10 px-2 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold text-fest-yellow"
-                    >
-                      {sportChip(sp)}
-                    </span>
-                  ))
-                ) : s.role === "Daimond" ? (
-                  <span className="rounded-full border border-fest-yellow/40 bg-fest-yellow/10 px-2 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold text-fest-yellow">
-                    💎 {s.designation || "Daimond"}
-                  </span>
-                ) : (
-                  <span className="rounded-full border border-fest-yellow/40 bg-fest-yellow/10 px-2 py-0.2 font-mono text-[8.5px] sm:text-[9.5px] font-bold text-fest-yellow">
-                    {roleMeta?.emoji} {roleMeta?.title ?? "PARTICIPANT"}
-                  </span>
+            {/* Staff / Admin Portal Links (when authorized) */}
+            {(s.hasDatabaseAccess ||
+              s.hasFoodAccess ||
+              s.hasScoringAccess ||
+              s.hasCommandAccess ||
+              s.hasLogisticsAccess) && (
+              <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                {s.hasDatabaseAccess && (
+                  <Link
+                    href="/db-7f4a-9c2e-hostel-vault-83b1-Kx9mP"
+                    onClick={() => onOpenChange(false)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition",
+                      isDark
+                        ? "border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500 hover:text-black"
+                        : "border-amber-600/35 bg-amber-500/15 text-amber-900 hover:bg-amber-600 hover:text-white"
+                    )}
+                  >
+                    <Database className="h-2.5 w-2.5" />
+                    <span>View Database</span>
+                  </Link>
+                )}
+                {s.hasFoodAccess && (
+                  <Link
+                    href="/fd-5e8c-2a4f-food-counter-91mR4"
+                    onClick={() => onOpenChange(false)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition",
+                      isDark
+                        ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500 hover:text-black"
+                        : "border-emerald-600/35 bg-emerald-500/15 text-emerald-800 hover:bg-emerald-600 hover:text-white"
+                    )}
+                  >
+                    <Utensils className="h-2.5 w-2.5" />
+                    <span>Food Dashboard</span>
+                  </Link>
+                )}
+                {s.hasScoringAccess && (
+                  <Link
+                    href="/sc-9f3a-7b2e-match-scorer-48kP6"
+                    onClick={() => onOpenChange(false)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition",
+                      isDark
+                        ? "border-sky-400/35 bg-sky-500/15 text-sky-200 hover:bg-sky-500 hover:text-black"
+                        : "border-sky-600/35 bg-sky-500/15 text-sky-800 hover:bg-sky-600 hover:text-white"
+                    )}
+                  >
+                    <Trophy className="h-2.5 w-2.5" />
+                    <span>Scoring Dashboard</span>
+                  </Link>
+                )}
+                {s.hasCommandAccess && (
+                  <Link
+                    href="/ctrl-8d2f-4b9a-smjv-command-Z7qW3"
+                    onClick={() => onOpenChange(false)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition",
+                      isDark
+                        ? "border-violet-400/35 bg-violet-500/15 text-violet-200 hover:bg-violet-500 hover:text-white"
+                        : "border-violet-600/35 bg-violet-500/15 text-violet-800 hover:bg-violet-600 hover:text-white"
+                    )}
+                  >
+                    <ShieldCheck className="h-2.5 w-2.5" />
+                    <span>SMJV Command</span>
+                  </Link>
+                )}
+                {s.hasLogisticsAccess && (
+                  <Link
+                    href="/tr-7x4m-9k2p-logistics-83vN5"
+                    onClick={() => onOpenChange(false)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition",
+                      isDark
+                        ? "border-teal-400/35 bg-teal-500/15 text-teal-200 hover:bg-teal-500 hover:text-black"
+                        : "border-teal-600/35 bg-teal-500/15 text-teal-800 hover:bg-teal-600 hover:text-white"
+                    )}
+                  >
+                    <Bus className="h-2.5 w-2.5" />
+                    <span>Transport &amp; Stay</span>
+                  </Link>
                 )}
               </div>
-              <div className="shrink-0 flex items-center gap-1 rounded-md border border-fest-border/50 bg-white/60 px-2 py-0.5">
-                <span className="font-mono text-[8px] sm:text-[9px] font-bold tracking-wider text-fest-label">
-                  {s.role === "cultural" ? "JERSEY:" : "KIT:"}
-                </span>
-                <span className="font-mono text-[9.5px] sm:text-[11px] font-bold text-fest-gold">
-                  {s.role === "cultural" ? (s.tshirt || "—") : `${s.tshirt || "—"} / ${s.waist || "—"}`}
-                </span>
-                {s.role === "sports" && s.jerseyNumber && (
-                  <span className="ml-1 rounded bg-fest-orange/15 px-1.5 py-0.2 font-mono text-[9.5px] sm:text-[11px] font-bold text-fest-orange">
-                    #{s.jerseyNumber}
-                  </span>
-                )}
-              </div>
-            </div>
+            )}
 
-            {/* Centered QR Code */}
+            {/* Scannable QR Code */}
             {qr && (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-white/80 bg-white/70 py-1.5 sm:py-2 shadow-xs backdrop-blur-md">
-                <div className="rounded-xl border border-black/10 bg-white p-1.5 sm:p-2 shadow-xs">
+              <div className="flex flex-col items-center justify-center gap-2 pt-2">
+                <div
+                  className={cn(
+                    "rounded-2xl bg-white p-2.5 shadow-md",
+                    !isDark && "border border-[#e3d9cb]"
+                  )}
+                >
                   <img
                     src={qr}
                     alt="Official Accreditation QR Code"
-                    className="h-24 w-24 object-contain sm:h-28 sm:w-28"
+                    className="h-52 w-52 sm:h-60 sm:w-60 object-contain"
                   />
                 </div>
+                <p className={cn("text-center text-[11px]", isDark ? "text-[#9e8b8c]" : "text-[#6f625c]")}>
+                  Scan for venue entry, meals, transport &amp; match check-in
+                </p>
               </div>
             )}
           </div>
+
+          {/* Card Footer */}
+          <div
+            className={cn(
+              "flex items-center justify-between border-t px-5 py-3 sm:px-6 text-xs",
+              isDark
+                ? "border-[#362224] text-[#9e8b8c]"
+                : "border-[#e3d9cb] text-[#6f625c]"
+            )}
+          >
+            <span>SMJV Hostel Branch</span>
+            <span>{s.branch || "Vadodara"}</span>
+          </div>
         </div>
 
-        {/* actions */}
-        <div className={cn("flex items-center gap-1.5 sm:gap-2.5 border-t border-white/70 bg-white/85 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md")}>
+        {/* Actions */}
+        <div
+          className={cn(
+            "flex items-center gap-2 border-t px-4 py-3",
+            isDark
+              ? "border-[#362224] bg-[#140a0b]"
+              : "border-[#e3d9cb] bg-[#f3eadb]"
+          )}
+        >
           <button
             type="button"
             onClick={handlePrint}
-            className="h-8.5 sm:h-9.5 flex-1 whitespace-nowrap rounded-xl bg-gradient-to-r from-fest-yellow to-fest-orange px-2 sm:px-3 font-display text-[10px] sm:text-xs uppercase tracking-wider text-fest-ink shadow-xs transition hover:brightness-110 active:scale-[0.98]"
+            className="h-9 flex-1 whitespace-nowrap rounded-xl bg-[#901c20] px-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#73181d] active:scale-[0.98]"
           >
-            🖨 PRINT / SAVE PASS
+            🖨 Print / Save
           </button>
-          {onLogout && (
-            <button
-              type="button"
-              onClick={onLogout}
-              className="h-8.5 sm:h-9.5 shrink-0 whitespace-nowrap rounded-xl border border-red-200 bg-red-50/70 px-2.5 sm:px-3.5 font-display text-[10px] sm:text-xs uppercase tracking-wider text-red-600 shadow-xs transition hover:bg-red-100 hover:border-red-300 active:scale-[0.98]"
-              title="Log Out of this student account"
-            >
-              LOG OUT
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleLogoutClick}
+            className={cn(
+              "h-9 shrink-0 whitespace-nowrap rounded-xl border px-3 text-xs font-bold uppercase tracking-wider transition active:scale-[0.98]",
+              isDark
+                ? "border-red-400/35 bg-red-500/15 text-red-200 hover:bg-red-500/25"
+                : "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
+            )}
+            title="Log Out of this student account"
+          >
+            Log Out
+          </button>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-8.5 sm:h-9.5 shrink-0 whitespace-nowrap rounded-xl border border-white/80 bg-white/60 px-3 sm:px-4 font-display text-[10px] sm:text-xs uppercase tracking-wider text-fest-label shadow-xs backdrop-blur-md transition hover:border-fest-orange/60 hover:bg-white/80 hover:text-fest-white active:scale-[0.98]"
+            className={cn(
+              "h-9 shrink-0 whitespace-nowrap rounded-xl border px-3.5 text-xs font-bold uppercase tracking-wider transition active:scale-[0.98]",
+              isDark
+                ? "border-[#3d282a] bg-[#241315] text-[#cbbaba] hover:bg-[#2f1a1c] hover:text-white"
+                : "border-[#d8ccbc] bg-white text-[#1c1513] hover:bg-[#ede4d4]"
+            )}
           >
-            CLOSE
+            Close
           </button>
         </div>
       </DialogContent>

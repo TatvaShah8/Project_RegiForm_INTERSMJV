@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { ShieldCheck, Lock, AlertCircle, LogIn, LogOut, Loader2, ArrowLeft } from "lucide-react";
-import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
 import { auth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 
@@ -121,42 +121,60 @@ export default function PassVerificationPage() {
   const sports = profile ? [...(profile.outdoor || []), ...(profile.indoor || [])] : [];
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col">
-      <TournamentNav activeNav="home" />
-
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-8">
-        <div className="w-full overflow-hidden rounded-3xl border border-white/85 bg-white/80 shadow-[0_24px_60px_rgba(28,36,56,0.12)] backdrop-blur-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between bg-gradient-to-r from-[#d98412] via-[#e29119] to-[#df8a14] px-5 py-4 text-white">
-            <div>
-              <h1 className="font-display text-lg uppercase tracking-wide sm:text-xl">
-                SMJV YOUTH FESTIVAL 2026
-              </h1>
-              <p className="font-mono text-[10px] tracking-[0.2em] text-white/85 uppercase">
-                OFFICIAL PASS VERIFICATION · VADODARA
-              </p>
+    <NewUiShell>
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-10">
+        <div
+          className="w-full overflow-hidden rounded-[18px] border shadow-[0_14px_34px_rgba(27,15,17,0.09)]"
+          style={{
+            background: "var(--card)",
+            borderColor: "var(--line)",
+            color: "var(--ink)",
+          }}
+        >
+          {/* Maroon Header */}
+          <div
+            className="flex items-center justify-between px-5 py-4 text-white"
+            style={{ background: "var(--maroon)" }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/assets/inter-smjv-logo.jpg"
+                alt="SMJV Youth Festival 2026"
+                className="h-9 w-9 shrink-0 rounded-lg border border-white/25 object-cover"
+              />
+              <div className="min-w-0">
+                <h1 className="truncate text-base font-extrabold uppercase tracking-wide text-white sm:text-lg">
+                  SMJV YOUTH FESTIVAL 2026
+                </h1>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">
+                  OFFICIAL PASS VERIFICATION · VADODARA
+                </p>
+              </div>
             </div>
-            <ShieldCheck className="h-7 w-7 shrink-0 text-white/95" />
+            <ShieldCheck className="h-6 w-6 shrink-0 text-white/95" />
           </div>
 
           {/* Body */}
           <div className="p-6">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
-                <Loader2 className="h-8 w-8 animate-spin text-fest-orange" />
-                <p className="mt-3 font-mono text-xs uppercase tracking-wider text-fest-label">
+                <Loader2 className="h-8 w-8 animate-spin" style={{ color: "var(--maroon)" }} />
+                <p className="mt-3 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted)" }}>
                   Verifying Official Pass...
                 </p>
               </div>
             ) : !data?.valid ? (
               <div className="flex flex-col items-center py-6 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10 text-red-600">
+                <div
+                  className="flex h-14 w-14 items-center justify-center rounded-2xl"
+                  style={{ background: "var(--danger-soft)", color: "var(--danger)" }}
+                >
                   <AlertCircle className="h-7 w-7" />
                 </div>
-                <h2 className="mt-4 font-display text-xl uppercase text-fest-deep">
-                  PASS NOT FOUND
+                <h2 className="mt-4 text-xl font-extrabold uppercase" style={{ color: "var(--ink)" }}>
+                  Pass Not Found
                 </h2>
-                <p className="mt-2 max-w-sm text-sm text-fest-label">
+                <p className="mt-2 max-w-sm text-sm" style={{ color: "var(--muted)" }}>
                   {data?.error || "This pass ID could not be verified."}
                 </p>
               </div>
@@ -168,10 +186,18 @@ export default function PassVerificationPage() {
                     <img
                       src={profile.photo}
                       alt={fullName}
-                      className="h-24 w-20 shrink-0 rounded-xl border border-black/10 object-cover shadow-xs"
+                      className="h-24 w-20 shrink-0 rounded-xl border object-cover"
+                      style={{ borderColor: "var(--line)" }}
                     />
                   ) : (
-                    <div className="flex h-24 w-20 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-black/5 font-display text-2xl text-fest-deep">
+                    <div
+                      className="flex h-24 w-20 shrink-0 items-center justify-center rounded-xl border text-2xl font-extrabold"
+                      style={{
+                        borderColor: "var(--line)",
+                        background: "var(--surface-warm)",
+                        color: "var(--ink)",
+                      }}
+                    >
                       {(profile.firstName?.[0] || "S") + (profile.surname?.[0] || "")}
                     </div>
                   )}
@@ -179,50 +205,82 @@ export default function PassVerificationPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={cn(
-                          "rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider",
+                        className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                        style={
                           profile.isVerified
-                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700"
-                            : "border-red-500/35 bg-red-500/10 text-red-700"
-                        )}
+                            ? {
+                                borderColor: "var(--success)",
+                                background: "var(--success-soft)",
+                                color: "var(--success)",
+                              }
+                            : {
+                                borderColor: "var(--danger)",
+                                background: "var(--danger-soft)",
+                                color: "var(--danger)",
+                              }
+                        }
                       >
-                        {profile.isVerified ? "VERIFIED" : "UNVERIFIED"}
+                        {profile.isVerified ? "✓ Verified" : "Unverified"}
                       </span>
                       {profile.branch && (
-                        <span className="rounded-full border border-fest-orange/35 bg-fest-orange/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-fest-orange">
+                        <span
+                          className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase"
+                          style={{
+                            borderColor: "var(--line)",
+                            background: "var(--surface-warm)",
+                            color: "var(--ink)",
+                          }}
+                        >
                           {profile.branch}
                         </span>
                       )}
-                      <span className="rounded-full bg-fest-deep px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-fest-yellow">
-                        {profile.role === "cultural" ? "CULTURAL" : "PLAYER"}
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase text-white"
+                        style={{ background: "var(--maroon)" }}
+                      >
+                        {profile.role === "Daimond"
+                          ? "Diamond"
+                          : profile.role === "cultural"
+                            ? "Cultural"
+                            : "Player"}
                       </span>
                     </div>
 
-                    <h2 className="mt-2 font-display text-2xl uppercase tracking-wide text-fest-deep">
+                    <h2 className="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl" style={{ color: "var(--ink)" }}>
                       {fullName}
                     </h2>
-                    <p className="font-mono text-xs text-fest-label">
-                      {profile.gender || "—"} · GR: <b className="text-fest-deep">{profile.grNo || "—"}</b>
+                    <p className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                      {profile.gender || "—"} · GR:{" "}
+                      <b style={{ color: "var(--ink)" }}>{profile.grNo || "—"}</b>
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-black/10 bg-white/70 p-3.5 text-xs space-y-1.5">
+                <div
+                  className="space-y-2 rounded-xl border p-3.5 text-xs"
+                  style={{ borderColor: "var(--line)", background: "var(--surface-warm)" }}
+                >
                   <div className="flex justify-between gap-2">
-                    <span className="font-mono text-fest-label uppercase">College / Course</span>
-                    <span className="text-right font-semibold text-fest-deep">
+                    <span className="font-bold uppercase" style={{ color: "var(--muted)" }}>
+                      College / Course
+                    </span>
+                    <span className="text-right font-semibold" style={{ color: "var(--ink)" }}>
                       {profile.college || "—"} · {profile.course || "—"} ({profile.year || "—"})
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="font-mono text-fest-label uppercase">Contact</span>
-                    <span className="text-right font-mono text-fest-deep">
+                    <span className="font-bold uppercase" style={{ color: "var(--muted)" }}>
+                      Contact
+                    </span>
+                    <span className="text-right font-medium" style={{ color: "var(--ink)" }}>
                       {profile.mobile ? `+91 ${profile.mobile}` : "—"} · {profile.email || "—"}
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="font-mono text-fest-label uppercase">Kit / Jersey</span>
-                    <span className="text-right font-mono font-bold text-fest-deep">
+                    <span className="font-bold uppercase" style={{ color: "var(--muted)" }}>
+                      Kit / Jersey
+                    </span>
+                    <span className="text-right font-bold" style={{ color: "var(--ink)" }}>
                       {profile.role === "cultural"
                         ? profile.tshirt || "—"
                         : `${profile.tshirt || "—"} / ${profile.waist || "—"}${profile.jerseyNumber ? ` · #${profile.jerseyNumber}` : ""}`}
@@ -231,15 +289,23 @@ export default function PassVerificationPage() {
                 </div>
 
                 {sports.length > 0 && (
-                  <div className="rounded-2xl border border-black/10 bg-white/70 p-3.5">
-                    <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-fest-label">
+                  <div
+                    className="rounded-xl border p-3.5"
+                    style={{ borderColor: "var(--line)", background: "var(--surface-warm)" }}
+                  >
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--muted)" }}>
                       Registered Sports
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {sports.map((sp) => (
                         <span
                           key={sp}
-                          className="rounded-lg border border-fest-orange/30 bg-fest-orange/10 px-2.5 py-1 font-mono text-[11px] font-bold text-fest-deep"
+                          className="rounded-full border px-2.5 py-1 text-[11px] font-bold"
+                          style={{
+                            borderColor: "var(--line)",
+                            background: "var(--card)",
+                            color: "var(--ink)",
+                          }}
                         >
                           {sp}
                         </span>
@@ -248,15 +314,23 @@ export default function PassVerificationPage() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between border-t border-black/10 pt-3">
-                  <span className="font-mono text-[11px] text-emerald-700 font-semibold">
+                <div
+                  className="flex items-center justify-between border-t pt-3"
+                  style={{ borderColor: "var(--line)" }}
+                >
+                  <span className="text-[11px] font-semibold" style={{ color: "var(--success)" }}>
                     ✓ Committee Access Unlocked
                   </span>
                   <button
                     type="button"
                     onClick={handleSignOut}
                     disabled={authBusy}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-black/15 bg-white px-3 py-1.5 font-mono text-[11px] font-bold text-fest-deep transition hover:bg-black/5"
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition hover:opacity-80"
+                    style={{
+                      borderColor: "var(--line)",
+                      background: "var(--surface-warm)",
+                      color: "var(--ink)",
+                    }}
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     <span>Sign Out</span>
@@ -267,33 +341,56 @@ export default function PassVerificationPage() {
               /* Public Privacy-Safe View (No personal details exposed) */
               <div className="flex flex-col items-center py-4 text-center">
                 <div
-                  className={cn(
-                    "flex h-16 w-16 items-center justify-center rounded-2xl border shadow-inner",
+                  className="flex h-16 w-16 items-center justify-center rounded-2xl border"
+                  style={
                     data.status === "verified"
-                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-700"
-                      : "border-fest-orange/35 bg-fest-orange/15 text-fest-orange"
-                  )}
+                      ? {
+                          borderColor: "var(--success)",
+                          background: "var(--success-soft)",
+                          color: "var(--success)",
+                        }
+                      : {
+                          borderColor: "var(--gold)",
+                          background: "rgba(226, 179, 60, 0.16)",
+                          color: "var(--maroon)",
+                        }
+                  }
                 >
                   <ShieldCheck className="h-8 w-8" />
                 </div>
 
                 <span
-                  className={cn(
-                    "mt-4 rounded-full border px-3.5 py-1 font-mono text-xs font-bold uppercase tracking-widest",
+                  className="mt-4 rounded-full border px-3.5 py-1 text-xs font-bold uppercase tracking-widest"
+                  style={
                     data.status === "verified"
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700"
-                      : "border-fest-orange/40 bg-fest-orange/15 text-fest-orange"
-                  )}
+                      ? {
+                          borderColor: "var(--success)",
+                          background: "var(--success-soft)",
+                          color: "var(--success)",
+                        }
+                      : {
+                          borderColor: "var(--gold)",
+                          background: "rgba(226, 179, 60, 0.16)",
+                          color: "var(--maroon)",
+                        }
+                  }
                 >
-                  {data.status === "verified" ? "ACTIVE · VERIFIED PASS" : "ACTIVE · REGISTERED PASS"}
+                  {data.status === "verified" ? "Active · Verified Pass" : "Active · Registered Pass"}
                 </span>
 
-                <h2 className="mt-3 font-display text-2xl uppercase tracking-wide text-fest-deep">
-                  OFFICIAL FESTIVAL PASS
+                <h2 className="mt-3 text-2xl font-extrabold tracking-tight" style={{ color: "var(--ink)" }}>
+                  Official Festival Pass
                 </h2>
 
-                <div className="mt-4 flex w-full items-start gap-2.5 rounded-2xl border border-black/10 bg-black/[0.03] p-4 text-left text-xs text-fest-label">
-                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-fest-orange" />
+                <div
+                  className="mt-4 flex w-full items-start gap-2.5 rounded-xl border p-4 text-left text-xs"
+                  style={{
+                    borderColor: "var(--line)",
+                    background: "var(--surface-warm)",
+                    color: "var(--muted)",
+                  }}
+                >
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--maroon)" }} />
                   <p className="leading-relaxed">
                     Participant personal details are protected and hidden from public scanners.
                   </p>
@@ -305,20 +402,22 @@ export default function PassVerificationPage() {
                       type="button"
                       onClick={handleStaffLogin}
                       disabled={authBusy}
-                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-fest-yellow to-fest-orange px-5 py-2.5 font-display text-xs uppercase tracking-wider text-fest-ink shadow-md transition hover:brightness-110 active:scale-95 disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+                      style={{ background: "var(--maroon)" }}
                     >
                       <LogIn className="h-4 w-4" />
-                      <span>COMMITTEE / STAFF SIGN IN</span>
+                      <span>Committee / Staff Sign In</span>
                     </button>
                   </div>
                 )}
               </div>
             )}
 
-            <div className="mt-6 border-t border-black/10 pt-4 text-center">
+            <div className="mt-6 border-t pt-4 text-center" style={{ borderColor: "var(--line)" }}>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-fest-orange hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider hover:underline"
+                style={{ color: "var(--maroon)" }}
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Back to SMJV Youth Festival 2026</span>
@@ -326,7 +425,7 @@ export default function PassVerificationPage() {
             </div>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </NewUiShell>
   );
 }

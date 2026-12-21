@@ -3,23 +3,27 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, Clock, MapPin, Radio, Trophy } from "lucide-react";
-import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
 import { TEAM_COLORS } from "@/lib/schedule";
 import { teamShortCode } from "@/lib/match-scoring";
+import { TeamLogoBadge } from "@/components/match/TeamLogoBadge";
 import type { SportStandingsHubData } from "@/lib/sport-standings";
 
 export function SportStandingsView({ data }: { data: SportStandingsHubData }) {
   const [tab, setTab] = React.useState<"points" | "matches">("points");
 
   return (
-    <div className="min-h-screen bg-fest-cream/30 pb-16">
-      <TournamentNav activeNav="schedule" activeGender={data.division} showTabs={false} />
-
-      <main className="mx-auto max-w-5xl px-4 pt-6">
+    <NewUiShell initialCategory={data.division === "girls" ? "girls" : "boys"}>
+      <div className="mx-auto max-w-5xl px-4 pb-16 pt-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <Link
             href={`/schedule/${data.division}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-fest-border bg-white px-3.5 py-1.5 text-xs font-semibold text-fest-deep shadow-sm hover:bg-fest-cream/60"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold shadow-xs transition hover:opacity-80"
+            style={{
+              borderColor: "var(--line)",
+              background: "var(--card)",
+              color: "var(--ink)",
+            }}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to {data.division === "boys" ? "Boys" : "Girls"} Schedule
@@ -34,11 +38,12 @@ export function SportStandingsView({ data }: { data: SportStandingsHubData }) {
               <Link
                 key={sp.slug}
                 href={`/${data.division}/${sp.slug}`}
-                className={`rounded-full px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wide transition ${
+                className="rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wide transition"
+                style={
                   active
-                    ? "bg-fest-orange text-white shadow-sm"
-                    : "border border-fest-border bg-white text-fest-deep hover:bg-fest-cream/60"
-                }`}
+                    ? { borderColor: "var(--maroon)", background: "var(--maroon)", color: "#ffffff" }
+                    : { borderColor: "var(--line)", background: "var(--card)", color: "var(--ink)" }
+                }
               >
                 {sp.name}
               </Link>
@@ -47,17 +52,23 @@ export function SportStandingsView({ data }: { data: SportStandingsHubData }) {
         </div>
 
         {/* Header */}
-        <section className="mb-5 rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 text-white shadow-xl">
+        <section
+          className="mb-5 rounded-[18px] border p-6 text-white shadow-sm"
+          style={{ borderColor: "var(--maroon)", background: "var(--maroon)" }}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-0.5 font-mono text-[11px] font-bold uppercase text-amber-300">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-bold uppercase"
+                style={{ background: "rgba(226, 179, 60, 0.2)", color: "#F7DC88" }}
+              >
                 <Trophy className="h-3 w-3" />
                 {data.division === "boys" ? "Boys" : "Girls"} {data.sportName} · Groups A &amp; B
               </span>
-              <h1 className="mt-2 font-display text-2xl uppercase tracking-wide md:text-3xl">
+              <h1 className="mt-2 text-2xl font-extrabold uppercase tracking-tight md:text-3xl">
                 {data.sportName} Points Table &amp; Fixtures
               </h1>
-              <p className="mt-1 text-xs text-slate-300">
+              <p className="mt-1 text-xs text-white/80">
                 Win = 2 pts · Draw = 1 pt · Loss = 0 pts · Sorted by Points, Diff &amp; Score
               </p>
             </div>
@@ -124,12 +135,7 @@ export function SportStandingsView({ data }: { data: SportStandingsHubData }) {
                             </td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
-                                <span
-                                  className="inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-white"
-                                  style={{ backgroundColor: color }}
-                                >
-                                  {teamShortCode(row.team)}
-                                </span>
+                                <TeamLogoBadge teamName={row.team} color={color} size="sm" />
                                 <span className="font-semibold text-fest-deep">{row.team}</span>
                               </div>
                             </td>
@@ -248,7 +254,7 @@ export function SportStandingsView({ data }: { data: SportStandingsHubData }) {
             })}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </NewUiShell>
   );
 }

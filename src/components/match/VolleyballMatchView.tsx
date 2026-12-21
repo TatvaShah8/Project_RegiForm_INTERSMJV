@@ -14,7 +14,8 @@ import {
   Tv,
   User,
 } from "lucide-react";
-import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
+import { TeamLogoBadge } from "@/components/match/TeamLogoBadge";
 import { useLiveMatchSync } from "@/hooks/use-live-match-sync";
 import { TEAM_COLORS } from "@/lib/schedule";
 import {
@@ -78,43 +79,42 @@ export function VolleyballMatchView({
   };
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col">
-      <TournamentNav activeNav="schedule" activeGender={match.division} showTabs={false} />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 md:px-6">
+    <NewUiShell initialCategory={match.division === "girls" ? "girls" : "boys"} hideFooter>
+      <div className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 md:px-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <Link
             href={`/schedule/${match.division}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3.5 py-1.5 font-mono text-xs font-bold text-fest-deep shadow-xs backdrop-blur-sm transition hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold shadow-xs transition hover:opacity-80 no-underline" style={{ borderColor: "var(--line)", background: "var(--card)", color: "var(--ink)", textDecoration: "none" }}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to {match.division} schedule
           </Link>
           <Link
             href={`/${match.division}/volleyball`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-fest-deep px-3.5 py-1.5 font-mono text-xs font-bold text-fest-yellow shadow-xs transition hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-xs transition hover:opacity-90 no-underline" style={{ background: "var(--maroon)", color: "#FAF5EB", textDecoration: "none" }}
           >
             Points Table →
           </Link>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-fest-label">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2.5 py-1 font-mono font-semibold">
-              <Calendar className="h-3.5 w-3.5 text-fest-orange" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-1 font-semibold text-[var(--ink)]">
+              <Calendar className="h-3.5 w-3.5 text-[var(--maroon)]" />
               {match.day} · {match.date}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2.5 py-1 font-mono font-semibold">
-              <Clock className="h-3.5 w-3.5 text-fest-orange" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-1 font-semibold text-[var(--ink)]">
+              <Clock className="h-3.5 w-3.5 text-[var(--maroon)]" />
               {match.time}
             </span>
             {match.venue && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2.5 py-1 font-mono font-semibold">
-                <MapPin className="h-3.5 w-3.5 text-fest-orange" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-1 font-semibold text-[var(--ink)]">
+                <MapPin className="h-3.5 w-3.5 text-[var(--maroon)]" />
                 {match.venue}
               </span>
             )}
             <button
               type="button"
               onClick={handleCopyShare}
-              className="inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/85 px-2.5 py-1 font-mono font-bold text-fest-deep shadow-2xs transition hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-1 font-bold text-[var(--ink)] shadow-2xs transition hover:opacity-80"
             >
               {copied ? (
                 <>
@@ -123,7 +123,7 @@ export function VolleyballMatchView({
                 </>
               ) : (
                 <>
-                  <Share2 className="h-3.5 w-3.5 text-fest-orange" />
+                  <Share2 className="h-3.5 w-3.5 text-[var(--maroon)]" />
                   Copy Link
                 </>
               )}
@@ -131,7 +131,7 @@ export function VolleyballMatchView({
             <button
               type="button"
               onClick={handleWhatsAppShare}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 font-mono font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+              className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-bold text-white shadow-2xs transition hover:bg-[#1ebe5d]"
             >
               WhatsApp
             </button>
@@ -139,7 +139,7 @@ export function VolleyballMatchView({
         </div>
 
         {/* Live Stream */}
-        <section className="mb-5 overflow-hidden rounded-2xl border border-slate-800 bg-[#111317] shadow-xl">
+        <section className="mb-5 overflow-hidden rounded-[18px] border border-[rgba(246,238,221,0.14)] bg-[#1B0F11] shadow-[0_14px_34px_rgba(27,15,17,0.14)]">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
             <div className="flex items-center gap-2">
               <Radio
@@ -154,7 +154,7 @@ export function VolleyballMatchView({
             <button
               type="button"
               onClick={fetchLatest}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] text-slate-300 hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(246,238,221,0.22)] bg-[rgba(246,238,221,0.10)] px-2.5 py-1 text-[11px] font-bold text-[#F6EEDD] hover:bg-[rgba(246,238,221,0.18)]"
             >
               <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
               Refresh
@@ -172,7 +172,7 @@ export function VolleyballMatchView({
               />
             </div>
           ) : (
-            <div className="flex aspect-[16/7] w-full flex-col items-center justify-center bg-gradient-to-br from-[#171a21] to-[#0e1014] px-6 py-10 text-center">
+            <div className="flex aspect-[16/7] w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(142,31,39,0.28),rgba(27,15,17,0.96)_72%)] px-6 py-10 text-center">
               <Tv className="h-10 w-10 text-amber-400/80" />
               <p className="mt-3 font-display text-lg uppercase tracking-wide text-white">
                 Live Stream Starting Soon
@@ -186,7 +186,7 @@ export function VolleyballMatchView({
         </section>
 
         {/* Stadium Hero Scoreboard */}
-        <section className="mb-5 overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 text-white shadow-xl">
+        <section className="mb-5 overflow-hidden rounded-[18px] border border-[rgba(246,238,221,0.18)] bg-[#8E1F27] p-6 text-[#FAF5EB] shadow-[0_14px_34px_rgba(27,15,17,0.14)]">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
             <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono font-bold uppercase text-amber-300">
               VOLLEYBALL · BEST OF {vb.maxSets} SETS (15 PTS)
@@ -207,12 +207,7 @@ export function VolleyballMatchView({
 
           <div className="grid grid-cols-3 items-center gap-4 py-2">
             <div className="text-left">
-              <span
-                className="inline-block rounded-lg px-2.5 py-1 font-mono text-xs font-bold text-white"
-                style={{ backgroundColor: t1Color }}
-              >
-                {teamShortCode(match.team1Name)}
-              </span>
+              <TeamLogoBadge teamName={match.team1Name} color={t1Color} size="md" />
               <h2 className="mt-2 font-display text-lg uppercase tracking-wide md:text-2xl">
                 {match.team1Name}
               </h2>
@@ -228,12 +223,7 @@ export function VolleyballMatchView({
             </div>
 
             <div className="text-right">
-              <span
-                className="inline-block rounded-lg px-2.5 py-1 font-mono text-xs font-bold text-white"
-                style={{ backgroundColor: t2Color }}
-              >
-                {teamShortCode(match.team2Name)}
-              </span>
+              <TeamLogoBadge teamName={match.team2Name} color={t2Color} size="md" />
               <h2 className="mt-2 font-display text-lg uppercase tracking-wide md:text-2xl">
                 {match.team2Name}
               </h2>
@@ -278,7 +268,7 @@ export function VolleyballMatchView({
                 {s.team1Points} <span className="text-slate-400">-</span> {s.team2Points}
               </div>
               {s.status === "live" && (
-                <p className="text-center font-mono text-[10px] font-bold uppercase text-fest-orange">
+                <p className="text-center font-mono text-[10px] font-bold uppercase text-[var(--maroon)]">
                   ● Serving: {s.servingSide === "team1" ? teamShortCode(match.team1Name) : teamShortCode(match.team2Name)}
                 </p>
               )}
@@ -326,14 +316,14 @@ export function VolleyballMatchView({
                   key={p.name}
                   className="flex items-center gap-2.5 rounded-xl border border-fest-border bg-fest-cream/20 px-3 py-2"
                 >
-                  <User className="h-4 w-4 text-fest-orange" />
+                  <User className="h-4 w-4 text-[var(--maroon)]" />
                   <span className="text-xs font-semibold text-fest-deep">{p.name}</span>
                 </div>
               ))}
             </div>
           )}
         </section>
-      </main>
-    </div>
+      </div>
+    </NewUiShell>
   );
 }

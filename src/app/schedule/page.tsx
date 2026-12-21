@@ -1,5 +1,10 @@
-import { redirect } from "next/navigation";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
+import { FixturesView } from "@/components/new-ui/pages/FixturesView";
 
-export default function ScheduleIndexPage() {
-  redirect("/schedule/boys");
+export default function SchedulePage() {
+  return (
+    <NewUiShell>
+      <FixturesView />
+    </NewUiShell>
+  );
 }

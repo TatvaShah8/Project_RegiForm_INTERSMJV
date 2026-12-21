@@ -11,9 +11,15 @@ const MatchScorerDashboard = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-fest-bg p-6">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-fest-orange border-t-transparent" />
-        <p className="mt-3 font-mono text-xs uppercase tracking-widest text-fest-label">
+      <div
+        className="flex min-h-[100dvh] w-full flex-col items-center justify-center p-6"
+        style={{ background: "var(--cream, #F6EEDD)" }}
+      >
+        <div
+          className="h-9 w-9 animate-spin rounded-full border-2 border-t-transparent"
+          style={{ borderColor: "var(--maroon, #8E1F27)", borderTopColor: "transparent" }}
+        />
+        <p className="mt-3 text-xs font-bold uppercase tracking-widest" style={{ color: "var(--muted, #6F6258)" }}>
           Loading Match Scorer...
         </p>
       </div>

@@ -3,9 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Award, BarChart3, Calendar, Flame, Trophy } from "lucide-react";
-import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
 import { TEAM_COLORS } from "@/lib/schedule";
 import { teamShortCode } from "@/lib/match-scoring";
+import { TeamLogoBadge } from "@/components/match/TeamLogoBadge";
 import type { CricketTournamentHubData } from "@/lib/cricket-stats";
 
 export function CricketTournamentHubView({
@@ -16,30 +17,35 @@ export function CricketTournamentHubView({
   const [tab, setTab] = React.useState<"points" | "leaders" | "matches">("points");
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col">
-      <TournamentNav
-        activeNav="schedule"
-        activeGender={data.division}
-        showTabs={false}
-      />
-
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 md:px-6">
+    <NewUiShell initialCategory={data.division === "girls" ? "girls" : "boys"}>
+      <div className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 md:px-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <Link
             href={`/schedule/${data.division}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3.5 py-1.5 font-mono text-xs font-bold text-fest-deep shadow-xs backdrop-blur-sm transition hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold shadow-xs transition hover:opacity-80"
+            style={{
+              borderColor: "var(--line)",
+              background: "var(--card)",
+              color: "var(--ink)",
+            }}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to {data.division === "boys" ? "Boys" : "Girls"} Schedule
           </Link>
 
-          <span className="rounded-full bg-fest-deep px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider text-fest-yellow">
+          <span
+            className="rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-white"
+            style={{ background: "var(--maroon)" }}
+          >
             🏏 {data.division} Cricket Hub · Points Table &amp; Stats
           </span>
         </div>
 
         {/* Sub-Navigation Tabs */}
-        <div className="mb-5 inline-flex flex-wrap gap-1.5 rounded-2xl border border-white/80 bg-white/80 p-1.5 shadow-sm backdrop-blur-md">
+        <div
+          className="mb-5 inline-flex flex-wrap gap-1.5 rounded-2xl border p-1.5 shadow-sm"
+          style={{ borderColor: "var(--line)", background: "var(--card)" }}
+        >
           {(
             [
               { id: "points" as const, label: "Points Table (NRR)", icon: BarChart3 },
@@ -51,11 +57,12 @@ export function CricketTournamentHubView({
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-xs uppercase tracking-wider transition ${
+              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition"
+              style={
                 tab === id
-                  ? "bg-fest-deep text-fest-yellow shadow-xs"
-                  : "text-fest-label hover:text-fest-deep"
-              }`}
+                  ? { background: "var(--maroon)", color: "#ffffff" }
+                  : { color: "var(--muted)" }
+              }
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
@@ -112,12 +119,7 @@ export function CricketTournamentHubView({
                             </td>
                             <td className="px-3 py-3">
                               <div className="flex items-center gap-2.5">
-                                <span
-                                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-extrabold text-white"
-                                  style={{ backgroundColor: color }}
-                                >
-                                  {teamShortCode(row.team)}
-                                </span>
+                                <TeamLogoBadge teamName={row.team} color={color} size="sm" />
                                 <span className="font-semibold text-white">
                                   {row.team}
                                 </span>
@@ -385,7 +387,7 @@ export function CricketTournamentHubView({
             })}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </NewUiShell>
   );
 }

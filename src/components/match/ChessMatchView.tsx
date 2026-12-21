@@ -16,7 +16,7 @@ import {
   Trophy,
   Timer,
 } from "lucide-react";
-import { TournamentNav } from "@/components/navigation/TournamentNav";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
 import { useLiveMatchSync } from "@/hooks/use-live-match-sync";
 import { TEAM_COLORS } from "@/lib/schedule";
 import {
@@ -151,36 +151,30 @@ export function ChessMatchView({
   };
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col">
-      <TournamentNav
-        activeNav="schedule"
-        activeGender={match.division}
-        showTabs={false}
-      />
-
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 md:px-6">
+    <NewUiShell initialCategory={match.division === "girls" ? "girls" : "boys"} hideFooter>
+      <div className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 md:px-6">
         {/* Top Meta & Share */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <Link
             href={`/schedule/${match.division}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3.5 py-1.5 font-mono text-xs font-bold text-fest-deep shadow-xs backdrop-blur-sm transition hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold shadow-xs transition hover:opacity-80 no-underline" style={{ borderColor: "var(--line)", background: "var(--card)", color: "var(--ink)", textDecoration: "none" }}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to {match.division} schedule
           </Link>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-fest-label">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2.5 py-1 font-mono font-semibold">
-              <Calendar className="h-3.5 w-3.5 text-fest-orange" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-1 font-semibold text-[var(--ink)]">
+              <Calendar className="h-3.5 w-3.5 text-[var(--maroon)]" />
               {match.day} · {match.date}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2.5 py-1 font-mono font-semibold">
-              <Clock className="h-3.5 w-3.5 text-fest-orange" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-1 font-semibold text-[var(--ink)]">
+              <Clock className="h-3.5 w-3.5 text-[var(--maroon)]" />
               {match.time}
             </span>
             {match.venue && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2.5 py-1 font-mono font-semibold">
-                <MapPin className="h-3.5 w-3.5 text-fest-orange" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-1 font-semibold text-[var(--ink)]">
+                <MapPin className="h-3.5 w-3.5 text-[var(--maroon)]" />
                 {match.venue}
               </span>
             )}
@@ -196,7 +190,7 @@ export function ChessMatchView({
                 </>
               ) : (
                 <>
-                  <Share2 className="h-3.5 w-3.5 text-fest-orange" />
+                  <Share2 className="h-3.5 w-3.5 text-[var(--maroon)]" />
                   Copy Link
                 </>
               )}
@@ -204,7 +198,7 @@ export function ChessMatchView({
             <button
               type="button"
               onClick={handleWhatsAppShare}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 font-mono font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+              className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-bold text-white shadow-2xs transition hover:bg-[#1ebe5d]"
             >
               WhatsApp
             </button>
@@ -212,7 +206,7 @@ export function ChessMatchView({
         </div>
 
         {/* 1. LIVE STREAM */}
-        <section className="mb-5 overflow-hidden rounded-2xl border border-slate-800 bg-[#111317] shadow-xl">
+        <section className="mb-5 overflow-hidden rounded-[18px] border border-[rgba(246,238,221,0.14)] bg-[#1B0F11] shadow-[0_14px_34px_rgba(27,15,17,0.14)]">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
             <div className="flex items-center gap-2">
               <Radio
@@ -229,7 +223,7 @@ export function ChessMatchView({
             <button
               type="button"
               onClick={fetchLatest}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] text-slate-300 hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(246,238,221,0.22)] bg-[rgba(246,238,221,0.10)] px-2.5 py-1 text-[11px] font-bold text-[#F6EEDD] hover:bg-[rgba(246,238,221,0.18)]"
             >
               <RefreshCw
                 className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}
@@ -249,7 +243,7 @@ export function ChessMatchView({
               />
             </div>
           ) : (
-            <div className="flex aspect-[16/7] w-full flex-col items-center justify-center bg-gradient-to-br from-[#171a21] to-[#0e1014] px-6 py-10 text-center">
+            <div className="flex aspect-[16/7] w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(142,31,39,0.28),rgba(27,15,17,0.96)_72%)] px-6 py-10 text-center">
               <Tv className="h-10 w-10 text-amber-400/80" />
               <p className="mt-3 font-display text-lg uppercase tracking-wide text-white">
                 Live Stream Starting Soon
@@ -500,7 +494,7 @@ export function ChessMatchView({
             )}
           </div>
         </section>
-      </main>
-    </div>
+      </div>
+    </NewUiShell>
   );
 }

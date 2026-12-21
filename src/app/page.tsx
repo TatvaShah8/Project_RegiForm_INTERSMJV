@@ -1,13 +1,10 @@
-"use client";
+import { NewUiShell } from "@/components/new-ui/NewUiShell";
+import { HomeView } from "@/components/new-ui/pages/HomeView";
 
-import * as React from "react";
-import { HomePage } from "@/components/home/HomePage";
-import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
-
-export default function Home() {
+export default function Page() {
   return (
-    <SectionErrorBoundary name="Home Page">
-      <HomePage />
-    </SectionErrorBoundary>
+    <NewUiShell>
+      <HomeView />
+    </NewUiShell>
   );
 }
