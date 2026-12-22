@@ -34,7 +34,7 @@ import {
   EDIT_SPORTS_OPEN,
   RELATIONS,
   YEARS_OF_STUDY,
-  getGirlsSportsEditMode,
+  getSportsEditMode,
   getIndoorSportsForGender,
   getJerseySizeInfo,
   getOutdoorSportsForGender,
@@ -299,8 +299,8 @@ export default function EditSportsRegistrationPage() {
 
   const isBhavnagar = isQuotaExemptBranch(s.branch, s.gender);
   const isFemale = s.gender === "FEMALE";
-  const editMode = getGirlsSportsEditMode(s.gender, s.branch);
-  const isDeleteOnlyGirl = editMode === "delete-only";
+  const editMode = getSportsEditMode(s.gender, s.branch);
+  const isDeleteOnly = editMode === "delete-only";
   const totalSelected = outdoor.length + indoor.length;
   const originalOutdoorSet = React.useMemo(
     () => new Set(Array.isArray(s.outdoor) ? s.outdoor : []),
@@ -324,7 +324,7 @@ export default function EditSportsRegistrationPage() {
       setter(list.filter((item) => item !== name));
       return;
     }
-    if (isDeleteOnlyGirl) {
+    if (isDeleteOnly) {
       const originalSet = kind === "outdoor" ? originalOutdoorSet : originalIndoorSet;
       if (!originalSet.has(name)) {
         toast({
@@ -513,7 +513,7 @@ export default function EditSportsRegistrationPage() {
               EDITING RESTRICTED
             </h1>
             <p className="mt-2 text-sm text-fest-label">
-              Sports editing is currently open only for Girls of Vadodara, Pune, Vallabh Vidyanagar, Ahmedabad (delete only), and Surat (select &amp; deselect).
+              Sports editing is currently closed for your branch.
             </p>
             <Link
               href="/"
@@ -590,7 +590,7 @@ export default function EditSportsRegistrationPage() {
             <div className="rounded-3xl border border-white/85 bg-white/70 p-6 shadow-md backdrop-blur-xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-lg uppercase tracking-wide text-fest-deep">
-                  {isDeleteOnlyGirl ? "Sports Selection (Delete Only)" : "Sports Selection (Unlimited)"}
+                  {isDeleteOnly ? "Sports Selection (Delete Only)" : "Sports Selection (Unlimited)"}
                 </h2>
                 <span className="rounded-full border border-fest-orange/35 bg-fest-orange/10 px-3 py-1 font-mono text-xs font-bold text-fest-orange">
                   {isBhavnagar ? `${totalSelected} Selected (Unlimited)` : `${totalSelected} / 3 Selected`}
@@ -598,9 +598,9 @@ export default function EditSportsRegistrationPage() {
               </div>
 
               <div className="rounded-2xl border border-amber-300/70 bg-amber-50/80 px-4 py-2.5 text-xs font-semibold text-amber-900">
-                {isDeleteOnlyGirl
-                  ? "Girls from Vadodara, Pune, Vallabh Vidyanagar & Ahmedabad can only remove previously selected sports. Adding new sports is disabled."
-                  : "Surat Girls Exception: You can select and deselect sports without any limit."}
+                {isDeleteOnly
+                  ? "You can only remove previously selected sports. Adding new sports is disabled for your branch."
+                  : `${s.branch} Exception: You can select and deselect sports without any limit.`}
               </div>
 
               <div>
@@ -610,7 +610,7 @@ export default function EditSportsRegistrationPage() {
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {outdoorSports.map((sp) => {
                     const active = outdoor.includes(sp.name);
-                    const allowedToToggle = !isDeleteOnlyGirl || active || originalOutdoorSet.has(sp.name);
+                    const allowedToToggle = !isDeleteOnly || active || originalOutdoorSet.has(sp.name);
                     return (
                       <button
                         key={sp.name}
@@ -643,7 +643,7 @@ export default function EditSportsRegistrationPage() {
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {indoorSports.map((sp) => {
                     const active = indoor.includes(sp.name);
-                    const allowedToToggle = !isDeleteOnlyGirl || active || originalIndoorSet.has(sp.name);
+                    const allowedToToggle = !isDeleteOnly || active || originalIndoorSet.has(sp.name);
                     return (
                       <button
                         key={sp.name}

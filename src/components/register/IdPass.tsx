@@ -14,7 +14,7 @@ import {
   OUTDOOR_SPORTS,
   INDOOR_SPORTS,
   ROLE_META,
-  getGirlsSportsEditMode,
+  getSportsEditMode,
   fullName,
   formatDob,
 } from "@/lib/fest";
@@ -269,7 +269,7 @@ export function IdPass({
                       {s.branch || "Vadodara"}
                     </p>
                   </div>
-                  {s.role === "sports" && getGirlsSportsEditMode(s.gender, s.branch) !== "none" && (
+                  {s.role === "sports" && getSportsEditMode(s.gender, s.branch) !== "none" && (
                     <Link
                       href="/register/edit"
                       onClick={() => onOpenChange(false)}

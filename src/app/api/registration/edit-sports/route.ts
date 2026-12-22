@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EDIT_SPORTS_OPEN, getGirlsSportsEditMode, getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
+import { EDIT_SPORTS_OPEN, getSportsEditMode, getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
 import { authError, authenticatedUser } from "@/lib/firebase-admin";
 import { registrations } from "@/lib/mongodb";
 import {
@@ -45,12 +45,11 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const editMode = getGirlsSportsEditMode(record.gender, record.branch);
+    const editMode = getSportsEditMode(record.gender, record.branch);
     if (editMode === "none") {
       return Response.json(
         {
-          error:
-            "Sports editing is only available for Girls of Vadodara, Pune, Vallabh Vidyanagar, Ahmedabad, and Surat.",
+          error: "Sports editing is not available for your branch.",
         },
         { status: 403 }
       );
