@@ -5,6 +5,7 @@ import { isRootAdminUser, ROOT_ADMIN_ALLOWLIST } from "@/lib/admin-root-config";
 import {
   ALL_ADMIN_PERMISSIONS,
   hasAdminPermission,
+  isSuperAdminProfile,
   type AdminAccessEntry,
   type AdminAccessProfile,
   type AdminPermission,
@@ -123,7 +124,7 @@ export async function hasCommandDashboardAccess(user: {
 }): Promise<boolean> {
   try {
     const access = await resolveAdminAccess(user);
-    return access.isRoot || access.permissions.length > 0;
+    return isSuperAdminProfile(access);
   } catch {
     return false;
   }
@@ -138,6 +139,9 @@ export async function authenticatedCommandUser(
 }> {
   const user = await authenticatedUser(request);
   const access = await resolveAdminAccess(user);
+  if (!isSuperAdminProfile(access)) {
+    throw new Error("FORBIDDEN");
+  }
   if (requiredPermission && !hasAdminPermission(access, requiredPermission)) {
     throw new Error("FORBIDDEN");
   }

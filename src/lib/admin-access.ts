@@ -174,6 +174,13 @@ export const SCHEDULE_ALL_SPORTS = [
   "PICKLE BALL",
 ] as const;
 
+export function isSuperAdminProfile(
+  profile: Pick<AdminAccessProfile, "isRoot" | "role"> | null | undefined
+): boolean {
+  if (!profile) return false;
+  return Boolean(profile.isRoot || profile.role === "super_admin");
+}
+
 export function hasAdminPermission(
   profile: Pick<AdminAccessProfile, "isRoot" | "permissions"> | null | undefined,
   permission: AdminPermission
