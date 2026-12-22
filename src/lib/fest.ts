@@ -26,14 +26,27 @@ const GIRLS_DELETE_ONLY_BRANCHES = new Set([
   "vadodara",
   "pune",
   "vallabh vidyanagar",
+  "ahmedabad",
 ]);
+
+export type GirlsSportsEditMode = "delete-only" | "full" | "none";
+
+export function getGirlsSportsEditMode(
+  gender?: string | null,
+  branch?: string | null
+): GirlsSportsEditMode {
+  if (String(gender || "").trim().toUpperCase() !== "FEMALE") return "none";
+  const b = String(branch || "").trim().toLowerCase();
+  if (b === "surat") return "full";
+  if (GIRLS_DELETE_ONLY_BRANCHES.has(b)) return "delete-only";
+  return "none";
+}
 
 export function canGirlsDeleteOnlyEditSports(
   gender?: string | null,
   branch?: string | null
 ): boolean {
-  if (String(gender || "").trim().toUpperCase() !== "FEMALE") return false;
-  return GIRLS_DELETE_ONLY_BRANCHES.has(String(branch || "").trim().toLowerCase());
+  return getGirlsSportsEditMode(gender, branch) === "delete-only";
 }
 
 export const BOYS_BRANCHES = [

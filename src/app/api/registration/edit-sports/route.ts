@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EDIT_SPORTS_OPEN, canGirlsDeleteOnlyEditSports, getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
+import { EDIT_SPORTS_OPEN, getGirlsSportsEditMode, getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
 import { authError, authenticatedUser } from "@/lib/firebase-admin";
 import { registrations } from "@/lib/mongodb";
 import {
@@ -45,11 +45,12 @@ export async function PATCH(request: Request) {
       );
     }
 
-    if (!canGirlsDeleteOnlyEditSports(record.gender, record.branch)) {
+    const editMode = getGirlsSportsEditMode(record.gender, record.branch);
+    if (editMode === "none") {
       return Response.json(
         {
           error:
-            "Sports editing is only available for Girls of Vadodara, Pune, and Vallabh Vidyanagar.",
+            "Sports editing is only available for Girls of Vadodara, Pune, Vallabh Vidyanagar, Ahmedabad, and Surat.",
         },
         { status: 403 }
       );
@@ -87,17 +88,19 @@ export async function PATCH(request: Request) {
     const existingIndoor = new Set<string>(
       Array.isArray(record.indoor) ? record.indoor : []
     );
-    const hasNewSport =
-      parsed.outdoor.some((sp) => !existingOutdoor.has(sp)) ||
-      parsed.indoor.some((sp) => !existingIndoor.has(sp));
-    if (hasNewSport) {
-      return Response.json(
-        {
-          error:
-            "You can only delete previously selected sports; adding new sports is not allowed.",
-        },
-        { status: 403 }
-      );
+    if (editMode === "delete-only") {
+      const hasNewSport =
+        parsed.outdoor.some((sp) => !existingOutdoor.has(sp)) ||
+        parsed.indoor.some((sp) => !existingIndoor.has(sp));
+      if (hasNewSport) {
+        return Response.json(
+          {
+            error:
+              "You can only delete previously selected sports; adding new sports is not allowed.",
+          },
+          { status: 403 }
+        );
+      }
     }
 
     const existingOwnSports = new Set<string>([

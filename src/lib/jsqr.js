@@ -1,24 +1,6 @@
 // jsQR 1.4.0 (Universal QR Code Decoder)
-var jsQR = (function webpackUniversalModuleDefinition(root, factory) {
-	if(typeof exports === 'object' && typeof module === 'object') {
-		var mod = factory();
-		module.exports = mod;
-		return mod;
-	}
-	else if(typeof define === 'function' && define.amd)
-		define([], factory);
-	else if(typeof exports === 'object') {
-		var mod = factory();
-		exports["jsQR"] = mod;
-		return mod;
-	}
-	else {
-		var mod = factory();
-		if (typeof root !== 'undefined' && root) {
-			root["jsQR"] = mod;
-		}
-		return mod;
-	}
+var jsQR = (function (_root, factory) {
+	return factory();
 })(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : this || {}, function() {
 return /******/ (function(modules) { // webpackBootstrap
 /******/ 	// The module cache
