@@ -169,8 +169,8 @@ export function KhoKhoScorerSection({
           toast({ title: "Already verified", description: `${verified.name} is already scanned.` });
           return;
         }
-        if (currentList.length >= 14) {
-          toast({ title: "Squad full", description: "Maximum 14 players allowed.", variant: "destructive" });
+        if (currentList.length >= 12) {
+          toast({ title: "Squad full", description: "Maximum 12 players allowed.", variant: "destructive" });
           return;
         }
         const updatedKk: KhoKhoScoreData = {

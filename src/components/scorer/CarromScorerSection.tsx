@@ -17,6 +17,9 @@ import { useToast } from "@/hooks/use-toast";
 import {
   computeCarromTotals,
   countPlayerCarromRounds,
+  getCarromGamePlayers,
+  isCarromPlayerBlocked,
+  normalizeCarromRounds,
   type CarromMatchState,
   type CarromRoundEntry,
   type MatchCenterRecord,
@@ -64,7 +67,8 @@ export function CarromScorerSection({
   const { toast } = useToast();
   const [manualPass, setManualPass] = React.useState("");
   const [scanningPlayer, setScanningPlayer] = React.useState(false);
-  const [activeRoundIdx, setActiveRoundIdx] = React.useState<0 | 1 | 2>(0);
+  const [activeGameIdx, setActiveGameIdx] = React.useState<0 | 1 | 2>(0);
+  const [activeSubSetIdx, setActiveSubSetIdx] = React.useState<0 | 1 | 2>(0);
   const [nowMs, setNowMs] = React.useState(() => Date.now());
 
   const carrom = match.carrom;
@@ -212,9 +216,14 @@ export function CarromScorerSection({
 
   if (!carrom) return null;
 
-  const { team1Rounds, team2Rounds } = computeCarromTotals(carrom.rounds);
-  const currentRound = carrom.rounds[activeRoundIdx] ?? carrom.rounds[0];
-  const requiredCount = currentRound.format === "Doubles" ? 2 : 1;
+  const rounds = normalizeCarromRounds(carrom.rounds);
+  const { team1Games, team2Games, team1Sets, team2Sets, games } =
+    computeCarromTotals(rounds);
+  const effectiveIdx = activeGameIdx * 3 + activeSubSetIdx;
+  const currentRound = rounds[effectiveIdx] ?? rounds[0];
+  const currentFormat: "Singles" | "Doubles" =
+    activeGameIdx === 1 ? "Doubles" : "Singles";
+  const requiredCount = currentFormat === "Doubles" ? 2 : 1;
 
   const getRemainingSec = (r: CarromRoundEntry) => {
     if (r.clockStatus === "running" && r.clockStartedAt) {
@@ -234,23 +243,28 @@ export function CarromScorerSection({
     player: MatchPlayerEntry
   ) => {
     const key = side === "team1" ? "team1Players" : "team2Players";
-    const list = currentRound[key] ?? [];
+    const list = getCarromGamePlayers(rounds, side, activeGameIdx);
     const exists = list.some((p) => p.name === player.name);
 
     if (!exists) {
       if (list.length >= requiredCount) {
         toast({
           title: `MAX ${requiredCount} PLAYER${requiredCount > 1 ? "S" : ""}`,
-          description: `Round ${currentRound.roundNo} (${currentRound.format}) allows ${requiredCount} player${requiredCount > 1 ? "s" : ""} per team.`,
+          description: `Game ${activeGameIdx + 1} (${currentFormat}) allows ${requiredCount} player${requiredCount > 1 ? "s" : ""} per team.`,
           variant: "destructive",
         });
         return;
       }
-      const totalPlayed = countPlayerCarromRounds(carrom.rounds, side, player.name);
-      if (totalPlayed >= 2) {
+      const blockCheck = isCarromPlayerBlocked(
+        rounds,
+        side,
+        activeGameIdx,
+        player.name
+      );
+      if (blockCheck.blocked) {
         toast({
-          title: "MAX 2 ROUNDS PER PLAYER",
-          description: `${player.name} is already playing in 2 rounds.`,
+          title: "MIN 3 PLAYERS RULE",
+          description: blockCheck.reason,
           variant: "destructive",
         });
         return;
@@ -261,8 +275,10 @@ export function CarromScorerSection({
       ? list.filter((p) => p.name !== player.name)
       : [...list, player];
 
-    const nextRounds = carrom.rounds.map((r, idx) =>
-      idx === activeRoundIdx ? { ...r, [key]: updatedList } : r
+    const startIdx = activeGameIdx * 3;
+    const endIdx = startIdx + 3;
+    const nextRounds = rounds.map((r, idx) =>
+      idx >= startIdx && idx < endIdx ? { ...r, [key]: updatedList } : r
     );
     const nextMatch = { ...match, carrom: { ...carrom, rounds: nextRounds } };
     setMatch(nextMatch);
@@ -298,8 +314,8 @@ export function CarromScorerSection({
       };
     }
 
-    const nextRounds = carrom.rounds.map((x, idx) =>
-      idx === activeRoundIdx ? updated : x
+    const nextRounds = rounds.map((x, idx) =>
+      idx === effectiveIdx ? updated : x
     );
     const nextMatch: MatchCenterRecord = {
       ...match,
@@ -314,8 +330,8 @@ export function CarromScorerSection({
   };
 
   const handleRoundWinner = (winner: "team1" | "team2" | "pending") => {
-    let nextRounds = carrom.rounds.map((r, idx) =>
-      idx === activeRoundIdx
+    let nextRounds = rounds.map((r, idx) =>
+      idx === effectiveIdx
         ? {
             ...r,
             winner,
@@ -326,17 +342,36 @@ export function CarromScorerSection({
         : r
     );
 
-    const { team1Rounds: t1W, team2Rounds: t2W } = computeCarromTotals(nextRounds);
-    let nextState: CarromMatchState = carrom.matchState;
+    const totals = computeCarromTotals(nextRounds);
 
-    if (t1W >= 2 || t2W >= 2) {
+    // Mark remaining pending sets inside any decided game as not_needed (or restore pending if undone)
+    nextRounds = nextRounds.map((r, idx) => {
+      const gIdx = Math.floor(idx / 3);
+      const gameSummary = totals.games[gIdx];
+      if (gameSummary && gameSummary.winner !== "pending" && r.winner === "pending") {
+        return { ...r, status: "not_needed" as const };
+      }
+      if (
+        gameSummary &&
+        gameSummary.winner === "pending" &&
+        r.status === "not_needed" &&
+        totals.team1Games < 2 &&
+        totals.team2Games < 2
+      ) {
+        return { ...r, status: "pending" as const };
+      }
+      return r;
+    });
+
+    let nextState: CarromMatchState = carrom.matchState;
+    if (totals.team1Games >= 2 || totals.team2Games >= 2) {
       nextState = "completed";
       nextRounds = nextRounds.map((r) =>
-        r.roundNo === 3 && r.winner === "pending"
-          ? { ...r, status: "not_needed" as const }
-          : r
+        r.winner === "pending" ? { ...r, status: "not_needed" as const } : r
       );
-    } else if (nextRounds.every((r) => r.status === "completed")) {
+    } else if (
+      nextRounds.every((r) => r.status === "completed" || r.status === "not_needed")
+    ) {
       nextState = "completed";
     } else {
       nextState = "live";
@@ -566,16 +601,16 @@ export function CarromScorerSection({
         </div>
       </section>
 
-      {/* Step 4: 3 Rounds (S-D-S) Scoring + 10:00 Clock */}
+      {/* Step 4: 3 Games (S-D-S) × 3 Sets = 9 Sets Scoring + 10:00 Clock per Set */}
       <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg uppercase text-fest-deep">
               <Trophy className="h-5 w-5 text-fest-orange" />
-              4. S–D–S Rounds ({match.team1Name}: {team1Rounds} – {match.team2Name}: {team2Rounds})
+              4. S–D–S Games ({match.team1Name}: {team1Games} – {match.team2Name}: {team2Games})
             </h2>
             <p className="text-xs text-fest-label">
-              10 min per round · Max 2 rounds per player · Best of 3 rounds
+              Best of 3 Games (9 Sets total · Sets: {team1Sets}–{team2Sets}) · 10 min per Set · Min 3 distinct players
             </p>
           </div>
           <span className="rounded-full bg-emerald-100 px-3 py-1 font-mono text-[11px] font-bold text-emerald-700">
@@ -583,23 +618,57 @@ export function CarromScorerSection({
           </span>
         </div>
 
-        {/* Round Tabs */}
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          {([0, 1, 2] as const).map((idx) => {
-            const r = carrom.rounds[idx];
+        {/* Game Tabs (Game 1 Singles, Game 2 Doubles, Game 3 Singles) */}
+        <div className="mb-2.5 grid grid-cols-3 gap-2">
+          {([0, 1, 2] as const).map((gIdx) => {
+            const gSummary = games[gIdx];
+            const gFmt = gIdx === 1 ? "Doubles" : "Singles";
             return (
               <button
-                key={r.roundNo}
+                key={gIdx}
                 type="button"
-                onClick={() => setActiveRoundIdx(idx)}
+                onClick={() => {
+                  setActiveGameIdx(gIdx);
+                  setActiveSubSetIdx(0);
+                }}
                 className={`rounded-xl border px-2.5 py-2.5 text-center transition ${
-                  activeRoundIdx === idx
+                  activeGameIdx === gIdx
                     ? "border-fest-orange bg-amber-100 text-fest-deep shadow-xs"
                     : "border-fest-border bg-white text-fest-label"
                 }`}
               >
                 <div className="font-display text-sm uppercase">
-                  R{r.roundNo} · {r.format}
+                  G{gIdx + 1} · {gFmt}
+                </div>
+                <div className="font-mono text-[10px] uppercase">
+                  {gSummary?.winner === "team1"
+                    ? `${match.team1Name.split(" ")[0]} Won (${gSummary.team1Sets}–${gSummary.team2Sets})`
+                    : gSummary?.winner === "team2"
+                      ? `${match.team2Name.split(" ")[0]} Won (${gSummary.team2Sets}–${gSummary.team1Sets})`
+                      : `Sets: ${gSummary?.team1Sets ?? 0}–${gSummary?.team2Sets ?? 0}`}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sub-Set Tabs (Set 1, Set 2, Set 3 inside Active Game) */}
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          {([0, 1, 2] as const).map((sIdx) => {
+            const r = rounds[activeGameIdx * 3 + sIdx];
+            return (
+              <button
+                key={sIdx}
+                type="button"
+                onClick={() => setActiveSubSetIdx(sIdx)}
+                className={`rounded-xl border px-2.5 py-2 text-center transition ${
+                  activeSubSetIdx === sIdx
+                    ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-xs"
+                    : "border-fest-border bg-white text-fest-label"
+                }`}
+              >
+                <div className="font-display text-xs uppercase">
+                  Set {sIdx + 1}
                 </div>
                 <div className="font-mono text-[10px] uppercase">
                   {r.status === "not_needed"
@@ -616,12 +685,12 @@ export function CarromScorerSection({
         </div>
 
         <div className="space-y-4 rounded-2xl border border-fest-border bg-white p-4">
-          {/* 10:00 Round Clock */}
+          {/* 10:00 Set Clock */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <Timer className="h-5 w-5 text-fest-orange" />
               <span className="font-display text-base uppercase text-fest-deep">
-                Round {currentRound.roundNo} ({currentRound.format}) Clock
+                Game {activeGameIdx + 1} · Set {activeSubSetIdx + 1} ({currentFormat}) Clock
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -655,7 +724,7 @@ export function CarromScorerSection({
             </div>
           </div>
 
-          {/* Select Players for Round (Max 1 for Singles, Max 2 for Doubles, Max 2 rounds per player) */}
+          {/* Select Players for Game (applies to all 3 sets of this Game; enforces min 3 distinct players) */}
           <div className="grid gap-4 md:grid-cols-2">
             {(
               [
@@ -663,20 +732,20 @@ export function CarromScorerSection({
                   side: "team1" as const,
                   title: match.team1Name,
                   verified: carrom.team1VerifiedPlayers,
-                  selected: currentRound.team1Players,
+                  selected: getCarromGamePlayers(rounds, "team1", activeGameIdx),
                 },
                 {
                   side: "team2" as const,
                   title: match.team2Name,
                   verified: carrom.team2VerifiedPlayers,
-                  selected: currentRound.team2Players,
+                  selected: getCarromGamePlayers(rounds, "team2", activeGameIdx),
                 },
               ]
             ).map(({ side, title, verified, selected }) => (
               <div key={side} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="font-display text-xs uppercase text-fest-deep">
-                    {title} ({currentRound.format})
+                    G{activeGameIdx + 1} {title} ({currentFormat})
                   </span>
                   <span className="font-mono text-xs font-bold text-fest-orange">
                     {selected.length}/{requiredCount}
@@ -689,21 +758,24 @@ export function CarromScorerSection({
                     {verified.map((p, i) => {
                       const active = selected.some((x) => x.name === p.name);
                       const playedCount = countPlayerCarromRounds(
-                        carrom.rounds,
+                        rounds,
                         side,
                         p.name
                       );
-                      const maxedOut = !active && playedCount >= 2;
+                      const blockCheck = !active
+                        ? isCarromPlayerBlocked(rounds, side, activeGameIdx, p.name)
+                        : { blocked: false };
                       return (
                         <button
                           key={`${p.name}-${i}`}
                           type="button"
-                          disabled={maxedOut}
+                          disabled={blockCheck.blocked}
+                          title={blockCheck.reason}
                           onClick={() => toggleRoundPlayer(side, p)}
                           className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                             active
                               ? "border-emerald-600 bg-emerald-600 text-white"
-                              : maxedOut
+                              : blockCheck.blocked
                                 ? "border-slate-200 bg-slate-100 text-slate-400 line-through"
                                 : "border-fest-border bg-white text-fest-deep"
                           }`}
@@ -730,8 +802,8 @@ export function CarromScorerSection({
                 value={currentRound.team1Score ?? ""}
                 onChange={(e) => {
                   const val = e.target.value === "" ? undefined : Number(e.target.value);
-                  const nextRounds = carrom.rounds.map((r, idx) =>
-                    idx === activeRoundIdx ? { ...r, team1Score: val } : r
+                  const nextRounds = rounds.map((r, idx) =>
+                    idx === effectiveIdx ? { ...r, team1Score: val } : r
                   );
                   const nextMatch = { ...match, carrom: { ...carrom, rounds: nextRounds } };
                   setMatch(nextMatch);
@@ -751,8 +823,8 @@ export function CarromScorerSection({
                 value={currentRound.team2Score ?? ""}
                 onChange={(e) => {
                   const val = e.target.value === "" ? undefined : Number(e.target.value);
-                  const nextRounds = carrom.rounds.map((r, idx) =>
-                    idx === activeRoundIdx ? { ...r, team2Score: val } : r
+                  const nextRounds = rounds.map((r, idx) =>
+                    idx === effectiveIdx ? { ...r, team2Score: val } : r
                   );
                   const nextMatch = { ...match, carrom: { ...carrom, rounds: nextRounds } };
                   setMatch(nextMatch);
@@ -764,10 +836,10 @@ export function CarromScorerSection({
             </div>
           </div>
 
-          {/* Round Winner Buttons */}
+          {/* Set Winner Buttons */}
           <div>
             <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-fest-label">
-              Round {currentRound.roundNo} Winner
+              Game {activeGameIdx + 1} · Set {activeSubSetIdx + 1} Winner
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <button
@@ -779,7 +851,7 @@ export function CarromScorerSection({
                     : "border-fest-border bg-white text-fest-deep"
                 }`}
               >
-                {match.team1Name} Won R{currentRound.roundNo}
+                {match.team1Name} Won G{activeGameIdx + 1} S{activeSubSetIdx + 1}
               </button>
               <button
                 type="button"
@@ -790,7 +862,7 @@ export function CarromScorerSection({
                     : "border-fest-border bg-white text-fest-deep"
                 }`}
               >
-                {match.team2Name} Won R{currentRound.roundNo}
+                {match.team2Name} Won G{activeGameIdx + 1} S{activeSubSetIdx + 1}
               </button>
               <button
                 type="button"

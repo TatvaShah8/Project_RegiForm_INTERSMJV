@@ -317,10 +317,16 @@ export function getSportMaxPlayers(
   gender?: string | null,
   sportName?: string | null
 ): number | null {
-  const key = String(sportName ?? "").trim().toUpperCase();
+  let key = String(sportName ?? "").trim().toUpperCase();
   if (!key) return null;
+  if (key === "PICKLE BALL") key = "PICKLEBALL";
+  else if (key === "THROW BALL") key = "THROWBALL";
+  else if (key === "KHO-KHO") key = "KHO KHO";
   const g = String(gender ?? "").trim().toUpperCase();
-  const table = g === "FEMALE" ? GIRLS_SPORT_MAX_PLAYERS : BOYS_SPORT_MAX_PLAYERS;
+  const table =
+    g === "FEMALE" || g === "GIRLS"
+      ? GIRLS_SPORT_MAX_PLAYERS
+      : BOYS_SPORT_MAX_PLAYERS;
   return table[key] ?? null;
 }
 

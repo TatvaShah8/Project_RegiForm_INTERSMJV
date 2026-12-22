@@ -184,10 +184,10 @@ export function PickleballScorerSection({
           });
           return;
         }
-        if (currentList.length >= 8) {
+        if (currentList.length >= 5) {
           toast({
             title: "Squad full",
-            description: "Maximum 8 verified players allowed.",
+            description: "Maximum 5 verified players allowed.",
             variant: "destructive",
           });
           return;

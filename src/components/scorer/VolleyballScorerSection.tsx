@@ -170,10 +170,10 @@ export function VolleyballScorerSection({
           });
           return;
         }
-        if (currentList.length >= 12) {
+        if (currentList.length >= 10) {
           toast({
             title: "Squad full",
-            description: "Maximum 12 verified players allowed.",
+            description: "Maximum 10 verified players allowed.",
             variant: "destructive",
           });
           return;

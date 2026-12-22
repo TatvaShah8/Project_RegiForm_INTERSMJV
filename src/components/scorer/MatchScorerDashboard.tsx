@@ -46,6 +46,7 @@ import {
   type AdminAccessProfile,
   type DivisionScope,
 } from "@/lib/admin-access";
+import { getSportMaxPlayers } from "@/lib/fest";
 import { TugOfWarScorerSection } from "@/components/scorer/TugOfWarScorerSection";
 import { CricketScorerSection } from "@/components/scorer/CricketScorerSection";
 import { CarromScorerSection } from "@/components/scorer/CarromScorerSection";
@@ -392,10 +393,44 @@ export function MatchScorerDashboard() {
     [getToken, match, scanTargetTeam, scanningPlayer, toast, unlockedCode]
   );
 
+  const getCurrentVerifiedCount = React.useCallback(
+    (m: MatchCenterRecord, team: "team1" | "team2"): number => {
+      const sp = m.sport.trim().toUpperCase();
+      const key = team === "team1" ? "team1VerifiedPlayers" : "team2VerifiedPlayers";
+      if (sp === "CHESS") return m.chess?.[key]?.length ?? 0;
+      if (sp === "CARROM") return m.carrom?.[key]?.length ?? 0;
+      if (sp === "TUG OF WAR") return m.tugOfWar?.[key]?.length ?? 0;
+      if (sp === "FOOTBALL") return m.football?.[key]?.length ?? 0;
+      if (sp === "PICKLE BALL") return m.pickleball?.[key]?.length ?? 0;
+      if (sp === "THROW BALL") return m.throwball?.[key]?.length ?? 0;
+      if (sp === "TABLE TENNIS") return m.tableTennis?.[key]?.length ?? 0;
+      if (sp === "BADMINTON") return m.badminton?.[key]?.length ?? 0;
+      if (sp === "VOLLEYBALL") return m.volleyball?.[key]?.length ?? 0;
+      if (sp === "KHO-KHO" || sp === "KHO KHO") return m.khoKho?.[key]?.length ?? 0;
+      if (sp === "CRICKET") {
+        const playingKey = team === "team1" ? "team1Playing" : "team2Playing";
+        return m.cricket?.[playingKey]?.length ?? 0;
+      }
+      return 0;
+    },
+    []
+  );
+
   const previewAndConfirmScan = React.useCallback(
     async (rawCode: string) => {
       const cleaned = rawCode.trim();
       if (!cleaned || !match || !unlockedCode || lookingUpPlayer) return;
+      const maxPlayers = getSportMaxPlayers(match.division, match.sport);
+      const currentCount = getCurrentVerifiedCount(match, scanTargetTeam);
+      if (maxPlayers !== null && currentCount >= maxPlayers) {
+        stopCamera();
+        toast({
+          title: "MAX SQUAD LIMIT REACHED",
+          description: `Only ${maxPlayers} players can be scanned for ${match.sport}.`,
+          variant: "destructive",
+        });
+        return;
+      }
       setLookingUpPlayer(true);
       try {
         const token = await getToken();
@@ -436,7 +471,7 @@ export function MatchScorerDashboard() {
         setLookingUpPlayer(false);
       }
     },
-    [getToken, lookingUpPlayer, match, scanTargetTeam, toast, unlockedCode]
+    [getCurrentVerifiedCount, getToken, lookingUpPlayer, match, scanTargetTeam, toast, unlockedCode]
   );
 
   // Camera QR loop

@@ -4,7 +4,7 @@ import { readJson } from "@/lib/request-body";
 import { badInput, validationError } from "@/lib/registration-helpers";
 import { canAccessDivision, canAccessSport } from "@/lib/admin-access";
 import { matchScores } from "@/lib/mongodb";
-import { countPlayerCarromRounds } from "@/lib/match-scoring";
+import { validateCarromLineup } from "@/lib/match-scoring";
 import {
   authenticatedScorer,
   buildMatchKey,
@@ -24,7 +24,9 @@ const playerSchema = z.object({
 });
 
 const roundSchema = z.object({
-  roundNo: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  roundNo: z.number().int().min(1).max(9),
+  gameNo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  subSetNo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   format: z.enum(["Singles", "Doubles"]),
   status: z.enum(["pending", "live", "completed", "not_needed"]),
   winner: z.enum(["pending", "team1", "team2"]),
@@ -51,7 +53,7 @@ const putCarromSchema = z.object({
     tossDecision: z.string().trim().max(60).optional(),
     team1VerifiedPlayers: z.array(playerSchema).max(10),
     team2VerifiedPlayers: z.array(playerSchema).max(10),
-    rounds: z.array(roundSchema).length(3),
+    rounds: z.array(roundSchema).min(3).max(9),
     summaryNote: z.string().trim().max(200).optional(),
   }),
 });
@@ -82,17 +84,11 @@ export async function PUT(request: Request) {
       return Response.json({ error: "Forbidden sport" }, { status: 403 });
     }
 
-    // Enforce max 2 rounds per player on the server
+    // Enforce minimum 3 distinct players & no repeat Singles player across Games 1–3
     for (const side of ["team1", "team2"] as const) {
-      const key = side === "team1" ? "team1Players" : "team2Players";
-      const names = new Set(body.carrom.rounds.flatMap((r) => r[key].map((p) => p.name)));
-      for (const name of names) {
-        if (countPlayerCarromRounds(body.carrom.rounds, side, name) > 2) {
-          return Response.json(
-            { error: `${name} cannot play more than 2 rounds in a Carrom match.` },
-            { status: 400 }
-          );
-        }
+      const lineupError = validateCarromLineup(body.carrom.rounds, side);
+      if (lineupError) {
+        return Response.json({ error: lineupError }, { status: 400 });
       }
     }
 

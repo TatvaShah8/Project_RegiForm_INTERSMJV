@@ -243,7 +243,9 @@ export type CarromMatchState = "upcoming" | "toss" | "live" | "completed";
 export type CarromRoundStatus = "pending" | "live" | "completed" | "not_needed";
 
 export interface CarromRoundEntry {
-  roundNo: 1 | 2 | 3;
+  roundNo: number;
+  gameNo?: 1 | 2 | 3;
+  subSetNo?: 1 | 2 | 3;
   format: "Singles" | "Doubles";
   status: CarromRoundStatus;
   winner: "pending" | "team1" | "team2";
@@ -491,17 +493,136 @@ export interface MatchCenterRecord {
   updatedBy?: string;
 }
 
+export function buildDefaultCarromRounds(): CarromRoundEntry[] {
+  const out: CarromRoundEntry[] = [];
+  for (let gameIdx = 0; gameIdx < 3; gameIdx++) {
+    const gameNo = (gameIdx + 1) as 1 | 2 | 3;
+    const format: "Singles" | "Doubles" = gameIdx === 1 ? "Doubles" : "Singles";
+    for (let subIdx = 0; subIdx < 3; subIdx++) {
+      const subSetNo = (subIdx + 1) as 1 | 2 | 3;
+      out.push({
+        roundNo: gameIdx * 3 + subIdx + 1,
+        gameNo,
+        subSetNo,
+        format,
+        status: "pending",
+        winner: "pending",
+        team1Players: [],
+        team2Players: [],
+        clockStatus: "idle",
+        clockDurationSec: 600,
+        clockRemainingSec: 600,
+      });
+    }
+  }
+  return out;
+}
+
+export function normalizeCarromRounds(
+  rounds?: CarromRoundEntry[]
+): CarromRoundEntry[] {
+  const base = buildDefaultCarromRounds();
+  if (!Array.isArray(rounds) || rounds.length === 0) return base;
+  if (rounds.length === 9) {
+    return rounds.map((r, idx) => ({
+      ...base[idx],
+      ...r,
+      roundNo: idx + 1,
+      gameNo: (Math.floor(idx / 3) + 1) as 1 | 2 | 3,
+      subSetNo: ((idx % 3) + 1) as 1 | 2 | 3,
+      format: Math.floor(idx / 3) === 1 ? "Doubles" : "Singles",
+    }));
+  }
+  // Legacy 3-round fallback: map each round into set 1 of its game
+  const migrated = [...base];
+  for (let g = 0; g < Math.min(3, rounds.length); g++) {
+    const targetIdx = g * 3;
+    migrated[targetIdx] = {
+      ...migrated[targetIdx],
+      ...rounds[g],
+      roundNo: targetIdx + 1,
+      gameNo: (g + 1) as 1 | 2 | 3,
+      subSetNo: 1,
+      format: g === 1 ? "Doubles" : "Singles",
+    };
+  }
+  return migrated;
+}
+
+export interface CarromGameSummary {
+  gameNo: 1 | 2 | 3;
+  format: "Singles" | "Doubles";
+  team1Sets: number;
+  team2Sets: number;
+  winner: "pending" | "team1" | "team2";
+}
+
 export function computeCarromTotals(rounds: CarromRoundEntry[]): {
   team1Rounds: number;
   team2Rounds: number;
+  team1Games: number;
+  team2Games: number;
+  team1Sets: number;
+  team2Sets: number;
+  games: CarromGameSummary[];
 } {
+  if (rounds.length >= 9) {
+    const games: CarromGameSummary[] = [];
+    let team1Games = 0;
+    let team2Games = 0;
+    let totalT1Sets = 0;
+    let totalT2Sets = 0;
+
+    for (let g = 0; g < 3; g++) {
+      const slice = rounds.slice(g * 3, g * 3 + 3);
+      let gT1 = 0;
+      let gT2 = 0;
+      for (const r of slice) {
+        if (r.winner === "team1") gT1 += 1;
+        else if (r.winner === "team2") gT2 += 1;
+      }
+      totalT1Sets += gT1;
+      totalT2Sets += gT2;
+      const winner: "pending" | "team1" | "team2" =
+        gT1 >= 2 ? "team1" : gT2 >= 2 ? "team2" : "pending";
+      if (winner === "team1") team1Games += 1;
+      else if (winner === "team2") team2Games += 1;
+
+      games.push({
+        gameNo: (g + 1) as 1 | 2 | 3,
+        format: g === 1 ? "Doubles" : "Singles",
+        team1Sets: gT1,
+        team2Sets: gT2,
+        winner,
+      });
+    }
+
+    return {
+      team1Rounds: team1Games,
+      team2Rounds: team2Games,
+      team1Games,
+      team2Games,
+      team1Sets: totalT1Sets,
+      team2Sets: totalT2Sets,
+      games,
+    };
+  }
+
   let team1Rounds = 0;
   let team2Rounds = 0;
   for (const r of rounds) {
     if (r.winner === "team1") team1Rounds += 1;
     else if (r.winner === "team2") team2Rounds += 1;
   }
-  return { team1Rounds, team2Rounds };
+  return {
+    team1Rounds,
+    team2Rounds,
+    team1Games: team1Rounds,
+    team2Games: team2Rounds,
+    team1Sets: team1Rounds,
+    team2Sets: team2Rounds,
+    games: [],
+  };
 }
 
 export function computePickleballTotals(rounds: PickleballRoundEntry[]): {
@@ -531,11 +652,110 @@ export function computePickleballTotals(rounds: PickleballRoundEntry[]): {
   return { team1Rounds, team2Rounds, team1Games, team2Games, team1Points, team2Points };
 }
 
+export function getCarromGamePlayers(
+  rounds: CarromRoundEntry[],
+  side: "team1" | "team2",
+  gameIdx: 0 | 1 | 2
+): MatchPlayerEntry[] {
+  const key = side === "team1" ? "team1Players" : "team2Players";
+  if (rounds.length >= 9) {
+    return rounds[gameIdx * 3]?.[key] ?? [];
+  }
+  return rounds[gameIdx]?.[key] ?? [];
+}
+
+export function isCarromPlayerBlocked(
+  rounds: CarromRoundEntry[],
+  side: "team1" | "team2",
+  targetGameIdx: 0 | 1 | 2,
+  playerName: string
+): { blocked: boolean; reason?: string } {
+  const g0 = getCarromGamePlayers(rounds, side, 0).map((p) => p.name);
+  const g1 = getCarromGamePlayers(rounds, side, 1).map((p) => p.name);
+  const g2 = getCarromGamePlayers(rounds, side, 2).map((p) => p.name);
+
+  if (targetGameIdx === 0) {
+    if (g2.includes(playerName)) {
+      return {
+        blocked: true,
+        reason: "Same player cannot play both Singles games (Game 1 & Game 3).",
+      };
+    }
+    if (g2.length === 1 && g1.length === 2) {
+      const distinct = new Set([playerName, ...g1, ...g2]);
+      if (distinct.size < 3) {
+        return {
+          blocked: true,
+          reason: "Minimum 3 distinct players must play across Games 1–3.",
+        };
+      }
+    }
+  } else if (targetGameIdx === 1) {
+    if (g0.length === 1 && g2.length === 1 && g1.length === 1) {
+      const distinct = new Set([...g0, ...g1, playerName, ...g2]);
+      if (distinct.size < 3) {
+        return {
+          blocked: true,
+          reason: "Minimum 3 distinct players must play across Games 1–3.",
+        };
+      }
+    }
+  } else if (targetGameIdx === 2) {
+    if (g0.includes(playerName)) {
+      return {
+        blocked: true,
+        reason: "Same player cannot play both Singles games (Game 1 & Game 3).",
+      };
+    }
+    if (g0.length === 1 && g1.length === 2) {
+      const distinct = new Set([...g0, ...g1, playerName]);
+      if (distinct.size < 3) {
+        return {
+          blocked: true,
+          reason: "Minimum 3 distinct players must play across Games 1–3.",
+        };
+      }
+    }
+  }
+
+  return { blocked: false };
+}
+
+export function validateCarromLineup(
+  rounds: CarromRoundEntry[],
+  side: "team1" | "team2"
+): string | null {
+  const g0 = getCarromGamePlayers(rounds, side, 0).map((p) => p.name);
+  const g1 = getCarromGamePlayers(rounds, side, 1).map((p) => p.name);
+  const g2 = getCarromGamePlayers(rounds, side, 2).map((p) => p.name);
+
+  for (const name of g0) {
+    if (g2.includes(name)) {
+      return `${name} cannot play both Singles games (Game 1 & Game 3).`;
+    }
+  }
+  if (g0.length === 1 && g1.length === 2 && g2.length === 1) {
+    const distinct = new Set([...g0, ...g1, ...g2]);
+    if (distinct.size < 3) {
+      return "Minimum 3 distinct players must play across the 3 Carrom games.";
+    }
+  }
+  return null;
+}
+
 export function countPlayerCarromRounds(
   rounds: CarromRoundEntry[],
   side: "team1" | "team2",
   playerName: string
 ): number {
+  if (rounds.length >= 9) {
+    let count = 0;
+    for (let g = 0; g < 3; g++) {
+      const players = getCarromGamePlayers(rounds, side, g as 0 | 1 | 2);
+      if (players.some((p) => p.name === playerName)) count += 1;
+    }
+    return count;
+  }
   const key = side === "team1" ? "team1Players" : "team2Players";
   let count = 0;
   for (const r of rounds) {

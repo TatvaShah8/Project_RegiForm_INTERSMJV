@@ -8,8 +8,10 @@ import { imageUrls } from "@/lib/supabase";
 import { getLiveSchedule } from "@/lib/schedule-server";
 import { MATCHES as NEW_UI_MATCHES, DAYS as NEW_UI_DAYS, type SportId as NewUiSportId } from "@/data/new-ui/schedule.js";
 import {
+  buildDefaultCarromRounds,
   buildDefaultTableTennisSets,
   buildMatchSlug,
+  normalizeCarromRounds,
   parseVsTeams,
   slugifyPart,
   teamNameToBranch,
@@ -114,41 +116,7 @@ export function defaultCarromScore(): CarromScoreData {
     matchState: "upcoming",
     team1VerifiedPlayers: [],
     team2VerifiedPlayers: [],
-    rounds: [
-      {
-        roundNo: 1,
-        format: "Singles",
-        status: "pending",
-        winner: "pending",
-        team1Players: [],
-        team2Players: [],
-        clockStatus: "idle",
-        clockDurationSec: 600,
-        clockRemainingSec: 600,
-      },
-      {
-        roundNo: 2,
-        format: "Doubles",
-        status: "pending",
-        winner: "pending",
-        team1Players: [],
-        team2Players: [],
-        clockStatus: "idle",
-        clockDurationSec: 600,
-        clockRemainingSec: 600,
-      },
-      {
-        roundNo: 3,
-        format: "Singles",
-        status: "pending",
-        winner: "pending",
-        team1Players: [],
-        team2Players: [],
-        clockStatus: "idle",
-        clockDurationSec: 600,
-        clockRemainingSec: 600,
-      },
-    ],
+    rounds: buildDefaultCarromRounds(),
     summaryNote: "",
   };
 }
@@ -625,10 +593,7 @@ export async function getMatchCenterData(
     team2VerifiedPlayers: Array.isArray(savedCarrom.team2VerifiedPlayers)
       ? savedCarrom.team2VerifiedPlayers
       : [],
-    rounds:
-      Array.isArray(savedCarrom.rounds) && savedCarrom.rounds.length === 3
-        ? savedCarrom.rounds
-        : baseCarrom.rounds,
+    rounds: normalizeCarromRounds(savedCarrom.rounds),
   };
 
   const baseFootball = defaultFootballScore();

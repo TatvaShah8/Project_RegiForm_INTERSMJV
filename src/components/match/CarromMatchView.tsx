@@ -20,7 +20,10 @@ import { NewUiShell } from "@/components/new-ui/NewUiShell";
 import { useLiveMatchSync } from "@/hooks/use-live-match-sync";
 import { TEAM_COLORS } from "@/lib/schedule";
 import {
+  buildDefaultCarromRounds,
   computeCarromTotals,
+  getCarromGamePlayers,
+  normalizeCarromRounds,
   teamShortCode,
   toEmbedStreamUrl,
   type CarromRoundEntry,
@@ -52,44 +55,11 @@ export function CarromMatchView({
     matchState: "upcoming" as const,
     team1VerifiedPlayers: [],
     team2VerifiedPlayers: [],
-    rounds: [
-      {
-        roundNo: 1 as const,
-        format: "Singles" as const,
-        status: "pending" as const,
-        winner: "pending" as const,
-        team1Players: [],
-        team2Players: [],
-        clockStatus: "idle" as const,
-        clockDurationSec: 600,
-        clockRemainingSec: 600,
-      },
-      {
-        roundNo: 2 as const,
-        format: "Doubles" as const,
-        status: "pending" as const,
-        winner: "pending" as const,
-        team1Players: [],
-        team2Players: [],
-        clockStatus: "idle" as const,
-        clockDurationSec: 600,
-        clockRemainingSec: 600,
-      },
-      {
-        roundNo: 3 as const,
-        format: "Singles" as const,
-        status: "pending" as const,
-        winner: "pending" as const,
-        team1Players: [],
-        team2Players: [],
-        clockStatus: "idle" as const,
-        clockDurationSec: 600,
-        clockRemainingSec: 600,
-      },
-    ],
+    rounds: buildDefaultCarromRounds(),
   };
 
-  const anyRunning = carrom.rounds.some((r) => r.clockStatus === "running");
+  const rounds = normalizeCarromRounds(carrom.rounds);
+  const anyRunning = rounds.some((r) => r.clockStatus === "running");
   React.useEffect(() => {
     setNowMs(Date.now());
     if (!anyRunning) return;
@@ -111,14 +81,15 @@ export function CarromMatchView({
     return r.clockRemainingSec ?? r.clockDurationSec ?? 600;
   };
 
-  const { team1Rounds, team2Rounds } = computeCarromTotals(carrom.rounds);
+  const { team1Games, team2Games, team1Sets, team2Sets, games } =
+    computeCarromTotals(rounds);
   const color1 = TEAM_COLORS[match.team1Name] ?? "#B45309";
   const color2 = TEAM_COLORS[match.team2Name] ?? "#1D4ED8";
   const embedUrl = toEmbedStreamUrl(match.streamUrl);
 
   const liveRound =
-    carrom.rounds.find((r) => r.status === "live" || r.clockStatus === "running") ??
-    carrom.rounds.find((r) => r.status === "pending");
+    rounds.find((r) => r.status === "live" || r.clockStatus === "running") ??
+    rounds.find((r) => r.status === "pending");
 
   const t1Players: MatchPlayerEntry[] = carrom.team1VerifiedPlayers;
   const t2Players: MatchPlayerEntry[] = carrom.team2VerifiedPlayers;
@@ -129,10 +100,10 @@ export function CarromMatchView({
 
   let winnerBanner = "";
   if (carrom.matchState === "completed") {
-    if (team1Rounds > team2Rounds) {
-      winnerBanner = `${match.team1Name} won ${team1Rounds} – ${team2Rounds}`;
-    } else if (team2Rounds > team1Rounds) {
-      winnerBanner = `${match.team2Name} won ${team2Rounds} – ${team1Rounds}`;
+    if (team1Games > team2Games) {
+      winnerBanner = `${match.team1Name} won ${team1Games} – ${team2Games}`;
+    } else if (team2Games > team1Games) {
+      winnerBanner = `${match.team2Name} won ${team2Games} – ${team1Games}`;
     }
   }
 
@@ -253,7 +224,7 @@ export function CarromMatchView({
                 Live Stream Starting Soon
               </p>
               <p className="mt-1 max-w-md text-xs text-slate-400">
-                {match.team1Name} vs {match.team2Name} (S–D–S · 3 Rounds × 10 Min)
+                {match.team1Name} vs {match.team2Name} (S–D–S · 3 Games × 3 Sets × 10 Min)
               </p>
             </div>
           )}
@@ -269,7 +240,7 @@ export function CarromMatchView({
               {liveRound && (
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-xs font-bold text-sky-300">
                   <Timer className="h-3.5 w-3.5" />
-                  R{liveRound.roundNo}: {formatClock(getRoundRemaining(liveRound))}
+                  G{liveRound.gameNo ?? 1}·S{liveRound.subSetNo ?? 1}: {formatClock(getRoundRemaining(liveRound))}
                 </span>
               )}
               <span
@@ -296,7 +267,7 @@ export function CarromMatchView({
               </div>
               <div>
                 <div className="text-2xl font-bold text-white md:text-3xl">
-                  {team1Rounds}
+                  {team1Games}
                 </div>
                 <div className="text-xs font-medium text-slate-300 md:text-sm">
                   {match.team1Name}
@@ -305,8 +276,10 @@ export function CarromMatchView({
             </div>
 
             <div className="text-center font-mono text-xs uppercase tracking-widest text-slate-400">
-              ROUNDS
-              <div className="mt-0.5 text-[10px] text-slate-500">Best of 3 (S–D–S)</div>
+              GAMES
+              <div className="mt-0.5 text-[10px] text-slate-500">
+                Best of 3 (S–D–S) · Sets: {team1Sets}–{team2Sets}
+              </div>
             </div>
 
             <div className="flex flex-col items-end gap-2 text-right sm:flex-row-reverse sm:items-center sm:gap-3">
@@ -318,7 +291,7 @@ export function CarromMatchView({
               </div>
               <div>
                 <div className="text-2xl font-bold text-white md:text-3xl">
-                  {team2Rounds}
+                  {team2Games}
                 </div>
                 <div className="text-xs font-medium text-slate-300 md:text-sm">
                   {match.team2Name}
@@ -341,30 +314,38 @@ export function CarromMatchView({
             </div>
           )}
 
-          {/* 3 Rounds Breakdown */}
+          {/* 3 Games × 3 Sets Breakdown */}
           <div className="mt-5 grid gap-3 border-t border-white/10 pt-4 md:grid-cols-3">
-            {carrom.rounds.map((r) => {
-              const p1 = r.team1Players.map((p) => p.name).join(" & ") || "TBD";
-              const p2 = r.team2Players.map((p) => p.name).join(" & ") || "TBD";
-              const winnerName =
-                r.winner === "team1"
+            {([0, 1, 2] as const).map((gIdx) => {
+              const gSummary = games[gIdx];
+              const gFmt = gIdx === 1 ? "Doubles" : "Singles";
+              const gRounds = rounds.slice(gIdx * 3, gIdx * 3 + 3);
+              const p1 =
+                getCarromGamePlayers(rounds, "team1", gIdx)
+                  .map((p) => p.name)
+                  .join(" & ") || "TBD";
+              const p2 =
+                getCarromGamePlayers(rounds, "team2", gIdx)
+                  .map((p) => p.name)
+                  .join(" & ") || "TBD";
+              const gameWinnerName =
+                gSummary?.winner === "team1"
                   ? match.team1Name
-                  : r.winner === "team2"
+                  : gSummary?.winner === "team2"
                     ? match.team2Name
                     : null;
+
               return (
                 <div
-                  key={r.roundNo}
+                  key={gIdx}
                   className="rounded-xl border border-white/10 bg-[#17191c] p-3"
                 >
                   <div className="mb-1.5 flex items-center justify-between font-mono text-[11px]">
                     <span className="font-bold text-amber-300">
-                      ROUND {r.roundNo} ({r.format})
+                      GAME {gIdx + 1} ({gFmt})
                     </span>
                     <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-bold text-sky-300">
-                      {r.status === "not_needed"
-                        ? "Not Needed"
-                        : formatClock(getRoundRemaining(r))}
+                      Sets: {gSummary?.team1Sets ?? 0}–{gSummary?.team2Sets ?? 0}
                     </span>
                   </div>
 
@@ -379,18 +360,52 @@ export function CarromMatchView({
                     </div>
                   </div>
 
-                  {(typeof r.team1Score === "number" || typeof r.team2Score === "number") && (
-                    <div className="mt-2 font-mono text-xs font-bold text-amber-200">
-                      Points: {r.team1Score ?? 0} – {r.team2Score ?? 0}
-                    </div>
-                  )}
+                  <div className="mt-2.5 space-y-1 border-t border-white/10 pt-2">
+                    {gRounds.map((r, sIdx) => {
+                      const setWinnerCode =
+                        r.winner === "team1"
+                          ? teamShortCode(match.team1Name)
+                          : r.winner === "team2"
+                            ? teamShortCode(match.team2Name)
+                            : null;
+                      return (
+                        <div
+                          key={r.roundNo}
+                          className="flex items-center justify-between rounded bg-white/5 px-2 py-1 font-mono text-[10px]"
+                        >
+                          <span className="text-slate-300">
+                            Set {sIdx + 1}
+                            {typeof r.team1Score === "number" ||
+                            typeof r.team2Score === "number"
+                              ? ` (${r.team1Score ?? 0}–${r.team2Score ?? 0})`
+                              : ""}
+                          </span>
+                          <span
+                            className={
+                              setWinnerCode
+                                ? "font-bold text-emerald-300"
+                                : r.status === "not_needed"
+                                  ? "text-slate-500"
+                                  : "text-sky-300"
+                            }
+                          >
+                            {setWinnerCode
+                              ? `${setWinnerCode} Won`
+                              : r.status === "not_needed"
+                                ? "Not Needed"
+                                : formatClock(getRoundRemaining(r))}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                  <div className="mt-1.5 text-[11px] font-semibold text-emerald-300">
-                    {winnerName
-                      ? `Winner: ${winnerName}`
-                      : r.status === "not_needed"
+                  <div className="mt-2 text-[11px] font-semibold text-emerald-300">
+                    {gameWinnerName
+                      ? `Game Winner: ${gameWinnerName}`
+                      : gRounds.every((r) => r.status === "not_needed")
                         ? "Match decided 2–0"
-                        : r.status === "live"
+                        : gRounds.some((r) => r.status === "live")
                           ? "In progress"
                           : "Upcoming"}
                   </div>
