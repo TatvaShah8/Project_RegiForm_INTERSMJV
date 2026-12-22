@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EDIT_SPORTS_OPEN, getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
+import { EDIT_SPORTS_OPEN, canGirlsDeleteOnlyEditSports, getSportMaxPlayers, isQuotaExemptBranch } from "@/lib/fest";
 import { authError, authenticatedUser } from "@/lib/firebase-admin";
 import { registrations } from "@/lib/mongodb";
 import {
@@ -45,6 +45,16 @@ export async function PATCH(request: Request) {
       );
     }
 
+    if (!canGirlsDeleteOnlyEditSports(record.gender, record.branch)) {
+      return Response.json(
+        {
+          error:
+            "Sports editing is only available for Girls of Vadodara, Pune, and Vallabh Vidyanagar.",
+        },
+        { status: 403 }
+      );
+    }
+
     const outdoorRaw = JSON.parse(String(form.get("outdoor") ?? "[]"));
     const indoorRaw = JSON.parse(String(form.get("indoor") ?? "[]"));
     if (
@@ -71,9 +81,28 @@ export async function PATCH(request: Request) {
       throw new Error("INVALID_SPORTS_QUOTA");
     }
 
+    const existingOutdoor = new Set<string>(
+      Array.isArray(record.outdoor) ? record.outdoor : []
+    );
+    const existingIndoor = new Set<string>(
+      Array.isArray(record.indoor) ? record.indoor : []
+    );
+    const hasNewSport =
+      parsed.outdoor.some((sp) => !existingOutdoor.has(sp)) ||
+      parsed.indoor.some((sp) => !existingIndoor.has(sp));
+    if (hasNewSport) {
+      return Response.json(
+        {
+          error:
+            "You can only delete previously selected sports; adding new sports is not allowed.",
+        },
+        { status: 403 }
+      );
+    }
+
     const existingOwnSports = new Set<string>([
-      ...(Array.isArray(record.outdoor) ? record.outdoor : []),
-      ...(Array.isArray(record.indoor) ? record.indoor : []),
+      ...existingOutdoor,
+      ...existingIndoor,
     ]);
 
     if (!bhavnagar && typeof collection.countDocuments === "function") {

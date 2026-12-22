@@ -34,6 +34,7 @@ import {
   EDIT_SPORTS_OPEN,
   RELATIONS,
   YEARS_OF_STUDY,
+  canGirlsDeleteOnlyEditSports,
   getIndoorSportsForGender,
   getJerseySizeInfo,
   getOutdoorSportsForGender,
@@ -298,7 +299,16 @@ export default function EditSportsRegistrationPage() {
 
   const isBhavnagar = isQuotaExemptBranch(s.branch, s.gender);
   const isFemale = s.gender === "FEMALE";
+  const isDeleteOnlyGirl = canGirlsDeleteOnlyEditSports(s.gender, s.branch);
   const totalSelected = outdoor.length + indoor.length;
+  const originalOutdoorSet = React.useMemo(
+    () => new Set(Array.isArray(s.outdoor) ? s.outdoor : []),
+    [s.outdoor]
+  );
+  const originalIndoorSet = React.useMemo(
+    () => new Set(Array.isArray(s.indoor) ? s.indoor : []),
+    [s.indoor]
+  );
 
   const nameChanged =
     firstName.trim() !== (s.firstName || "").trim() ||
@@ -311,6 +321,16 @@ export default function EditSportsRegistrationPage() {
     const setter = kind === "outdoor" ? setOutdoor : setIndoor;
     if (list.includes(name)) {
       setter(list.filter((item) => item !== name));
+      return;
+    }
+    const originalSet = kind === "outdoor" ? originalOutdoorSet : originalIndoorSet;
+    if (!originalSet.has(name)) {
+      toast({
+        title: "DELETE ONLY",
+        description:
+          "You can only delete your previously selected sports; adding new sports is not allowed.",
+        variant: "destructive",
+      });
       return;
     }
     const cap = sportCaps[name];
@@ -475,7 +495,26 @@ export default function EditSportsRegistrationPage() {
             </p>
             <Link
               href="/"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-fest-deep px-5 py-2.5 font-display text-xs uppercase tracking-wider text-fest-yellow"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--maroon)] px-5 py-2.5 font-display text-xs uppercase tracking-wider text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to Home</span>
+            </Link>
+          </div>
+        ) : !isDeleteOnlyGirl ? (
+          <div className="mx-auto max-w-lg rounded-3xl border border-white/80 bg-white/75 p-8 text-center shadow-xl backdrop-blur-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-fest-orange/35 bg-fest-orange/15 text-fest-orange">
+              <Lock className="h-7 w-7" />
+            </div>
+            <h1 className="mt-4 font-display text-2xl uppercase text-fest-deep">
+              EDITING RESTRICTED
+            </h1>
+            <p className="mt-2 text-sm text-fest-label">
+              Sports editing is currently open only for Girls of Vadodara, Pune, and Vallabh Vidyanagar (to delete previously selected sports).
+            </p>
+            <Link
+              href="/"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--maroon)] px-5 py-2.5 font-display text-xs uppercase tracking-wider text-white"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Home</span>
@@ -548,11 +587,15 @@ export default function EditSportsRegistrationPage() {
             <div className="rounded-3xl border border-white/85 bg-white/70 p-6 shadow-md backdrop-blur-xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-lg uppercase tracking-wide text-fest-deep">
-                  Sports Selection
+                  Sports Selection (Delete Only)
                 </h2>
                 <span className="rounded-full border border-fest-orange/35 bg-fest-orange/10 px-3 py-1 font-mono text-xs font-bold text-fest-orange">
                   {isBhavnagar ? `${totalSelected} Selected (Unlimited)` : `${totalSelected} / 3 Selected`}
                 </span>
+              </div>
+
+              <div className="rounded-2xl border border-amber-300/70 bg-amber-50/80 px-4 py-2.5 text-xs font-semibold text-amber-900">
+                Girls from Vadodara, Pune &amp; Vallabh Vidyanagar can only remove previously selected sports. Adding new sports is disabled.
               </div>
 
               <div>
@@ -562,16 +605,20 @@ export default function EditSportsRegistrationPage() {
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {outdoorSports.map((sp) => {
                     const active = outdoor.includes(sp.name);
+                    const allowedToToggle = active || originalOutdoorSet.has(sp.name);
                     return (
                       <button
                         key={sp.name}
                         type="button"
+                        disabled={!allowedToToggle || !isDeleteOnlyGirl}
                         onClick={() => toggleSport("outdoor", sp.name)}
                         className={cn(
                           "flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition",
                           active
                             ? "border-fest-orange bg-gradient-to-r from-fest-yellow to-fest-orange text-fest-ink shadow-sm"
-                            : "border-black/10 bg-white/80 text-fest-deep hover:border-fest-orange/40"
+                            : allowedToToggle
+                              ? "border-black/10 bg-white/80 text-fest-deep hover:border-fest-orange/40"
+                              : "cursor-not-allowed border-black/5 bg-slate-100/70 text-slate-400 opacity-50"
                         )}
                       >
                         <span className="truncate">
@@ -591,16 +638,20 @@ export default function EditSportsRegistrationPage() {
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {indoorSports.map((sp) => {
                     const active = indoor.includes(sp.name);
+                    const allowedToToggle = active || originalIndoorSet.has(sp.name);
                     return (
                       <button
                         key={sp.name}
                         type="button"
+                        disabled={!allowedToToggle || !isDeleteOnlyGirl}
                         onClick={() => toggleSport("indoor", sp.name)}
                         className={cn(
                           "flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition",
                           active
                             ? "border-fest-orange bg-gradient-to-r from-fest-yellow to-fest-orange text-fest-ink shadow-sm"
-                            : "border-black/10 bg-white/80 text-fest-deep hover:border-fest-orange/40"
+                            : allowedToToggle
+                              ? "border-black/10 bg-white/80 text-fest-deep hover:border-fest-orange/40"
+                              : "cursor-not-allowed border-black/5 bg-slate-100/70 text-slate-400 opacity-50"
                         )}
                       >
                         <span className="truncate">

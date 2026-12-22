@@ -163,17 +163,17 @@ export const SPORT_GROUPS: Record<DivisionScope, Record<string, SportGroupDef[]>
       {
         group: "A",
         label: "Group A",
-        teams: ["Spirit of Pune", "Sandhurst Strikers", "Andheri Aces"],
-      },
-      {
-        group: "B",
-        label: "Group B",
         teams: [
           "Ahmedabad Attackers",
           "Valorious VVN",
           "Bhavnagar Warriors",
           "Victorious Vadodara",
         ],
+      },
+      {
+        group: "B",
+        label: "Group B",
+        teams: ["Andheri Aces", "Spirit of Pune", "Sandhurst Strikers"],
       },
     ],
   },

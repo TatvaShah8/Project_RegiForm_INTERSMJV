@@ -22,6 +22,20 @@ export const REGISTRATION_OPEN = isRegistrationOpen();
 export const EDIT_REGISTRATION_OPEN = process.env.SMJV_TEST_REGISTRATION_OPEN === "true";
 export const EDIT_SPORTS_OPEN = process.env.SMJV_TEST_REGISTRATION_OPEN !== "false";
 
+const GIRLS_DELETE_ONLY_BRANCHES = new Set([
+  "vadodara",
+  "pune",
+  "vallabh vidyanagar",
+]);
+
+export function canGirlsDeleteOnlyEditSports(
+  gender?: string | null,
+  branch?: string | null
+): boolean {
+  if (String(gender || "").trim().toUpperCase() !== "FEMALE") return false;
+  return GIRLS_DELETE_ONLY_BRANCHES.has(String(branch || "").trim().toLowerCase());
+}
+
 export const BOYS_BRANCHES = [
   "Vadodara",
   "Ahmedabad",

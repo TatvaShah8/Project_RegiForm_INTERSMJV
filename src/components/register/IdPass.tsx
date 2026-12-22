@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { X, QrCode, Database, Utensils, Trophy, ShieldCheck, Bus } from "lucide-react";
+import { X, QrCode, Database, Utensils, Trophy, ShieldCheck, Bus, Pencil } from "lucide-react";
 import { useRegister, selectAge } from "@/lib/store";
 import {
   FEST_NAME,
@@ -14,6 +14,7 @@ import {
   OUTDOOR_SPORTS,
   INDOOR_SPORTS,
   ROLE_META,
+  canGirlsDeleteOnlyEditSports,
   fullName,
   formatDob,
 } from "@/lib/fest";
@@ -249,22 +250,42 @@ export function IdPass({
               </div>
 
               <div className="min-w-0 flex-1 pt-0.5">
-                <p
-                  className={cn(
-                    "text-lg sm:text-xl font-extrabold leading-snug break-words",
-                    isDark ? "text-white" : "text-[#1c1513]"
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={cn(
+                        "text-lg sm:text-xl font-extrabold leading-snug break-words",
+                        isDark ? "text-white" : "text-[#1c1513]"
+                      )}
+                    >
+                      {fullName(s) || "SMJVIAN"}
+                    </p>
+                    <p
+                      className={cn(
+                        "mt-0.5 text-sm",
+                        isDark ? "text-[#b4a0a1]" : "text-[#6f625c]"
+                      )}
+                    >
+                      {s.branch || "Vadodara"}
+                    </p>
+                  </div>
+                  {s.role === "sports" && canGirlsDeleteOnlyEditSports(s.gender, s.branch) && (
+                    <Link
+                      href="/register/edit"
+                      onClick={() => onOpenChange(false)}
+                      className={cn(
+                        "no-print inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition active:scale-95",
+                        isDark
+                          ? "border-[#5d393c] bg-[#2a1718] text-amber-200 hover:bg-[#3a2224]"
+                          : "border-[#901c20]/30 bg-[#901c20]/10 text-[#901c20] hover:bg-[#901c20]/15"
+                      )}
+                      style={{ textDecoration: "none" }}
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>Edit Sports</span>
+                    </Link>
                   )}
-                >
-                  {fullName(s) || "SMJVIAN"}
-                </p>
-                <p
-                  className={cn(
-                    "mt-0.5 text-sm",
-                    isDark ? "text-[#b4a0a1]" : "text-[#6f625c]"
-                  )}
-                >
-                  {s.branch || "Vadodara"}
-                </p>
+                </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <span
                     className={cn(
