@@ -224,10 +224,22 @@ export function RacketScorerSection({
   const activeSet: RacketSetEntry = racket.sets[effectiveSetIdx] ?? racket.sets[0];
   const maxPlayers = activeSet.format === "Doubles" ? 2 : 1;
 
+  const currentRoundGameIdx = (isTableTennis ? activeGameIdx : activeSetIdx) as 0 | 1 | 2;
+
   const isPlayerBlockedByMinThreeRule = React.useCallback(
     (side: "team1" | "team2", playerName: string, targetGameIdx: 0 | 1 | 2): string | null => {
-      if (!isTableTennis) return null;
       const key = side === "team1" ? "team1Players" : "team2Players";
+      if (!isTableTennis) {
+        const s1Names = (racket.sets[0]?.[key] ?? []).map((p) => p.name);
+        const s3Names = (racket.sets[2]?.[key] ?? []).map((p) => p.name);
+        if (targetGameIdx === 0 && s3Names.includes(playerName)) {
+          return "Same player cannot play both Singles (Round 1 & Round 3). Each player can play 1 Singles and 1 Doubles.";
+        }
+        if (targetGameIdx === 2 && s1Names.includes(playerName)) {
+          return "Same player cannot play both Singles (Round 1 & Round 3). Each player can play 1 Singles and 1 Doubles.";
+        }
+        return null;
+      }
       const g1Names = (racket.sets[0]?.[key] ?? []).map((p) => p.name);
       const g2Names = (racket.sets[3]?.[key] ?? []).map((p) => p.name);
       const g3Names = (racket.sets[6]?.[key] ?? []).map((p) => p.name);
@@ -282,16 +294,18 @@ export function RacketScorerSection({
         });
         return;
       }
-      if (isTableTennis) {
-        const violation = isPlayerBlockedByMinThreeRule(side, player.name, activeGameIdx);
-        if (violation) {
-          toast({
-            title: "Minimum 3 Players Rule",
-            description: violation,
-            variant: "destructive",
-          });
-          return;
-        }
+      const violation = isPlayerBlockedByMinThreeRule(
+        side,
+        player.name,
+        currentRoundGameIdx
+      );
+      if (violation) {
+        toast({
+          title: isTableTennis ? "Minimum 3 Players Rule" : "One Singles Per Player",
+          description: violation,
+          variant: "destructive",
+        });
+        return;
       }
       nextPlayers = [...cur, player];
     }
@@ -489,7 +503,15 @@ export function RacketScorerSection({
             <option value={match.team2Name}>{match.team2Name}</option>
           </select>
           <select
-            value={racket.tossDecision === "side" && isTableTennis ? "receive" : (racket.tossDecision || "serve")}
+            value={
+              isTableTennis
+                ? racket.tossDecision === "side"
+                  ? "receive"
+                  : racket.tossDecision || "serve"
+                : racket.tossDecision === "side"
+                  ? "side"
+                  : "serve"
+            }
             onChange={(e) =>
               updateRacket((p) => ({
                 ...p,
@@ -498,9 +520,12 @@ export function RacketScorerSection({
             }
             className="rounded-lg border border-fest-border bg-white px-2.5 py-1.5 text-xs font-semibold text-fest-deep"
           >
-            <option value="serve">Serve</option>
-            <option value="receive">{isTableTennis ? "Court / Receive" : "Receive"}</option>
-            {!isTableTennis && <option value="side">Chose Court Side</option>}
+            <option value="serve">{isTableTennis ? "Serve" : "Elected to Serve"}</option>
+            {isTableTennis ? (
+              <option value="receive">Court / Receive</option>
+            ) : (
+              <option value="side">Chose Court Side</option>
+            )}
           </select>
           <button
             type="button"
@@ -696,7 +721,11 @@ export function RacketScorerSection({
                   {verified.map((p) => {
                     const isPicked = selected.some((s) => s.name === p.name);
                     const blockedReason = !isPicked
-                      ? isPlayerBlockedByMinThreeRule(side, p.name, activeGameIdx)
+                      ? isPlayerBlockedByMinThreeRule(
+                          side,
+                          p.name,
+                          currentRoundGameIdx
+                        )
                       : null;
                     return (
                       <button

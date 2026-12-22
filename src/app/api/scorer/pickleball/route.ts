@@ -86,6 +86,25 @@ export async function PUT(request: Request) {
       return Response.json({ error: "Forbidden sport" }, { status: 403 });
     }
 
+    // Enforce 1 Singles + 1 Doubles max per player (no player in both Round 1 & Round 3 Singles)
+    const r1 = body.pickleball.rounds[0];
+    const r3 = body.pickleball.rounds[2];
+    if (r1 && r3) {
+      for (const side of ["team1Players", "team2Players"] as const) {
+        const s1Names = new Set(r1[side].map((p) => p.name));
+        for (const p of r3[side]) {
+          if (s1Names.has(p.name)) {
+            return Response.json(
+              {
+                error: `${p.name} cannot play both Singles rounds (Round 1 & Round 3). Each player can play 1 Singles and 1 Doubles match.`,
+              },
+              { status: 400 }
+            );
+          }
+        }
+      }
+    }
+
     const matchKey = buildMatchKey(
       body.division,
       lookup.sport,

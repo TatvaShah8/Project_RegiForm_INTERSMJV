@@ -27,8 +27,9 @@ const eventSchema = z.object({
   half: z.union([z.literal(1), z.literal(2)]),
   minute: z.number().int().min(0).max(120),
   team: z.enum(["team1", "team2"]),
-  type: z.enum(["goal", "yellow", "red"]),
+  type: z.enum(["goal", "yellow", "red", "sub"]),
   playerName: z.string().trim().max(100).optional(),
+  playerOutName: z.string().trim().max(100).optional(),
 });
 
 const penaltyKickSchema = z.object({
@@ -74,6 +75,8 @@ const putFootballSchema = z.object({
     team1Penalties: z.number().int().min(0).max(30),
     team2Penalties: z.number().int().min(0).max(30),
     winner: z.enum(["team1", "team2", "draw"]).optional(),
+    bestDefender: z.string().trim().max(100).optional(),
+    bestGoalkeeper: z.string().trim().max(100).optional(),
     summaryNote: z.string().trim().max(240).optional(),
     team1VerifiedPlayers: z.array(playerSchema).max(15),
     team2VerifiedPlayers: z.array(playerSchema).max(15),

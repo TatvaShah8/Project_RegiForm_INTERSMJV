@@ -444,6 +444,20 @@ export function CricketScorerSection({
     }
 
     const bowlerStat = activeInnings.bowlers.find((b) => b.name === bowler);
+    if (activeInnings.legalBalls > 0 && activeInnings.legalBalls % 6 === 0) {
+      const completedOverNo = activeInnings.legalBalls / 6;
+      const prevOverBowler = activeInnings.oversLog?.find(
+        (o) => o.overNo === completedOverNo
+      )?.bowler;
+      if (prevOverBowler && prevOverBowler === bowler) {
+        toast({
+          title: "BOWLER MUST CHANGE",
+          description: `${bowler} bowled Over ${completedOverNo} and cannot bowl two consecutive overs.`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
     const allowedBowlerOvers = getBowlerAllowedMaxOvers(
       activeInnings.bowlers,
       bowler,
@@ -601,17 +615,23 @@ export function CricketScorerSection({
         runs: (nextInn.partnership?.runs ?? 0) + totalRunsAdded,
         balls: (nextInn.partnership?.balls ?? 0) + (isLegal ? 1 : 0),
       };
-      // Rotate strike on odd runs
+      // Rotate strike on odd runs (1, 3, 5, etc.)
       if (opts.batRuns % 2 === 1 && nonStriker) {
         nextInn.currentStriker = nonStriker;
         nextInn.currentNonStriker = striker;
       }
-      // Rotate strike at end of legal over
-      if (isLegal && nextInn.legalBalls % 6 === 0 && nextInn.currentNonStriker) {
-        const sNow = nextInn.currentStriker;
-        nextInn.currentStriker = nextInn.currentNonStriker;
+    }
+
+    // At the end of every legal over: rotate strike and require a new bowler
+    const overJustCompleted = isLegal && nextInn.legalBalls % 6 === 0;
+    if (overJustCompleted) {
+      const sNow = nextInn.currentStriker;
+      const nsNow = nextInn.currentNonStriker;
+      if (sNow || nsNow) {
+        nextInn.currentStriker = nsNow;
         nextInn.currentNonStriker = sNow;
       }
+      nextInn.currentBowler = undefined;
     }
 
     // Update Over-by-Over summary
@@ -672,6 +692,16 @@ export function CricketScorerSection({
     setWicketMode(false);
     setFielderName("");
     setRunOutBatter("striker");
+    if (
+      overJustCompleted &&
+      nextInn.legalBalls < totalOvers * 6 &&
+      nextMatchState !== "completed"
+    ) {
+      toast({
+        title: `OVER ${currentOverNo} COMPLETE`,
+        description: "Strike rotated. Select a new bowler for the next over.",
+      });
+    }
   };
 
   const applySubPenalty = (awardTo: "batting" | "bowling") => {
@@ -1155,10 +1185,21 @@ export function CricketScorerSection({
                   bowlingPattern
                 );
                 const maxed = (bStat?.legalBalls ?? 0) >= allowedMax * 6;
+                const prevOverBowler =
+                  activeInnings.legalBalls > 0 && activeInnings.legalBalls % 6 === 0
+                    ? activeInnings.oversLog?.find(
+                        (o) => o.overNo === activeInnings.legalBalls / 6
+                      )?.bowler
+                    : undefined;
+                const bowledLastOver = prevOverBowler === p.name;
                 return (
-                  <option key={`${p.name}-${i}`} value={p.name} disabled={maxed}>
+                  <option
+                    key={`${p.name}-${i}`}
+                    value={p.name}
+                    disabled={maxed || bowledLastOver}
+                  >
                     {p.name} ({formatBallsToOvers(bStat?.legalBalls ?? 0)}/{allowedMax} ov)
-                    {maxed ? " [MAXED]" : ""}
+                    {maxed ? " [MAXED]" : bowledLastOver ? " [LAST OV]" : ""}
                   </option>
                 );
               })}

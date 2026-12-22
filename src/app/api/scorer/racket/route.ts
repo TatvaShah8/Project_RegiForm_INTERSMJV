@@ -86,6 +86,26 @@ export async function PUT(request: Request) {
       return Response.json({ error: "Unsupported racket sport" }, { status: 400 });
     }
 
+    if (upperSport === "BADMINTON") {
+      const s1 = body.racket.sets[0];
+      const s3 = body.racket.sets[2];
+      if (s1 && s3) {
+        for (const side of ["team1Players", "team2Players"] as const) {
+          const s1Names = new Set(s1[side].map((p) => p.name));
+          for (const p of s3[side]) {
+            if (s1Names.has(p.name)) {
+              return Response.json(
+                {
+                  error: `${p.name} cannot play both Singles rounds (Round 1 & Round 3). Each player can play 1 Singles and 1 Doubles match.`,
+                },
+                { status: 400 }
+              );
+            }
+          }
+        }
+      }
+    }
+
     const matchKey = buildMatchKey(
       body.division,
       lookup.sport,

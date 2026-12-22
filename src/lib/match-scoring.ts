@@ -425,8 +425,9 @@ export interface FootballEvent {
   half: 1 | 2;
   minute: number;
   team: "team1" | "team2";
-  type: "goal" | "yellow" | "red";
+  type: "goal" | "yellow" | "red" | "sub";
   playerName?: string;
+  playerOutName?: string;
 }
 
 export interface FootballPenaltyKick {
@@ -457,6 +458,8 @@ export interface FootballScoreData {
   team1Penalties: number;
   team2Penalties: number;
   winner?: "team1" | "team2" | "draw";
+  bestDefender?: string;
+  bestGoalkeeper?: string;
   summaryNote?: string;
   team1VerifiedPlayers: MatchPlayerEntry[];
   team2VerifiedPlayers: MatchPlayerEntry[];

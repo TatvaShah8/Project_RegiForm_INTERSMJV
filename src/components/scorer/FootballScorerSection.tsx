@@ -65,6 +65,10 @@ export function FootballScorerSection({
   const [scanningPlayer, setScanningPlayer] = React.useState(false);
   const [selectedTeam1Player, setSelectedTeam1Player] = React.useState("");
   const [selectedTeam2Player, setSelectedTeam2Player] = React.useState("");
+  const [subOutTeam1, setSubOutTeam1] = React.useState("");
+  const [subInTeam1, setSubInTeam1] = React.useState("");
+  const [subOutTeam2, setSubOutTeam2] = React.useState("");
+  const [subInTeam2, setSubInTeam2] = React.useState("");
   const [penaltyShooter, setPenaltyShooter] = React.useState("");
   const [nowMs, setNowMs] = React.useState(() => Date.now());
 
@@ -311,6 +315,16 @@ export function FootballScorerSection({
       team === "team1"
         ? selectedTeam1Player || undefined
         : selectedTeam2Player || undefined;
+    if (type === "goal" && !playerName) {
+      toast({
+        title: "SELECT GOAL SCORER",
+        description: `Please select the ${
+          team === "team1" ? match.team1Name : match.team2Name
+        } player who scored the goal.`,
+        variant: "destructive",
+      });
+      return;
+    }
     const ev: FootballEvent = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       half: fb.currentHalf,
@@ -352,6 +366,54 @@ export function FootballScorerSection({
     });
   };
 
+  const handleSubstitute = (team: "team1" | "team2") => {
+    const outName = team === "team1" ? subOutTeam1 : subOutTeam2;
+    const inName = team === "team1" ? subInTeam1 : subInTeam2;
+    if (!outName || !inName) {
+      toast({
+        title: "SELECT BOTH PLAYERS",
+        description: "Pick both Player Out (Playing) and Player In (Bench).",
+        variant: "destructive",
+      });
+      return;
+    }
+    const playingKey = team === "team1" ? "team1Playing" : "team2Playing";
+    const verifiedKey = team === "team1" ? "team1VerifiedPlayers" : "team2VerifiedPlayers";
+    const currentPlaying = fb[playingKey] ?? [];
+    const verified = fb[verifiedKey] ?? [];
+    const inPlayer = verified.find((p) => p.name === inName);
+    if (!inPlayer) return;
+
+    const nextPlaying = currentPlaying.map((p) =>
+      p.name === outName ? inPlayer : p
+    );
+    const ev: FootballEvent = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      half: fb.currentHalf,
+      minute: elapsedHalfMin,
+      team,
+      type: "sub",
+      playerName: inPlayer.name,
+      playerOutName: outName,
+    };
+    commitFootball({
+      ...fb,
+      [playingKey]: nextPlaying,
+      events: [ev, ...fb.events],
+    });
+    if (team === "team1") {
+      setSubOutTeam1("");
+      setSubInTeam1("");
+    } else {
+      setSubOutTeam2("");
+      setSubInTeam2("");
+    }
+    toast({
+      title: "SUBSTITUTION RECORDED",
+      description: `${inPlayer.name} IN for ${outName}.`,
+    });
+  };
+
   const undoLastEvent = () => {
     if (fb.events.length === 0) return;
     const [last, ...rest] = fb.events;
@@ -359,6 +421,8 @@ export function FootballScorerSection({
     let t1H2 = fb.team1Half2;
     let t2H1 = fb.team2Half1;
     let t2H2 = fb.team2Half2;
+    let nextTeam1Playing = fb.team1Playing;
+    let nextTeam2Playing = fb.team2Playing;
     if (last.type === "goal") {
       if (last.team === "team1") {
         if (last.half === 1) t1H1 = Math.max(0, t1H1 - 1);
@@ -366,6 +430,23 @@ export function FootballScorerSection({
       } else {
         if (last.half === 1) t2H1 = Math.max(0, t2H1 - 1);
         else t2H2 = Math.max(0, t2H2 - 1);
+      }
+    } else if (last.type === "sub" && last.playerName && last.playerOutName) {
+      const verifiedKey =
+        last.team === "team1" ? "team1VerifiedPlayers" : "team2VerifiedPlayers";
+      const outPlayer = fb[verifiedKey].find(
+        (p) => p.name === last.playerOutName
+      );
+      if (outPlayer) {
+        if (last.team === "team1") {
+          nextTeam1Playing = fb.team1Playing.map((p) =>
+            p.name === last.playerName ? outPlayer : p
+          );
+        } else {
+          nextTeam2Playing = fb.team2Playing.map((p) =>
+            p.name === last.playerName ? outPlayer : p
+          );
+        }
       }
     }
     commitFootball({
@@ -376,6 +457,8 @@ export function FootballScorerSection({
       team2Half2: t2H2,
       team1Score: t1H1 + t1H2,
       team2Score: t2H1 + t2H2,
+      team1Playing: nextTeam1Playing,
+      team2Playing: nextTeam2Playing,
       events: rest,
     });
   };
@@ -702,7 +785,7 @@ export function FootballScorerSection({
                 onChange={(e) => t.setSelected(e.target.value)}
                 className="mb-2 w-full rounded-xl border border-fest-border bg-white px-2.5 py-2 text-xs font-semibold"
               >
-                <option value="">-- Optional: Tag Player --</option>
+                <option value="">-- Select Player (Required for Goal) --</option>
                 {t.players.map((p, idx) => (
                   <option key={`${p.name}-${idx}`} value={p.name}>
                     {p.name}
@@ -734,6 +817,82 @@ export function FootballScorerSection({
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Substitutions per Team */}
+        <div className="mb-4 grid gap-3 md:grid-cols-2">
+          {(
+            [
+              {
+                side: "team1" as const,
+                name: match.team1Name,
+                playing: fb.team1Playing,
+                verified: fb.team1VerifiedPlayers,
+                subOut: subOutTeam1,
+                setSubOut: setSubOutTeam1,
+                subIn: subInTeam1,
+                setSubIn: setSubInTeam1,
+              },
+              {
+                side: "team2" as const,
+                name: match.team2Name,
+                playing: fb.team2Playing,
+                verified: fb.team2VerifiedPlayers,
+                subOut: subOutTeam2,
+                setSubOut: setSubOutTeam2,
+                subIn: subInTeam2,
+                setSubIn: setSubInTeam2,
+              },
+            ]
+          ).map((t) => {
+            const bench = t.verified.filter(
+              (v) => !t.playing.some((p) => p.name === v.name)
+            );
+            return (
+              <div
+                key={`sub-${t.side}`}
+                className="rounded-xl border border-fest-border bg-slate-50 p-3"
+              >
+                <div className="mb-2 font-display text-xs uppercase text-fest-deep">
+                  Substitution — {t.name}
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <select
+                    value={t.subOut}
+                    onChange={(e) => t.setSubOut(e.target.value)}
+                    className="w-full rounded-xl border border-fest-border bg-white px-2.5 py-2 text-xs font-semibold"
+                  >
+                    <option value="">-- Player Out (Playing) --</option>
+                    {t.playing.map((p, idx) => (
+                      <option key={`out-${p.name}-${idx}`} value={p.name}>
+                        OUT: {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={t.subIn}
+                    onChange={(e) => t.setSubIn(e.target.value)}
+                    className="w-full rounded-xl border border-fest-border bg-white px-2.5 py-2 text-xs font-semibold"
+                  >
+                    <option value="">-- Player In (Bench) --</option>
+                    {bench.map((p, idx) => (
+                      <option key={`in-${p.name}-${idx}`} value={p.name}>
+                        IN: {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  disabled={!t.subOut || !t.subIn}
+                  onClick={() => handleSubstitute(t.side)}
+                  className="mt-2 w-full min-h-[38px] rounded-xl border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-900 disabled:opacity-40"
+                >
+                  Make Substitution
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -843,6 +1002,112 @@ export function FootballScorerSection({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* Post-Match Awards: Best Defender & Best Goalkeeper (shown after match is completed) */}
+        {fb.matchState === "completed" && (
+          <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50/70 p-3.5">
+            <div className="mb-2.5 font-display text-sm uppercase text-emerald-900">
+              Match Awards (Best Defender &amp; Best Goalkeeper)
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-emerald-800">
+                  Best Defender
+                </label>
+                <select
+                  value={fb.bestDefender ?? ""}
+                  onChange={(e) =>
+                    commitFootball({
+                      ...fb,
+                      bestDefender: e.target.value || undefined,
+                    })
+                  }
+                  className="mb-1.5 w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-2 text-xs font-semibold"
+                >
+                  <option value="">-- Select Best Defender --</option>
+                  {fb.team1VerifiedPlayers.length > 0 && (
+                    <optgroup label={match.team1Name}>
+                      {fb.team1VerifiedPlayers.map((p, idx) => (
+                        <option key={`bd1-${p.name}-${idx}`} value={p.name}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {fb.team2VerifiedPlayers.length > 0 && (
+                    <optgroup label={match.team2Name}>
+                      {fb.team2VerifiedPlayers.map((p, idx) => (
+                        <option key={`bd2-${p.name}-${idx}`} value={p.name}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+                <input
+                  type="text"
+                  value={fb.bestDefender ?? ""}
+                  onChange={(e) =>
+                    commitFootball({
+                      ...fb,
+                      bestDefender: e.target.value || undefined,
+                    })
+                  }
+                  placeholder="Or type Best Defender name..."
+                  className="w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-emerald-800">
+                  Best Goalkeeper
+                </label>
+                <select
+                  value={fb.bestGoalkeeper ?? ""}
+                  onChange={(e) =>
+                    commitFootball({
+                      ...fb,
+                      bestGoalkeeper: e.target.value || undefined,
+                    })
+                  }
+                  className="mb-1.5 w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-2 text-xs font-semibold"
+                >
+                  <option value="">-- Select Best Goalkeeper --</option>
+                  {fb.team1VerifiedPlayers.length > 0 && (
+                    <optgroup label={match.team1Name}>
+                      {fb.team1VerifiedPlayers.map((p, idx) => (
+                        <option key={`gk1-${p.name}-${idx}`} value={p.name}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {fb.team2VerifiedPlayers.length > 0 && (
+                    <optgroup label={match.team2Name}>
+                      {fb.team2VerifiedPlayers.map((p, idx) => (
+                        <option key={`gk2-${p.name}-${idx}`} value={p.name}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+                <input
+                  type="text"
+                  value={fb.bestGoalkeeper ?? ""}
+                  onChange={(e) =>
+                    commitFootball({
+                      ...fb,
+                      bestGoalkeeper: e.target.value || undefined,
+                    })
+                  }
+                  placeholder="Or type Best Goalkeeper name..."
+                  className="w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                />
+              </div>
             </div>
           </div>
         )}

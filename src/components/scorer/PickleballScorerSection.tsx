@@ -51,9 +51,14 @@ function makeGames(count: 1 | 3): PickleballGameScore[] {
   }));
 }
 
-function resolveGameWinner(p1: number, p2: number): "pending" | "team1" | "team2" {
-  if (p1 >= 11 && p1 - p2 >= 2) return "team1";
-  if (p2 >= 11 && p2 - p1 >= 2) return "team2";
+function resolveGameWinner(
+  p1: number,
+  p2: number,
+  format: "Singles" | "Doubles" = "Singles"
+): "pending" | "team1" | "team2" {
+  const targetPts = format === "Doubles" ? 21 : 11;
+  if (p1 >= targetPts && p1 - p2 >= 2) return "team1";
+  if (p2 >= targetPts && p2 - p1 >= 2) return "team2";
   return "pending";
 }
 
@@ -269,6 +274,18 @@ export function PickleballScorerSection({
         });
         return;
       }
+      if (activeRound.format === "Singles") {
+        const otherSinglesIdx = activeRoundIdx === 0 ? 2 : 0;
+        const otherSinglesPlayers = pickleball.rounds[otherSinglesIdx]?.[key] ?? [];
+        if (otherSinglesPlayers.some((p) => p.name === player.name)) {
+          toast({
+            title: "ONE SINGLES PER PLAYER",
+            description: `${player.name} is already playing Singles in Round ${otherSinglesIdx + 1}. Each player can play only 1 Singles and 1 Doubles match.`,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
       nextPlayers = [...cur, player];
     }
     updatePickleball((prev) => {
@@ -296,7 +313,7 @@ export function PickleballScorerSection({
             team1Points: p1,
             team2Points: p2,
             servingSide: delta > 0 ? side : g.servingSide,
-            winner: resolveGameWinner(p1, p2),
+            winner: resolveGameWinner(p1, p2, r.format),
           };
         });
         const rWinner = resolveRoundWinner(games, prev.gamesPerRound);
@@ -425,23 +442,47 @@ export function PickleballScorerSection({
               <option value={match.team2Name}>{match.team2Name}</option>
             </select>
             <select
-              value={pickleball.tossDecision || "serve"}
+              value={pickleball.tossDecision === "side" ? "side" : "serve"}
               onChange={(e) =>
                 updatePickleball((p) => ({
                   ...p,
-                  tossDecision: e.target.value as "serve" | "receive" | "side",
+                  tossDecision: e.target.value as "serve" | "side",
                 }))
               }
               className="rounded-lg border border-fest-border bg-white px-2.5 py-1.5 text-xs font-semibold text-fest-deep"
             >
               <option value="serve">Elected to Serve</option>
-              <option value="receive">Elected to Receive</option>
               <option value="side">Chose Court Side</option>
             </select>
             <button
               type="button"
               disabled={saving}
-              onClick={() => savePickleballState({ ...match, pickleball: pickleball })}
+              onClick={() => {
+                const winnerSide: "team1" | "team2" =
+                  pickleball.tossWinner === match.team2Name ? "team2" : "team1";
+                const otherSide: "team1" | "team2" =
+                  winnerSide === "team1" ? "team2" : "team1";
+                const decision = pickleball.tossDecision === "side" ? "side" : "serve";
+                const initialServe: "team1" | "team2" = pickleball.tossWinner
+                  ? decision === "serve"
+                    ? winnerSide
+                    : otherSide
+                  : "team1";
+                const next = updatePickleball((prev) => ({
+                  ...prev,
+                  matchState: prev.matchState === "upcoming" ? "toss" : prev.matchState,
+                  tossDecision: decision,
+                  rounds: prev.rounds.map((r) => ({
+                    ...r,
+                    games: r.games.map((g) =>
+                      g.team1Points === 0 && g.team2Points === 0 && g.winner === "pending"
+                        ? { ...g, servingSide: initialServe }
+                        : g
+                    ),
+                  })),
+                }));
+                void savePickleballState({ ...match, pickleball: next });
+              }}
               className="rounded-lg bg-fest-orange px-3 py-1.5 font-mono text-xs font-bold text-white"
             >
               Save Toss
@@ -580,15 +621,31 @@ export function PickleballScorerSection({
                 <div className="flex flex-wrap gap-1.5">
                   {verified.map((p) => {
                     const isPicked = selected.some((s) => s.name === p.name);
+                    const otherSinglesIdx = activeRoundIdx === 0 ? 2 : 0;
+                    const key = side === "team1" ? "team1Players" : "team2Players";
+                    const blockedByOtherSingles =
+                      !isPicked &&
+                      activeRound.format === "Singles" &&
+                      (pickleball.rounds[otherSinglesIdx]?.[key] ?? []).some(
+                        (s) => s.name === p.name
+                      );
                     return (
                       <button
                         key={p.name}
                         type="button"
+                        disabled={blockedByOtherSingles}
+                        title={
+                          blockedByOtherSingles
+                            ? `Already playing Singles in Round ${otherSinglesIdx + 1}`
+                            : undefined
+                        }
                         onClick={() => togglePlayerInRound(side, p)}
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
                           isPicked
                             ? "bg-fest-orange text-white"
-                            : "border border-fest-border bg-fest-cream/40 text-fest-deep"
+                            : blockedByOtherSingles
+                              ? "border border-slate-200 bg-slate-100 text-slate-400 line-through"
+                              : "border border-fest-border bg-fest-cream/40 text-fest-deep"
                         }`}
                       >
                         <UserCheck className="h-3 w-3" />
@@ -608,7 +665,8 @@ export function PickleballScorerSection({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="font-display text-base uppercase text-fest-deep">
-              Round {activeRound.roundNo} ({activeRound.format}) — 11 Pts (Win by 2)
+              Round {activeRound.roundNo} ({activeRound.format}) —{" "}
+              {activeRound.format === "Doubles" ? "21 Pts" : "11 Pts"} (Win by 2)
             </span>
           </div>
           {activeRound.games.length > 1 && (

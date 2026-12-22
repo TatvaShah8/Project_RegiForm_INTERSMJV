@@ -393,6 +393,50 @@ export function MatchScorerDashboard() {
     [getToken, match, scanTargetTeam, scanningPlayer, toast, unlockedCode]
   );
 
+  const getMatchVerifiedPlayers = React.useCallback(
+    (m: MatchCenterRecord): MatchPlayerEntry[] => {
+      const sp = m.sport.trim().toUpperCase();
+      if (sp === "CHESS") {
+        return [...(m.chess?.team1VerifiedPlayers ?? []), ...(m.chess?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "CARROM") {
+        return [...(m.carrom?.team1VerifiedPlayers ?? []), ...(m.carrom?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "TUG OF WAR") {
+        return [...(m.tugOfWar?.team1VerifiedPlayers ?? []), ...(m.tugOfWar?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "FOOTBALL") {
+        return [...(m.football?.team1VerifiedPlayers ?? []), ...(m.football?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "PICKLE BALL") {
+        return [...(m.pickleball?.team1VerifiedPlayers ?? []), ...(m.pickleball?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "THROW BALL") {
+        return [...(m.throwball?.team1VerifiedPlayers ?? []), ...(m.throwball?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "TABLE TENNIS") {
+        return [...(m.tableTennis?.team1VerifiedPlayers ?? []), ...(m.tableTennis?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "BADMINTON") {
+        return [...(m.badminton?.team1VerifiedPlayers ?? []), ...(m.badminton?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "VOLLEYBALL") {
+        return [...(m.volleyball?.team1VerifiedPlayers ?? []), ...(m.volleyball?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "KHO-KHO" || sp === "KHO KHO") {
+        return [...(m.khoKho?.team1VerifiedPlayers ?? []), ...(m.khoKho?.team2VerifiedPlayers ?? [])];
+      }
+      if (sp === "CRICKET") {
+        return [
+          ...(m.cricket?.team1Playing ?? []),
+          ...(m.cricket?.team2Playing ?? []),
+        ];
+      }
+      return [];
+    },
+    []
+  );
+
   const getCurrentVerifiedCount = React.useCallback(
     (m: MatchCenterRecord, team: "team1" | "team2"): number => {
       const sp = m.sport.trim().toUpperCase();
@@ -453,6 +497,20 @@ export function MatchScorerDashboard() {
         if (!res.ok || !data.ok) {
           throw new Error(data.error || "Player pass lookup failed");
         }
+        const scannedName = String(data.details?.name ?? "").trim().toLowerCase();
+        const alreadyInMatch =
+          Boolean(scannedName) &&
+          getMatchVerifiedPlayers(match).some(
+            (p) => p.name.trim().toLowerCase() === scannedName
+          );
+        if (alreadyInMatch) {
+          toast({
+            title: "ALREADY SCANNED IN THIS MATCH",
+            description: `${data.details.name} has already scanned their pass in this game and cannot scan again.`,
+            variant: "destructive",
+          });
+          return;
+        }
         setPendingScan({
           rawCode: cleaned,
           registeredForSport: Boolean(data.registeredForSport),
@@ -469,7 +527,17 @@ export function MatchScorerDashboard() {
         setLookingUpPlayer(false);
       }
     },
-    [getCurrentVerifiedCount, getToken, lookingUpPlayer, match, pendingScan, scanTargetTeam, toast, unlockedCode]
+    [
+      getCurrentVerifiedCount,
+      getMatchVerifiedPlayers,
+      getToken,
+      lookingUpPlayer,
+      match,
+      pendingScan,
+      scanTargetTeam,
+      toast,
+      unlockedCode,
+    ]
   );
 
   // Camera QR loop

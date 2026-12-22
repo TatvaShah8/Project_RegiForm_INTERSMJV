@@ -346,6 +346,28 @@ export function FootballMatchView({
           {fb.summaryNote && (
             <p className="mt-2 text-center text-xs text-slate-300">{fb.summaryNote}</p>
           )}
+
+          {fb.matchState === "completed" &&
+            (fb.bestDefender || fb.bestGoalkeeper) && (
+              <div className="mt-3 grid gap-2 border-t border-white/10 pt-3 sm:grid-cols-2">
+                {fb.bestDefender && (
+                  <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-center text-xs text-amber-200">
+                    <span className="font-mono text-[10px] uppercase text-amber-400">
+                      Best Defender
+                    </span>
+                    <div className="mt-0.5 font-bold text-white">{fb.bestDefender}</div>
+                  </div>
+                )}
+                {fb.bestGoalkeeper && (
+                  <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-center text-xs text-sky-200">
+                    <span className="font-mono text-[10px] uppercase text-sky-400">
+                      Best Goalkeeper
+                    </span>
+                    <div className="mt-0.5 font-bold text-white">{fb.bestGoalkeeper}</div>
+                  </div>
+                )}
+              </div>
+            )}
         </section>
 
         {/* Penalty Shootout Breakdown */}
@@ -412,10 +434,20 @@ export function FootballMatchView({
                       H{ev.half} · {ev.minute}&apos;
                     </span>
                     <span>
-                      {ev.type === "goal" ? "⚽ GOAL" : ev.type === "yellow" ? "🟨 YELLOW" : "🟥 RED"}
+                      {ev.type === "goal"
+                        ? "⚽ GOAL"
+                        : ev.type === "yellow"
+                          ? "🟨 YELLOW"
+                          : ev.type === "red"
+                            ? "🟥 RED"
+                            : "🔄 SUB"}
                     </span>
                     <span className="font-semibold text-fest-deep">
-                      {ev.playerName ? ev.playerName : "Team Event"}
+                      {ev.type === "sub"
+                        ? `${ev.playerName ?? "Sub"} (for ${ev.playerOutName ?? "Player"})`
+                        : ev.playerName
+                          ? ev.playerName
+                          : "Team Event"}
                     </span>
                   </div>
                   <span className="font-mono text-[11px] font-bold text-fest-label">

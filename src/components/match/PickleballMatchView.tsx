@@ -249,7 +249,10 @@ export function PickleballMatchView({
 
           {pickleball.tossWinner && (
             <p className="mt-3 border-t border-white/10 pt-3 text-center font-mono text-xs text-amber-300">
-              Toss: {pickleball.tossWinner} won &amp; chose to {pickleball.tossDecision || "serve"}
+              Toss: {pickleball.tossWinner} won &amp;{" "}
+              {pickleball.tossDecision === "side"
+                ? "chose court side"
+                : `elected to ${pickleball.tossDecision || "serve"}`}
             </p>
           )}
         </section>
@@ -263,7 +266,7 @@ export function PickleballMatchView({
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-display text-sm uppercase tracking-wide text-fest-deep">
-                  Round {r.roundNo} · {r.format}
+                  Round {r.roundNo} · {r.format} ({r.format === "Doubles" ? "21 Pts" : "11 Pts"})
                 </span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
