@@ -168,7 +168,7 @@ export function FoodAccessPanel({
         <Link
           href="/fd-5e8c-2a4f-food-counter-91mR4"
           target="_blank"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-fest-deep px-3.5 py-2 font-display text-xs uppercase tracking-wider text-fest-yellow"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--maroon)] px-3.5 py-2 font-display text-xs uppercase tracking-wider text-white"
         >
           Open Food Dashboard <ExternalLink className="h-3.5 w-3.5" />
         </Link>

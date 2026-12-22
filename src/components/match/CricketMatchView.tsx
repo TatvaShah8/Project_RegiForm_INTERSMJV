@@ -167,10 +167,10 @@ export function CricketMatchView({
     activeTeamTab === "team1"
       ? (cricket.team1Playing && cricket.team1Playing.length > 0
           ? cricket.team1Playing
-          : cricket.team1Players ?? [])
+          : [])
       : (cricket.team2Playing && cricket.team2Playing.length > 0
           ? cricket.team2Playing
-          : cricket.team2Players ?? []);
+          : []);
   const activeTeamName =
     activeTeamTab === "team1" ? match.team1Name : match.team2Name;
 

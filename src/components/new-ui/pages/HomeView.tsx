@@ -77,13 +77,9 @@ export function HomeView() {
               <span className="line accent">YOUTH</span>
               <span className="line outline">FESTIVAL</span>
             </h1>
-            <p className="hero-sub">
-              Eleven sports. Eight hostel branches. Boys (80 fixtures) and Girls (54 fixtures) across three days in Vadodara.
-            </p>
-            <CategoryNotice />
             <div className="hero-actions">
               <button type="button" className="btn btn-primary" onClick={() => navigate('fixtures')}>
-                Fixtures
+                Matches
               </button>
               <button type="button" className="btn btn-ghost-hero" onClick={() => navigate('rules')}>
                 Rules
@@ -92,20 +88,6 @@ export function HomeView() {
           </div>
 
           <div className="hero-aside">
-            <div className="hero-crest">
-              <img
-                className="hero-crest-img"
-                src="/assets/inter-smjv-logo.jpg"
-                alt="Shri Mahavira Jaina Vidyalaya — SMJV YOUTH FESTIVAL 2026 Vadodara official crest"
-                width={84}
-                height={84}
-              />
-              <div className="hero-crest-copy">
-                <span className="hero-crest-eyebrow">Official Crest · Est. 1915</span>
-                <strong className="hero-crest-title">Shri Mahavira Jaina Vidyalaya</strong>
-              </div>
-            </div>
-
             <div className="hero-countdown" role="group" aria-label="Schedule clock">
               <span className="countdown-chip-label">Schedule clock · IST</span>
               <div className="hero-countdown-tiles" suppressHydrationWarning>

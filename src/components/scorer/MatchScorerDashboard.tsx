@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
+  AlertTriangle,
   Camera,
   CameraOff,
   CheckCircle2,
@@ -21,7 +22,15 @@ import {
   Trash2,
   Trophy,
   UserCheck,
+  XCircle,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import jsQR from "@/lib/jsqr";
 import { auth } from "@/lib/firebase";
 import { NewUiShell } from "@/components/new-ui/NewUiShell";
@@ -50,6 +59,7 @@ import {
   buildMatchSlug,
   buildMatchUrl,
   computeChessTotals,
+  computeClockRemainingSec,
   parseVsTeams,
   type ChessBoardResult,
   type ChessMatchState,
@@ -110,6 +120,21 @@ export function MatchScorerDashboard() {
   const streamRef = React.useRef<MediaStream | null>(null);
   const lastScanRef = React.useRef<{ code: string; at: number }>({ code: "", at: 0 });
   const [cameraOn, setCameraOn] = React.useState(false);
+  const [lookingUpPlayer, setLookingUpPlayer] = React.useState(false);
+  const [pendingScan, setPendingScan] = React.useState<{
+    rawCode: string;
+    registeredForSport: boolean;
+    sportWarning?: string;
+    details: {
+      name: string;
+      grNo: string;
+      passNo: string;
+      branch: string;
+      gender: string;
+      sports: string[];
+      photoUrl?: string;
+    };
+  } | null>(null);
   const [nowMs, setNowMs] = React.useState(() => Date.now());
 
   const getToken = React.useCallback(async () => {
@@ -205,12 +230,15 @@ export function MatchScorerDashboard() {
     };
   }, [division, scorer, sportType]);
 
-  // Tick local clock while running
+  // Tick local clock while match or any board clock is running
   React.useEffect(() => {
-    if (match?.chess?.clockStatus !== "running") return;
+    const anyBoardRunning = match?.chess?.boards?.some(
+      (b) => b.clockStatus === "running"
+    );
+    if (match?.chess?.clockStatus !== "running" && !anyBoardRunning) return;
     const t = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [match?.chess?.clockStatus]);
+  }, [match?.chess?.clockStatus, match?.chess?.boards]);
 
   const stopCamera = React.useCallback(() => {
     if (streamRef.current) {
@@ -364,6 +392,53 @@ export function MatchScorerDashboard() {
     [getToken, match, scanTargetTeam, scanningPlayer, toast, unlockedCode]
   );
 
+  const previewAndConfirmScan = React.useCallback(
+    async (rawCode: string) => {
+      const cleaned = rawCode.trim();
+      if (!cleaned || !match || !unlockedCode || lookingUpPlayer) return;
+      setLookingUpPlayer(true);
+      try {
+        const token = await getToken();
+        const res = await fetch("/api/scorer/verify-player", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            division: match.division,
+            sport: match.sport,
+            matchSlug: match.matchSlug,
+            code: unlockedCode,
+            team: scanTargetTeam,
+            passId: cleaned,
+            preview: true,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Player pass lookup failed");
+        }
+        stopCamera();
+        setPendingScan({
+          rawCode: cleaned,
+          registeredForSport: Boolean(data.registeredForSport),
+          sportWarning: data.sportWarning,
+          details: data.details,
+        });
+      } catch (err) {
+        toast({
+          title: "SCAN FAILED",
+          description: err instanceof Error ? err.message : "Could not read pass",
+          variant: "destructive",
+        });
+      } finally {
+        setLookingUpPlayer(false);
+      }
+    },
+    [getToken, lookingUpPlayer, match, scanTargetTeam, toast, unlockedCode]
+  );
+
   // Camera QR loop
   React.useEffect(() => {
     if (!cameraOn) return;
@@ -381,7 +456,7 @@ export function MatchScorerDashboard() {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
           const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const code = jsQR(img.data, canvas.width, canvas.height, {
-            inversionAttempts: "dontInvert",
+            inversionAttempts: "attemptBoth",
           });
           if (code?.data) {
             const now = Date.now();
@@ -390,23 +465,7 @@ export function MatchScorerDashboard() {
               now - lastScanRef.current.at > 3000
             ) {
               lastScanRef.current = { code: code.data, at: now };
-              if (
-                (sportType === "TUG OF WAR" ||
-                  sportType === "CRICKET" ||
-                  sportType === "CARROM" ||
-                  sportType === "FOOTBALL" ||
-                  sportType === "PICKLE BALL" ||
-                  sportType === "THROW BALL" ||
-                  sportType === "TABLE TENNIS" ||
-                  sportType === "BADMINTON" ||
-                  sportType === "VOLLEYBALL" ||
-                  sportType === "KHO-KHO") &&
-                customScanHandlerRef.current
-              ) {
-                customScanHandlerRef.current(code.data);
-              } else {
-                handleScanPlayer(code.data);
-              }
+              void previewAndConfirmScan(code.data);
             }
           }
         }
@@ -418,28 +477,53 @@ export function MatchScorerDashboard() {
       active = false;
       cancelAnimationFrame(rafId);
     };
-  }, [cameraOn, handleScanPlayer, sportType]);
+  }, [cameraOn, previewAndConfirmScan]);
 
   const startCamera = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: false,
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      toast({
+        title: "CAMERA UNAVAILABLE",
+        description: "Camera access requires HTTPS or localhost. Use manual Pass ID / GR input below.",
+        variant: "destructive",
       });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+      return;
+    }
+    try {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
       }
+      streamRef.current = stream;
       setCameraOn(true);
     } catch {
       toast({
         title: "CAMERA UNAVAILABLE",
-        description: "Use the manual Pass ID / GR input below.",
+        description: "Allow camera permission or use the manual Pass ID / GR input below.",
         variant: "destructive",
       });
     }
   };
+
+  // Attach MediaStream after <video> mounts into the DOM when cameraOn becomes true
+  React.useEffect(() => {
+    if (!cameraOn) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+    }
+    video.setAttribute("playsinline", "true");
+    void video.play().catch(() => {});
+  }, [cameraOn]);
 
   const saveChessState = async (nextMatch?: MatchCenterRecord) => {
     const target = nextMatch ?? match;
@@ -526,6 +610,50 @@ export function MatchScorerDashboard() {
     const nextMatch = { ...match, chess: nextChess };
     setMatch(nextMatch);
     saveChessState(nextMatch);
+  };
+
+  const handleBoardClockAction = (
+    boardIdx: number,
+    action: "start" | "pause" | "reset"
+  ) => {
+    if (!match?.chess) return;
+    const boards = match.chess.boards.map((b, i) => {
+      if (i !== boardIdx) return b;
+      const rem = computeClockRemainingSec(b, nowMs, 1200);
+      if (action === "start") {
+        return {
+          ...b,
+          clockStatus: "running" as const,
+          clockStartedAt: new Date().toISOString(),
+          clockDurationSec: b.clockDurationSec || 1200,
+          clockRemainingSec: b.clockStatus === "paused" ? rem : b.clockDurationSec || 1200,
+        };
+      }
+      if (action === "pause") {
+        return {
+          ...b,
+          clockStatus: "paused" as const,
+          clockRemainingSec: rem,
+        };
+      }
+      return {
+        ...b,
+        clockStatus: "idle" as const,
+        clockStartedAt: undefined,
+        clockDurationSec: 1200,
+        clockRemainingSec: 1200,
+      };
+    });
+    const nextMatch: MatchCenterRecord = {
+      ...match,
+      chess: {
+        ...match.chess,
+        matchState: action === "start" ? "live" : match.chess.matchState,
+        boards,
+      },
+    };
+    setMatch(nextMatch);
+    void saveChessState(nextMatch);
   };
 
   if (authLoading || checkingAccess) {
@@ -670,7 +798,7 @@ export function MatchScorerDashboard() {
   return (
     <NewUiShell hideFooter>
       <div className="w-full overflow-x-hidden pb-16">
-      <main className="mx-auto w-full max-w-5xl space-y-4 px-3 pt-4 sm:space-y-5 sm:px-4 sm:pt-5">
+      <main className="smjv-scorer-portal mx-auto w-full max-w-5xl space-y-4 px-3 pt-4 sm:space-y-5 sm:px-4 sm:pt-5">
         {/* Step 1: Select Match + Enter 6-Digit Code */}
         <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -695,71 +823,74 @@ export function MatchScorerDashboard() {
             )}
           </div>
 
-          <form onSubmit={handleUnlockMatch} className="grid grid-cols-1 gap-3 md:grid-cols-[175px_minmax(0,1fr)_170px_auto]">
+          <form onSubmit={handleUnlockMatch} className="grid grid-cols-1 gap-3 md:grid-cols-[120px_170px_minmax(0,1fr)_160px_auto]">
             <select
-              value={`${division}:${sportType}`}
+              value={division}
               onChange={(e) => {
-                const [div, sp] = e.target.value.split(":") as [
-                  DivisionScope,
-                  "CHESS" | "CARROM" | "TUG OF WAR" | "CRICKET" | "FOOTBALL" | "PICKLE BALL" | "THROW BALL" | "TABLE TENNIS" | "BADMINTON" | "VOLLEYBALL" | "KHO-KHO",
-                ];
-                setDivision(div);
-                setSportType(sp);
+                const nextDiv = e.target.value as DivisionScope;
+                setDivision(nextDiv);
+                const allowedSports: Array<
+                  "CHESS" | "CARROM" | "TUG OF WAR" | "CRICKET" | "FOOTBALL" | "PICKLE BALL" | "THROW BALL" | "TABLE TENNIS" | "BADMINTON" | "VOLLEYBALL" | "KHO-KHO"
+                > = nextDiv === "boys"
+                  ? ["CHESS", "CARROM", "PICKLE BALL", "TABLE TENNIS", "BADMINTON", "CRICKET", "FOOTBALL", "VOLLEYBALL"]
+                  : ["CHESS", "CARROM", "PICKLE BALL", "TABLE TENNIS", "BADMINTON", "CRICKET", "TUG OF WAR", "THROW BALL", "KHO-KHO"];
+                const permitted = allowedSports.filter((sp) => canAccessSport(scorer, sp));
+                if (!permitted.includes(sportType) && permitted[0]) {
+                  setSportType(permitted[0]);
+                }
                 setUnlockedCode(null);
                 setMatch(null);
               }}
+              aria-label="Division"
               className="w-full min-w-0 rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-xs font-bold uppercase"
             >
-              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "CHESS") && (
-                <option value="boys:CHESS">Boys Chess</option>
+              {canAccessDivision(scorer, "boys") && <option value="boys">Boys</option>}
+              {canAccessDivision(scorer, "girls") && <option value="girls">Girls</option>}
+            </select>
+
+            <select
+              value={sportType}
+              onChange={(e) => {
+                setSportType(
+                  e.target.value as
+                    | "CHESS"
+                    | "CARROM"
+                    | "TUG OF WAR"
+                    | "CRICKET"
+                    | "FOOTBALL"
+                    | "PICKLE BALL"
+                    | "THROW BALL"
+                    | "TABLE TENNIS"
+                    | "BADMINTON"
+                    | "VOLLEYBALL"
+                    | "KHO-KHO"
+                );
+                setUnlockedCode(null);
+                setMatch(null);
+              }}
+              aria-label="Sport"
+              className="w-full min-w-0 rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-xs font-bold uppercase"
+            >
+              {canAccessSport(scorer, "CHESS") && <option value="CHESS">Chess</option>}
+              {canAccessSport(scorer, "CARROM") && <option value="CARROM">Carrom</option>}
+              {canAccessSport(scorer, "PICKLE BALL") && <option value="PICKLE BALL">Pickleball</option>}
+              {canAccessSport(scorer, "TABLE TENNIS") && <option value="TABLE TENNIS">Table Tennis</option>}
+              {canAccessSport(scorer, "BADMINTON") && <option value="BADMINTON">Badminton</option>}
+              {canAccessSport(scorer, "CRICKET") && <option value="CRICKET">Cricket</option>}
+              {division === "boys" && canAccessSport(scorer, "FOOTBALL") && (
+                <option value="FOOTBALL">Football</option>
               )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "CHESS") && (
-                <option value="girls:CHESS">Girls Chess</option>
+              {division === "boys" && canAccessSport(scorer, "VOLLEYBALL") && (
+                <option value="VOLLEYBALL">Volleyball</option>
               )}
-              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "CARROM") && (
-                <option value="boys:CARROM">Boys Carrom</option>
+              {division === "girls" && canAccessSport(scorer, "TUG OF WAR") && (
+                <option value="TUG OF WAR">Tug of War</option>
               )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "CARROM") && (
-                <option value="girls:CARROM">Girls Carrom</option>
+              {division === "girls" && canAccessSport(scorer, "THROW BALL") && (
+                <option value="THROW BALL">Throwball</option>
               )}
-              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "PICKLE BALL") && (
-                <option value="boys:PICKLE BALL">Boys Pickleball</option>
-              )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "PICKLE BALL") && (
-                <option value="girls:PICKLE BALL">Girls Pickleball</option>
-              )}
-              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "TABLE TENNIS") && (
-                <option value="boys:TABLE TENNIS">Boys Table Tennis</option>
-              )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "TABLE TENNIS") && (
-                <option value="girls:TABLE TENNIS">Girls Table Tennis</option>
-              )}
-              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "BADMINTON") && (
-                <option value="boys:BADMINTON">Boys Badminton</option>
-              )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "BADMINTON") && (
-                <option value="girls:BADMINTON">Girls Badminton</option>
-              )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "TUG OF WAR") && (
-                <option value="girls:TUG OF WAR">Girls Tug of War</option>
-              )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "THROW BALL") && (
-                <option value="girls:THROW BALL">Girls Throwball</option>
-              )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "KHO-KHO") && (
-                <option value="girls:KHO-KHO">Girls Kho-Kho</option>
-              )}
-              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "CRICKET") && (
-                <option value="boys:CRICKET">Boys Cricket</option>
-              )}
-              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "FOOTBALL") && (
-                <option value="boys:FOOTBALL">Boys Football</option>
-              )}
-              {canAccessDivision(scorer, "boys") && canAccessSport(scorer, "VOLLEYBALL") && (
-                <option value="boys:VOLLEYBALL">Boys Volleyball</option>
-              )}
-              {canAccessDivision(scorer, "girls") && canAccessSport(scorer, "CRICKET") && (
-                <option value="girls:CRICKET">Girls Cricket</option>
+              {division === "girls" && canAccessSport(scorer, "KHO-KHO") && (
+                <option value="KHO-KHO">Kho-Kho</option>
               )}
             </select>
 
@@ -999,7 +1130,7 @@ export function MatchScorerDashboard() {
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3 py-1.5 text-xs font-bold text-fest-yellow"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3 py-1.5 text-xs font-bold text-white"
                   >
                     <Camera className="h-3.5 w-3.5" /> Start Camera
                   </button>
@@ -1042,7 +1173,7 @@ export function MatchScorerDashboard() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!manualPassInput.trim()) return;
-                  handleScanPlayer(manualPassInput);
+                  void previewAndConfirmScan(manualPassInput);
                   setManualPassInput("");
                 }}
                 className="mb-4 flex flex-col gap-2 sm:flex-row"
@@ -1057,7 +1188,7 @@ export function MatchScorerDashboard() {
                 <button
                   type="submit"
                   disabled={scanningPlayer}
-                  className="w-full shrink-0 rounded-xl bg-fest-deep px-4 py-2.5 font-display text-xs uppercase text-fest-yellow sm:w-auto"
+                  className="w-full shrink-0 rounded-xl bg-[var(--maroon)] px-4 py-2.5 font-display text-xs uppercase text-white sm:w-auto"
                 >
                   {scanningPlayer ? "Checking..." : "Verify Player"}
                 </button>
@@ -1116,72 +1247,14 @@ export function MatchScorerDashboard() {
               </div>
             </section>
 
-            {/* Step 3: 20-Minute Match Clock & Stream */}
+            {/* Step 3: Match Status */}
             <section className="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="mb-2 flex items-center gap-2 font-display text-lg uppercase text-[var(--ink)]">
+                  <Trophy className="h-5 w-5 text-[var(--maroon)]" />
+                  3. Match Status (Auto-saves)
+                </h2>
                 <div>
-                  <h2 className="flex items-center gap-2 font-display text-lg uppercase text-[var(--ink)]">
-                    <Timer className="h-5 w-5 text-[var(--maroon)]" />
-                    3. 20-Minute Match Clock
-                  </h2>
-                  <p className="text-xs text-[var(--muted)]">
-                    Start when players start their board clocks (10 min per player = 20 min match window).
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-xl bg-slate-900 px-4 py-2 font-mono text-xl font-bold text-amber-300">
-                    {formatClock(getRemainingSec())}
-                  </span>
-                  {chess.clockStatus !== "running" ? (
-                    <button
-                      type="button"
-                      onClick={() => handleClockAction("start")}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white"
-                    >
-                      <Play className="h-3.5 w-3.5" /> Start Clock
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleClockAction("pause")}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white"
-                    >
-                      <Pause className="h-3.5 w-3.5" /> Pause
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleClockAction("reset")}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-xs font-semibold text-[var(--ink)]"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" /> Reset 20:00
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-4 grid gap-3 md:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[var(--muted)]">
-                    Live Stream URL (Auto-saves)
-                  </label>
-                  <input
-                    type="url"
-                    value={match.streamUrl ?? ""}
-                    onChange={(e) =>
-                      setMatch((prev) =>
-                        prev ? { ...prev, streamUrl: e.target.value } : prev
-                      )
-                    }
-                    onBlur={() => saveChessState()}
-                    placeholder="https://www.youtube.com/live/..."
-                    className="w-full rounded-xl border border-[var(--line)] px-3 py-2.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[var(--muted)]">
-                    Match Status (Auto-saves)
-                  </label>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(["upcoming", "live", "completed"] as ChessMatchState[]).map((st) => (
                       <button
@@ -1249,6 +1322,46 @@ export function MatchScorerDashboard() {
                               : "In Progress"}
                       </span>
                     </div>
+
+                    {/* Per-Board 20-Min Timer */}
+                    {(() => {
+                      const boardRem = computeClockRemainingSec(board, nowMs, 1200);
+                      const isBoardRunning = board.clockStatus === "running";
+                      return (
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--cream)] px-3 py-2">
+                          <span className="font-mono text-sm font-bold text-[var(--ink)] tabular-nums">
+                            {formatClock(boardRem)}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {isBoardRunning ? (
+                              <button
+                                type="button"
+                                onClick={() => handleBoardClockAction(idx, "pause")}
+                                className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white"
+                              >
+                                <Pause className="h-3 w-3" /> Pause
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleBoardClockAction(idx, "start")}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white"
+                              >
+                                <Play className="h-3 w-3" /> Start
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleBoardClockAction(idx, "reset")}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-white px-2 py-1 text-[11px] font-bold text-[var(--ink)]"
+                              title="Reset board clock to 20:00"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     <div className="mb-3 space-y-2 rounded-xl bg-slate-50 p-2.5 text-xs">
                       <div>
@@ -1342,7 +1455,7 @@ export function MatchScorerDashboard() {
                               }}
                               className={`min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-bold transition ${
                                 board.whiteSide === side
-                                  ? "border-fest-deep bg-fest-deep text-fest-yellow"
+                                  ? "border-[var(--maroon)] bg-[var(--maroon)] text-white"
                                   : "border-[var(--line)] bg-white text-[var(--muted)]"
                               }`}
                             >
@@ -1403,6 +1516,115 @@ export function MatchScorerDashboard() {
         )}
       </main>
       </div>
+
+      {/* Player Verification Confirmation Dialog */}
+      <Dialog
+        open={Boolean(pendingScan)}
+        onOpenChange={(open) => {
+          if (!open) setPendingScan(null);
+        }}
+      >
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md rounded-3xl border border-[var(--line)] bg-[var(--cream)] p-0 text-[var(--ink)] shadow-2xl overflow-hidden">
+          <DialogHeader className="bg-[var(--maroon)] px-5 py-3.5 text-[var(--on-maroon)]">
+            <DialogTitle className="font-display text-base uppercase tracking-wide">
+              Verify Player Pass
+            </DialogTitle>
+            <DialogDescription className="text-xs text-white/80">
+              Confirm player details before adding to{" "}
+              {scanTargetTeam === "team1" ? match?.team1Name : match?.team2Name}.
+            </DialogDescription>
+          </DialogHeader>
+
+          {pendingScan && (
+            <div className="space-y-4 p-5">
+              <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5">
+                {pendingScan.details.photoUrl ? (
+                  <img
+                    src={pendingScan.details.photoUrl}
+                    alt={pendingScan.details.name}
+                    className="h-20 w-20 shrink-0 rounded-2xl border-2 border-[var(--maroon)] object-cover"
+                  />
+                ) : (
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--maroon)] bg-[var(--cream)] font-display text-2xl text-[var(--maroon)]">
+                    {pendingScan.details.name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display text-lg uppercase leading-tight text-[var(--ink)] break-words">
+                    {pendingScan.details.name}
+                  </h3>
+                  <p className="mt-1 font-mono text-xs font-bold text-[var(--ink)]">
+                    GR No: {pendingScan.details.grNo}
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-[var(--muted)]">
+                    Hostel Branch: {pendingScan.details.branch}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3.5">
+                <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                  Registered Sports
+                </p>
+                {pendingScan.details.sports.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {pendingScan.details.sports.map((sp) => (
+                      <span
+                        key={sp}
+                        className="rounded-full border border-[var(--line)] bg-[var(--cream)] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--ink)]"
+                      >
+                        {sp}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--muted)]">No sports selected</p>
+                )}
+              </div>
+
+              {!pendingScan.registeredForSport && pendingScan.sportWarning && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span>{pendingScan.sportWarning}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPendingScan(null)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--card)] py-2.5 font-display text-xs uppercase tracking-wider text-[var(--ink)] transition hover:border-rose-400"
+                >
+                  <XCircle className="h-4 w-4 text-rose-600" />
+                  <span>Reject</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!pendingScan.registeredForSport}
+                  onClick={() => {
+                    const code = pendingScan.rawCode;
+                    setPendingScan(null);
+                    if (
+                      sportType !== "CHESS" &&
+                      customScanHandlerRef.current
+                    ) {
+                      customScanHandlerRef.current(code);
+                    } else {
+                      void handleScanPlayer(code);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 font-display text-xs uppercase tracking-wider text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Accept</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </NewUiShell>
   );
 }

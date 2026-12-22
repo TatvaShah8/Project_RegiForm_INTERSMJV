@@ -340,7 +340,7 @@ export function TugOfWarScorerSection({
             <button
               type="button"
               onClick={startCamera}
-              className="inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3 py-1.5 text-xs font-bold text-fest-yellow"
+              className="inline-flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3 py-1.5 text-xs font-bold text-white"
             >
               <Camera className="h-3.5 w-3.5" /> Start Camera
             </button>
@@ -398,7 +398,7 @@ export function TugOfWarScorerSection({
           <button
             type="submit"
             disabled={scanningPlayer}
-            className="w-full shrink-0 rounded-xl bg-fest-deep px-4 py-2.5 font-display text-xs uppercase text-fest-yellow sm:w-auto"
+            className="w-full shrink-0 rounded-xl bg-[var(--maroon)] px-4 py-2.5 font-display text-xs uppercase text-white sm:w-auto"
           >
             {scanningPlayer ? "Checking..." : "Verify Player"}
           </button>
@@ -512,7 +512,7 @@ export function TugOfWarScorerSection({
                   }}
                   className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-bold uppercase ${
                     tug.tossSideChoice === side
-                      ? "border-fest-deep bg-fest-deep text-fest-yellow"
+                      ? "border-[var(--maroon)] bg-[var(--maroon)] text-white"
                       : "border-fest-border bg-white text-fest-label"
                   }`}
                 >
@@ -520,22 +520,6 @@ export function TugOfWarScorerSection({
                 </button>
               ))}
             </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
-              Live Stream URL (Auto-saves)
-            </label>
-            <input
-              type="url"
-              value={match.streamUrl ?? ""}
-              onChange={(e) =>
-                setMatch((prev) => (prev ? { ...prev, streamUrl: e.target.value } : prev))
-              }
-              onBlur={() => void saveTugState(match)}
-              placeholder="https://www.youtube.com/live/..."
-              className="w-full rounded-xl border border-fest-border px-3 py-2.5 text-sm"
-            />
           </div>
 
           <div>

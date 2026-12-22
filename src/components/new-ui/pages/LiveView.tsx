@@ -7,6 +7,7 @@ import { CATEGORY_SPORTS, type SportId } from "@/data/new-ui/schedule.js";
 import { SPORTS_BY_ID } from "@/data/new-ui/sports";
 import { useAppState } from "@/components/new-ui/useAppState";
 import { CategoryNotice, MaroonMatchCard } from "@/components/new-ui/MatchComponents";
+import { getGoogleCalendarUrl } from "@/utils/new-ui/ics";
 import { formatAmPm, formatIstTimestamp, formatTimeRange, getMatchStatus, sortMatchesChronologically } from "@/utils/new-ui/time";
 
 export function LiveView() {
@@ -124,14 +125,28 @@ export function LiveView() {
               </p>
               {reminders.has(nextUpcoming.id) && (
                 <p className="caption" style={{ marginTop: '6px', color: 'var(--maroon)', fontWeight: 700 }}>
-                  Saved on this device. Alerts are not sent yet.
+                  Saved ·{' '}
+                  <a
+                    href={getGoogleCalendarUrl(nextUpcoming)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: 'var(--maroon)', textDecoration: 'underline', fontWeight: 700 }}
+                  >
+                    Open Google Calendar →
+                  </a>
                 </p>
               )}
               <div className="cluster" style={{ marginTop: '16px' }}>
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => toggleReminder(nextUpcoming.id)}
+                  onClick={() => {
+                    const wasSaved = reminders.has(nextUpcoming.id);
+                    toggleReminder(nextUpcoming.id);
+                    if (!wasSaved) {
+                      window.open(getGoogleCalendarUrl(nextUpcoming), '_blank', 'noopener,noreferrer');
+                    }
+                  }}
                 >
                   {reminders.has(nextUpcoming.id) ? 'Reminder saved' : 'Set reminder'}
                 </button>

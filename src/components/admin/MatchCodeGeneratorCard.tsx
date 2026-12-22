@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { KeyRound, RefreshCw, ExternalLink, Copy, Check } from "lucide-react";
+import { KeyRound, RefreshCw, ExternalLink, Copy, Check, Radio, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { buildMatchSlug, parseVsTeams } from "@/lib/match-scoring";
 import type { DivisionScope } from "@/lib/admin-access";
@@ -27,6 +27,8 @@ export function MatchCodeGeneratorCard({
   const [code, setCode] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  const [streamUrl, setStreamUrl] = React.useState("");
+  const [savingStream, setSavingStream] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -65,25 +67,71 @@ export function MatchCodeGeneratorCard({
   React.useEffect(() => {
     if (!selectedSlug) {
       setCode(null);
+      setStreamUrl("");
       return;
     }
     let active = true;
     getToken()
       .then((token) =>
-        fetch(
-          `/api/admin/scoring/code?division=${division}&sport=${encodeURIComponent(sportFilter)}&matchSlug=${encodeURIComponent(selectedSlug)}`,
-          { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
-        )
+        Promise.all([
+          fetch(
+            `/api/admin/scoring/code?division=${division}&sport=${encodeURIComponent(sportFilter)}&matchSlug=${encodeURIComponent(selectedSlug)}`,
+            { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
+          ).then((r) => (r.ok ? r.json() : null)),
+          fetch(
+            `/api/admin/scoring?division=${division}&sport=${encodeURIComponent(sportFilter)}&matchSlug=${encodeURIComponent(selectedSlug)}`,
+            { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
+          ).then((r) => (r.ok ? r.json() : null)),
+        ])
       )
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (active) setCode(data?.code ?? null);
+      .then(([codeData, matchData]) => {
+        if (!active) return;
+        setCode(codeData?.code ?? null);
+        setStreamUrl(matchData?.match?.streamUrl ?? "");
       })
       .catch(() => {});
     return () => {
       active = false;
     };
   }, [division, getToken, selectedSlug, sportFilter]);
+
+  const handleSaveStream = async () => {
+    if (!selectedSlug) return;
+    setSavingStream(true);
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/admin/scoring", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          division,
+          sport: sportFilter,
+          matchSlug: selectedSlug,
+          streamUrl: streamUrl.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save live stream URL");
+      setStreamUrl(data.match?.streamUrl ?? "");
+      toast({
+        title: "LIVE STREAM UPDATED",
+        description: streamUrl.trim()
+          ? "Live stream URL saved for this match."
+          : "Live stream URL cleared.",
+      });
+    } catch (err) {
+      toast({
+        title: "STREAM SAVE ERROR",
+        description: err instanceof Error ? err.message : "Failed",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingStream(false);
+    }
+  };
 
   const handleGenerate = async () => {
     if (!selectedSlug) return;
@@ -137,7 +185,7 @@ export function MatchCodeGeneratorCard({
         <Link
           href="/sc-9f3a-7b2e-match-scorer-48kP6"
           target="_blank"
-          className="inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3 py-1.5 font-display text-xs uppercase text-fest-yellow"
+          className="inline-flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3 py-1.5 font-display text-xs uppercase text-white"
         >
           Open Scorer Portal <ExternalLink className="h-3.5 w-3.5" />
         </Link>
@@ -232,6 +280,31 @@ export function MatchCodeGeneratorCard({
         >
           <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
           {code ? "Regenerate" : "Generate Code"}
+        </button>
+      </div>
+
+      {/* Live Stream URL Control (Command Center only) */}
+      <div className="mt-3 flex flex-col gap-2 border-t border-amber-300/50 pt-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-fest-deep shrink-0">
+          <Radio className="h-4 w-4 text-rose-600" />
+          <span>Live Stream URL</span>
+        </div>
+        <input
+          type="url"
+          value={streamUrl}
+          onChange={(e) => setStreamUrl(e.target.value)}
+          disabled={!selectedSlug}
+          placeholder="https://www.youtube.com/live/..."
+          className="w-full min-w-0 flex-1 rounded-xl border border-fest-border bg-white px-3 py-2 text-xs text-black placeholder:text-slate-400 outline-none focus:border-fest-orange disabled:bg-slate-100"
+        />
+        <button
+          type="button"
+          disabled={savingStream || !selectedSlug}
+          onClick={() => void handleSaveStream()}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--maroon)] px-4 py-2 font-display text-xs uppercase text-white shadow-xs disabled:opacity-50"
+        >
+          <Save className="h-3.5 w-3.5" />
+          {savingStream ? "Saving..." : "Save Stream"}
         </button>
       </div>
     </div>

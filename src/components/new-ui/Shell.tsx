@@ -105,7 +105,7 @@ export function DesktopLeftRail() {
   const tabs: { id: ViewId; label: string; icon: 'home' | 'play' | 'calendar' | 'table' | 'trophy' | 'info' }[] = [
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'live', label: 'Live scores', icon: 'play' },
-    { id: 'fixtures', label: 'Fixtures', icon: 'calendar' },
+    { id: 'fixtures', label: 'Matches', icon: 'calendar' },
     { id: 'table', label: 'Standings', icon: 'table' },
     { id: 'sports', label: 'Sports', icon: 'trophy' },
     { id: 'about', label: 'About', icon: 'info' },
@@ -119,12 +119,11 @@ export function DesktopLeftRail() {
           type="button"
           className="desktop-rail-btn"
           aria-label={tab.label}
-          title={tab.label}
           aria-current={view === tab.id || (tab.id === 'sports' && view === 'sport-detail') ? 'page' : undefined}
           onClick={() => navigate(tab.id)}
         >
           <UiIcon name={tab.icon} size={22} />
-          <span className="sr-only">{tab.label}</span>
+          <span className="desktop-rail-label">{tab.label}</span>
         </button>
       ))}
     </nav>

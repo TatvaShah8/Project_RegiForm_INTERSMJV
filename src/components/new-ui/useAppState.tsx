@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   applyResultsToMatches,
@@ -23,8 +15,10 @@ import {
   type DayId,
   type SportId,
 } from "@/data/new-ui/schedule";
+import { SPORTS_BY_ID } from "@/data/new-ui/sports";
 import type { PlayerProfile } from "@/utils/new-ui/auth";
-import { getActiveIstDay } from "@/utils/new-ui/time";
+import { getNewUiMatchHref } from "@/utils/new-ui/matchLink";
+import { formatAmPm, getActiveIstDay, getMatchStatus, toIstMs } from "@/utils/new-ui/time";
 import { useRegister } from "@/lib/store";
 import { fullName } from "@/lib/fest";
 
@@ -84,7 +78,12 @@ interface AppContextValue {
   onlyMyTeam: boolean;
   setOnlyMyTeam: (v: boolean) => void;
   reminders: Set<string>;
+  autoReminderIds: Set<string>;
   toggleReminder: (matchId: string) => void;
+  notificationPermission: NotificationPermission | "unsupported";
+  requestNotificationPermission: () => Promise<NotificationPermission | "unsupported">;
+  liveAlertBanner: { match: HydratedMatch; reason: "15m" | "live" } | null;
+  dismissLiveAlertBanner: () => void;
   player: PlayerProfile | null;
   setPlayer: (p: PlayerProfile | null) => void;
   nowMs: number;
@@ -111,6 +110,65 @@ function pathnameToView(pathname: string): ViewId {
   if (pathname.startsWith("/about")) return "about";
   if (pathname.startsWith("/updates")) return "updates";
   return "home";
+}
+
+const MANUAL_REMINDERS_KEY = "smjv26.manualReminders";
+const DISMISSED_AUTO_REMINDERS_KEY = "smjv26.dismissedAutoReminders";
+const NOTIFIED_MATCHES_KEY = "smjv26.notifiedMatches";
+
+function readStringSet(key: string): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.filter((v): v is string => typeof v === "string")) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeStringSet(key: string, set: Set<string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(Array.from(set)));
+  } catch {
+    // ignore
+  }
+}
+
+function normalizeSportId(raw: string): SportId | null {
+  const k = raw.trim().toLowerCase().replace(/[\s_-]+/g, "");
+  const map: Record<string, SportId> = {
+    cricket: "cricket",
+    football: "football",
+    volleyball: "volleyball",
+    throwball: "throwball",
+    khokho: "khokho",
+    tug: "tug",
+    tugofwar: "tug",
+    badminton: "badminton",
+    tt: "tt",
+    tabletennis: "tt",
+    pickleball: "pickleball",
+    carrom: "carrom",
+    chess: "chess",
+  };
+  return map[k] ?? null;
+}
+
+function mapBranchToScheduleTeam(branch?: string | null): string {
+  if (!branch) return "";
+  const b = branch.trim().toLowerCase();
+  if (b.includes("vadodara")) return "Vadodara";
+  if (b.includes("ahmedabad")) return "Ahmedabad";
+  if (b.includes("vallabh") || b === "vvn") return "VVN";
+  if (b.includes("pune")) return "Pune";
+  if (b.includes("surat")) return "Surat";
+  if (b.includes("bhavnagar")) return "Bhavnagar";
+  if (b.includes("andheri")) return "Andheri";
+  if (b.includes("sandhurst")) return "Sandhurst";
+  return "";
 }
 
 function readStoredTheme(): ThemeMode {
@@ -153,15 +211,26 @@ export function AppProvider({
   const [fixtureVenue, setFixtureVenue] = useState<string>("all");
   const [myTeam, setMyTeam] = useState<string>("");
   const [onlyMyTeam, setOnlyMyTeam] = useState<boolean>(false);
-  const [reminders, setReminders] = useState<Set<string>>(() => new Set());
+  const [manualReminders, setManualReminders] = useState<Set<string>>(() => new Set());
+  const [dismissedAutoReminders, setDismissedAutoReminders] = useState<Set<string>>(() => new Set());
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("unsupported");
+  const [liveAlertBanner, setLiveAlertBanner] = useState<{ match: HydratedMatch; reason: "15m" | "live" } | null>(null);
+  const notifiedKeysRef = useRef<Set<string>>(new Set());
+  const lastAlertCheckMinuteRef = useRef<number>(-1);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [resultsPayload, setResultsPayload] = useState<ResultsPayload>(EMPTY_RESULTS);
   const [statusMessage, setStatusMessage] = useState<string>("");
 
-  // Sync theme with documentElement
+  // Sync theme, stored reminders, and notification permission
   useEffect(() => {
     const stored = readStoredTheme();
     setTheme(stored);
+    setManualReminders(readStringSet(MANUAL_REMINDERS_KEY));
+    setDismissedAutoReminders(readStringSet(DISMISSED_AUTO_REMINDERS_KEY));
+    notifiedKeysRef.current = readStringSet(NOTIFIED_MATCHES_KEY);
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setNotificationPermission(Notification.permission);
+    }
   }, []);
 
   useEffect(() => {
@@ -178,12 +247,15 @@ export function AppProvider({
   // Sync logged-in student from Zustand store
   const player: PlayerProfile | null = useMemo(() => {
     if (!s._hasHydrated || !s.completed || !s.firstName) return null;
+    const normalizedSports = [...(s.outdoor || []), ...(s.indoor || [])]
+      .map(normalizeSportId)
+      .filter((id): id is SportId => id !== null);
     return {
       name: fullName(s) || "SMJVian",
       firstName: s.firstName || "",
       hostel: s.branch || "SMJV",
       category: s.gender === "FEMALE" ? "girls" : "boys",
-      sports: [...(s.outdoor || []), ...(s.indoor || [])] as SportId[],
+      sports: Array.from(new Set(normalizedSports)),
       passId: s.passNo || s.grNo || "#SMJV",
       gr: s.grNo || "",
       division: s.gender === "FEMALE" ? "girls" : "boys",
@@ -191,6 +263,19 @@ export function AppProvider({
       photo: s.photo || "",
     };
   }, [s]);
+
+  // Auto-sync myTeam from the logged-in player's ID card hostel branch
+  useEffect(() => {
+    if (player?.hostel) {
+      const mapped = mapBranchToScheduleTeam(player.hostel);
+      if (mapped) {
+        setMyTeam((prev) => prev || mapped);
+      }
+    } else if (s._hasHydrated && !s.completed) {
+      setMyTeam("");
+      setOnlyMyTeam(false);
+    }
+  }, [player?.hostel, s._hasHydrated, s.completed]);
 
   const setPlayer = useCallback(() => {
     // Managed by StudentAuthModal + Zustand store
@@ -219,14 +304,121 @@ export function AppProvider({
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   }, []);
 
-  const toggleReminder = useCallback((matchId: string) => {
-    setReminders((prev) => {
-      const next = new Set(prev);
-      if (next.has(matchId)) next.delete(matchId);
-      else next.add(matchId);
-      return next;
-    });
-  }, []);
+  const matches = useMemo(
+    () => applyResultsToMatches(MATCHES, resultsPayload),
+    [resultsPayload]
+  );
+
+  const autoReminderIds = useMemo(() => {
+    if (!player || !player.sports || player.sports.length === 0) return new Set<string>();
+    const sportSet = new Set(player.sports);
+    const ids = new Set<string>();
+    for (const m of matches) {
+      if (m.category === player.division && sportSet.has(m.sport) && !dismissedAutoReminders.has(m.id)) {
+        ids.add(m.id);
+      }
+    }
+    return ids;
+  }, [dismissedAutoReminders, matches, player]);
+
+  const reminders = useMemo(() => {
+    const merged = new Set<string>(manualReminders);
+    autoReminderIds.forEach((id) => merged.add(id));
+    return merged;
+  }, [autoReminderIds, manualReminders]);
+
+  const requestNotificationPermission = useCallback(async (): Promise<NotificationPermission | "unsupported"> => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setNotificationPermission("unsupported");
+      return "unsupported";
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      setNotificationPermission(perm);
+      return perm;
+    } catch {
+      return notificationPermission;
+    }
+  }, [notificationPermission]);
+
+  const toggleReminder = useCallback(
+    (matchId: string) => {
+      if (autoReminderIds.has(matchId)) {
+        setDismissedAutoReminders((prev) => {
+          const next = new Set(prev);
+          next.add(matchId);
+          writeStringSet(DISMISSED_AUTO_REMINDERS_KEY, next);
+          return next;
+        });
+        return;
+      }
+      if (dismissedAutoReminders.has(matchId)) {
+        setDismissedAutoReminders((prev) => {
+          const next = new Set(prev);
+          next.delete(matchId);
+          writeStringSet(DISMISSED_AUTO_REMINDERS_KEY, next);
+          return next;
+        });
+        return;
+      }
+      setManualReminders((prev) => {
+        const next = new Set(prev);
+        if (next.has(matchId)) next.delete(matchId);
+        else next.add(matchId);
+        writeStringSet(MANUAL_REMINDERS_KEY, next);
+        return next;
+      });
+    },
+    [autoReminderIds, dismissedAutoReminders]
+  );
+
+  const dismissLiveAlertBanner = useCallback(() => setLiveAlertBanner(null), []);
+
+  // Check for upcoming (<=15m) or live matches among reminded & auto-selected sports matches
+  useEffect(() => {
+    if (reminders.size === 0) return;
+    const currentMinute = Math.floor(nowMs / 30000);
+    if (currentMinute === lastAlertCheckMinuteRef.current) return;
+    lastAlertCheckMinuteRef.current = currentMinute;
+
+    for (const match of matches) {
+      if (!reminders.has(match.id)) continue;
+      const status = getMatchStatus(match, nowMs);
+      const startMs = toIstMs(match.day, match.time);
+      const diffMin = (startMs - nowMs) / 60000;
+      let phase: "15m" | "live" | null = null;
+      if (diffMin > 0 && diffMin <= 15) phase = "15m";
+      else if (status === "live") phase = "live";
+      if (!phase) continue;
+
+      const key = `${match.id}:${phase}`;
+      if (notifiedKeysRef.current.has(key)) continue;
+
+      notifiedKeysRef.current.add(key);
+      writeStringSet(NOTIFIED_MATCHES_KEY, notifiedKeysRef.current);
+      setLiveAlertBanner({ match, reason: phase });
+
+      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+        const sportName = SPORTS_BY_ID[match.sport]?.name ?? match.sport;
+        const label = phase === "live" ? "LIVE NOW" : `Starts in ${Math.max(1, Math.ceil(diffMin))} min`;
+        try {
+          const notif = new Notification(`${match.a} v ${match.b} (${sportName})`, {
+            body: `${label} · ${match.venue} · ${formatAmPm(match.time)}`,
+            icon: "/smjv-logo.png",
+            tag: `smjv-${key}`,
+          });
+          notif.onclick = () => {
+            window.focus();
+            router.push(getNewUiMatchHref(match));
+            notif.close();
+          };
+        } catch {
+          // ignore browsers blocking constructor outside SW
+        }
+      }
+      break;
+    }
+  }, [matches, nowMs, reminders, router]);
 
   const announce = useCallback((msg: string) => setStatusMessage(msg), []);
 
@@ -279,11 +471,6 @@ export function AppProvider({
     [onOpenIdPass, onOpenLogin, router]
   );
 
-  const matches = useMemo(
-    () => applyResultsToMatches(MATCHES, resultsPayload),
-    [resultsPayload]
-  );
-
   const value: AppContextValue = {
     view,
     navigate,
@@ -308,7 +495,12 @@ export function AppProvider({
     onlyMyTeam,
     setOnlyMyTeam,
     reminders,
+    autoReminderIds,
     toggleReminder,
+    notificationPermission,
+    requestNotificationPermission,
+    liveAlertBanner,
+    dismissLiveAlertBanner,
     player,
     setPlayer,
     nowMs,

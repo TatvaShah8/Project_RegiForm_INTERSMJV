@@ -128,6 +128,14 @@ export function CricketScorerSection({
   >("Bowled");
   const [fielderName, setFielderName] = React.useState("");
   const [runOutBatter, setRunOutBatter] = React.useState<"striker" | "nonStriker">("striker");
+  const [subOutBySide, setSubOutBySide] = React.useState<{ team1: string; team2: string }>({
+    team1: "",
+    team2: "",
+  });
+  const [subInBySide, setSubInBySide] = React.useState<{ team1: string; team2: string }>({
+    team1: "",
+    team2: "",
+  });
 
   const cricket = match.cricket;
   const isBoys = match.division === "boys";
@@ -339,6 +347,81 @@ export function CricketScorerSection({
       ? list.filter((p) => p.name !== player.name)
       : [...list, player];
     commitCricket({ ...cricket, [key]: next });
+  };
+
+  const handleSubstitutePlayer = (side: "team1" | "team2") => {
+    const vKey = side === "team1" ? "team1VerifiedPlayers" : "team2VerifiedPlayers";
+    const pKey = side === "team1" ? "team1Playing" : "team2Playing";
+    const verified = cricket[vKey] ?? [];
+    const playing = cricket[pKey] ?? [];
+    const extras = verified.filter((v) => !playing.some((p) => p.name === v.name));
+
+    const outName = subOutBySide[side] || playing[0]?.name || "";
+    const inName = subInBySide[side] || extras[0]?.name || "";
+    const inPlayer = extras.find((p) => p.name === inName);
+    if (!outName || !inPlayer) {
+      toast({
+        title: "SELECT PLAYERS TO SUBSTITUTE",
+        description: "Scan extra players first so a substitute is available.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const nextPlaying = playing.map((p) => (p.name === outName ? inPlayer : p));
+
+    const updateInningsForSub = (inn?: CricketInningsDetails): CricketInningsDetails | undefined => {
+      if (!inn) return inn;
+      let nextInn = { ...inn };
+      if (inn.battingTeam === side) {
+        let nextBatters = [...inn.batters];
+        const subbingActiveBatter =
+          inn.currentStriker === outName || inn.currentNonStriker === outName;
+        if (subbingActiveBatter) {
+          nextBatters = nextBatters.map((b) =>
+            b.name === outName && !b.isOut
+              ? { ...b, isOut: true, dismissalText: "retired / substituted" }
+              : b
+          );
+          if (!nextBatters.some((b) => b.name === inPlayer.name)) {
+            nextBatters.push({
+              name: inPlayer.name,
+              runs: 0,
+              balls: 0,
+              fours: 0,
+              sixes: 0,
+              isOut: false,
+            });
+          }
+        }
+        nextInn = {
+          ...nextInn,
+          batters: nextBatters,
+          currentStriker: inn.currentStriker === outName ? inPlayer.name : inn.currentStriker,
+          currentNonStriker:
+            inn.currentNonStriker === outName ? inPlayer.name : inn.currentNonStriker,
+        };
+      } else if (inn.currentBowler === outName) {
+        nextInn = {
+          ...nextInn,
+          currentBowler: inPlayer.name,
+        };
+      }
+      return nextInn;
+    };
+
+    commitCricket({
+      ...cricket,
+      [pKey]: nextPlaying,
+      innings1: updateInningsForSub(cricket.innings1),
+      innings2: updateInningsForSub(cricket.innings2),
+    });
+    setSubOutBySide((prev) => ({ ...prev, [side]: "" }));
+    setSubInBySide((prev) => ({ ...prev, [side]: "" }));
+    toast({
+      title: "PLAYER SUBSTITUTED ✓",
+      description: `${outName} → ${inPlayer.name} (${side === "team1" ? match.team1Name : match.team2Name})`,
+    });
   };
 
   const applyDelivery = (opts: {
@@ -693,7 +776,7 @@ export function CricketScorerSection({
             <button
               type="button"
               onClick={startCamera}
-              className="inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3 py-1.5 text-xs font-bold text-fest-yellow"
+              className="inline-flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3 py-1.5 text-xs font-bold text-white"
             >
               <Camera className="h-3.5 w-3.5" /> Start Camera
             </button>
@@ -751,7 +834,7 @@ export function CricketScorerSection({
           <button
             type="submit"
             disabled={scanningPlayer}
-            className="w-full shrink-0 rounded-xl bg-fest-deep px-4 py-2.5 font-display text-xs uppercase text-fest-yellow sm:w-auto"
+            className="w-full shrink-0 rounded-xl bg-[var(--maroon)] px-4 py-2.5 font-display text-xs uppercase text-white sm:w-auto"
           >
             {scanningPlayer ? "Checking..." : "Verify Player"}
           </button>
@@ -777,6 +860,9 @@ export function CricketScorerSection({
           ).map(({ vKey, pKey, side, title }) => {
             const verified = cricket[vKey] ?? [];
             const playing = cricket[pKey] ?? [];
+            const extras = verified.filter((v) => !playing.some((p) => p.name === v.name));
+            const selectedOut = subOutBySide[side] || playing[0]?.name || "";
+            const selectedIn = subInBySide[side] || extras[0]?.name || "";
             return (
               <div key={side} className="rounded-xl border border-fest-border bg-slate-50 p-3">
                 <div className="mb-2 flex items-center justify-between">
@@ -790,39 +876,88 @@ export function CricketScorerSection({
                 {verified.length === 0 ? (
                   <p className="text-xs text-fest-label">Scan players above first.</p>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {verified.map((p, idx) => {
-                      const active = playing.some((x) => x.name === p.name);
-                      return (
-                        <div key={`${p.name}-${idx}`} className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => togglePlaying9(side, p)}
-                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
-                              active
-                                ? "border-emerald-600 bg-emerald-600 text-white"
-                                : "border-fest-border bg-white text-fest-deep"
-                            }`}
-                          >
-                            <UserCheck className="h-3 w-3" />
-                            {p.name}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              commitCricket({
-                                ...cricket,
-                                [vKey]: verified.filter((_, i) => i !== idx),
-                              })
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {verified.map((p, idx) => {
+                        const active = playing.some((x) => x.name === p.name);
+                        return (
+                          <div key={`${p.name}-${idx}`} className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => togglePlaying9(side, p)}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                                active
+                                  ? "border-emerald-600 bg-emerald-600 !text-white"
+                                  : "border-fest-border bg-white text-fest-deep"
+                              }`}
+                            >
+                              <UserCheck className="h-3 w-3" />
+                              {p.name}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                commitCricket({
+                                  ...cricket,
+                                  [vKey]: verified.filter((_, i) => i !== idx),
+                                })
+                              }
+                              className="rounded p-1 text-rose-500"
+                              title="Remove"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {playing.length > 0 && extras.length > 0 && (
+                      <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                        <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                          <ArrowLeftRight className="h-3 w-3 text-[var(--maroon)]" />
+                          Substitute Player ({extras.length} extra{extras.length === 1 ? "" : "s"} available)
+                        </p>
+                        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                          <select
+                            value={selectedOut}
+                            onChange={(e) =>
+                              setSubOutBySide((prev) => ({ ...prev, [side]: e.target.value }))
                             }
-                            className="rounded p-1 text-rose-500"
-                            title="Remove"
+                            aria-label={`Player Out for ${title}`}
+                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            {playing.map((p) => (
+                              <option key={p.name} value={p.name}>
+                                Out: {p.name}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            value={selectedIn}
+                            onChange={(e) =>
+                              setSubInBySide((prev) => ({ ...prev, [side]: e.target.value }))
+                            }
+                            aria-label={`Substitute In for ${title}`}
+                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                          >
+                            {extras.map((p) => (
+                              <option key={p.name} value={p.name}>
+                                In: {p.name}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => handleSubstitutePlayer(side)}
+                            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--maroon)] px-3 py-1.5 text-xs font-bold !text-white transition hover:opacity-90"
+                          >
+                            <ArrowLeftRight className="h-3 w-3" />
+                            Swap
                           </button>
                         </div>
-                      );
-                    })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -881,22 +1016,6 @@ export function CricketScorerSection({
                 <option value="bowl">Chose to Bowl</option>
               </select>
             </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
-              Live Stream URL (Auto-saves)
-            </label>
-            <input
-              type="url"
-              value={match.streamUrl ?? ""}
-              onChange={(e) =>
-                setMatch((prev) => (prev ? { ...prev, streamUrl: e.target.value } : prev))
-              }
-              onBlur={() => void saveCricketState(match)}
-              placeholder="https://www.youtube.com/live/..."
-              className="w-full rounded-xl border border-fest-border px-3 py-2 text-sm"
-            />
           </div>
 
           <div>
@@ -1215,7 +1334,7 @@ export function CricketScorerSection({
             <button
               type="button"
               onClick={handleStartInnings2}
-              className="ml-auto min-h-[42px] rounded-xl bg-fest-deep px-4 py-2 font-display text-xs uppercase text-fest-yellow"
+              className="ml-auto min-h-[42px] rounded-xl bg-[var(--maroon)] px-4 py-2 font-display text-xs uppercase text-white"
             >
               Start 2nd Innings →
             </button>

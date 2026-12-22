@@ -48,11 +48,14 @@ const scopeSchema = z
   .default({ genders: [], sports: [] });
 
 const grantSchema = z.object({
-  email: z.email().max(254),
+  email: z.email().max(254).optional(),
+  emails: z.array(z.email().max(254)).min(1).max(200).optional(),
   name: z.string().trim().max(120).optional().default(""),
   role: roleEnum.default("custom"),
   permissions: z.array(permissionEnum).max(12).optional(),
   scope: scopeSchema.optional(),
+}).refine((data) => Boolean(data.email || (data.emails && data.emails.length > 0)), {
+  message: "Provide at least one email address.",
 });
 
 const patchSchema = z.object({
@@ -118,8 +121,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = grantSchema.parse(await readJson(request, 16384));
-    const email = body.email.trim().toLowerCase();
+    const body = grantSchema.parse(await readJson(request, 65536));
+    const emailList = Array.from(
+      new Set(
+        [
+          ...(body.email ? [body.email] : []),
+          ...(body.emails ?? []),
+        ].map((e) => e.trim().toLowerCase())
+      )
+    );
     const permissions = resolvePermissionsForRole(body.role, body.permissions);
 
     if (permissions.length === 0) {
@@ -138,36 +148,43 @@ export async function POST(request: Request) {
 
     const now = new Date();
     const col = await adminAccess();
-    await col.updateOne(
-      { email },
-      {
-        $set: {
-          email,
-          name: body.name || undefined,
-          role: body.role,
-          permissions,
-          scope,
-          status: "active",
-          grantedBy: actor.email || actor.uid,
-          updatedAt: now,
+    await col.bulkWrite(
+      emailList.map((email) => ({
+        updateOne: {
+          filter: { email },
+          update: {
+            $set: {
+              email,
+              name: body.name || undefined,
+              role: body.role,
+              permissions,
+              scope,
+              status: "active",
+              grantedBy: actor.email || actor.uid,
+              updatedAt: now,
+            },
+            $unset: {
+              revokedBy: "",
+              revokedAt: "",
+            },
+            $setOnInsert: {
+              createdAt: now,
+            },
+          },
+          upsert: true,
         },
-        $unset: {
-          revokedBy: "",
-          revokedAt: "",
-        },
-        $setOnInsert: {
-          createdAt: now,
-        },
-      },
-      { upsert: true }
+      }))
     );
 
-    const saved = await col.findOne({ email });
+    const savedList = await col.find({ email: { $in: emailList } }).toArray();
+    const entries = savedList.map((doc) =>
+      serializeAdminAccessEntry(doc as Record<string, unknown>)
+    );
     return Response.json(
       {
-        entry: saved
-          ? serializeAdminAccessEntry(saved as Record<string, unknown>)
-          : null,
+        entry: entries[0] ?? null,
+        entries,
+        grantedCount: emailList.length,
       },
       { status: 201 }
     );

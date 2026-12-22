@@ -44,7 +44,9 @@ export function AccessControlPanel({
 
   // Form state
   const [editingEmail, setEditingEmail] = React.useState<string | null>(null);
+  const [bulkMode, setBulkMode] = React.useState(false);
   const [email, setEmail] = React.useState("");
+  const [bulkEmailsText, setBulkEmailsText] = React.useState("");
   const [name, setName] = React.useState("");
   const [role, setRole] = React.useState<AdminRolePreset>("schedule_manager");
   const [permissions, setPermissions] = React.useState<AdminPermission[]>([
@@ -52,6 +54,28 @@ export function AccessControlPanel({
   ]);
   const [genders, setGenders] = React.useState<DivisionScope[]>([]);
   const [sports, setSports] = React.useState<string[]>([]);
+
+  const parsedBulkEmails = React.useMemo(() => {
+    const tokens = bulkEmailsText
+      .split(/[\s,;]+/)
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
+    const valid: string[] = [];
+    const invalid: string[] = [];
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const seen = new Set<string>();
+    for (const token of tokens) {
+      if (emailRe.test(token)) {
+        if (!seen.has(token)) {
+          seen.add(token);
+          valid.push(token);
+        }
+      } else {
+        invalid.push(token);
+      }
+    }
+    return { valid, invalid };
+  }, [bulkEmailsText]);
 
   const loadEntries = React.useCallback(async () => {
     setLoading(true);
@@ -83,6 +107,7 @@ export function AccessControlPanel({
   const resetForm = () => {
     setEditingEmail(null);
     setEmail("");
+    setBulkEmailsText("");
     setName("");
     setRole("schedule_manager");
     setPermissions([...ADMIN_ROLE_PRESETS.schedule_manager.permissions]);
@@ -118,7 +143,28 @@ export function AccessControlPanel({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    const isBulk = !editingEmail && bulkMode;
+    if (isBulk) {
+      if (parsedBulkEmails.valid.length === 0) {
+        toast({
+          title: "NO VALID EMAILS",
+          description: "Paste at least one valid email address.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (parsedBulkEmails.invalid.length > 0) {
+        toast({
+          title: "INVALID EMAILS FOUND",
+          description: `Fix or remove: ${parsedBulkEmails.invalid.slice(0, 3).join(", ")}`,
+          variant: "destructive",
+        });
+        return;
+      }
+    } else if (!email.trim()) {
+      return;
+    }
+
     if (permissions.length === 0) {
       toast({
         title: "SELECT PERMISSIONS",
@@ -141,13 +187,21 @@ export function AccessControlPanel({
             permissions,
             scope: { genders, sports },
           }
-        : {
-            email: email.trim(),
-            name: name.trim(),
-            role,
-            permissions,
-            scope: { genders, sports },
-          };
+        : isBulk
+          ? {
+              emails: parsedBulkEmails.valid,
+              name: name.trim(),
+              role,
+              permissions,
+              scope: { genders, sports },
+            }
+          : {
+              email: email.trim(),
+              name: name.trim(),
+              role,
+              permissions,
+              scope: { genders, sports },
+            };
 
       const res = await fetch("/api/admin/access", {
         method,
@@ -161,8 +215,14 @@ export function AccessControlPanel({
       if (!res.ok) throw new Error(data.error || "Could not save access");
 
       toast({
-        title: editingEmail ? "ACCESS UPDATED" : "ACCESS GRANTED",
-        description: `${email.trim().toLowerCase()} now has ${ADMIN_ROLE_PRESETS[role].label} access.`,
+        title: editingEmail
+          ? "ACCESS UPDATED"
+          : isBulk
+            ? `ACCESS GRANTED (${parsedBulkEmails.valid.length})`
+            : "ACCESS GRANTED",
+        description: isBulk
+          ? `${parsedBulkEmails.valid.length} members now have ${ADMIN_ROLE_PRESETS[role].label} access.`
+          : `${email.trim().toLowerCase()} now has ${ADMIN_ROLE_PRESETS[role].label} access.`,
       });
       resetForm();
       await loadEntries();
@@ -263,18 +323,70 @@ export function AccessControlPanel({
 
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block font-mono text-[11px] font-bold uppercase tracking-wider text-fest-label">
-              Google / Login Email *
-            </label>
-            <input
-              type="email"
-              required
-              disabled={Boolean(editingEmail)}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="coordinator@gmail.com"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-black placeholder:text-slate-400 outline-none focus:border-fest-orange disabled:bg-slate-100"
-            />
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="block font-mono text-[11px] font-bold uppercase tracking-wider text-fest-label">
+                {!editingEmail && bulkMode
+                  ? "Bulk Google / Login Emails *"
+                  : "Google / Login Email *"}
+              </label>
+              {!editingEmail && (
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setBulkMode(false)}
+                    className={`rounded-md px-2 py-0.5 transition ${
+                      !bulkMode ? "bg-white text-black shadow-xs" : "text-slate-600"
+                    }`}
+                  >
+                    Single
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBulkMode(true)}
+                    className={`rounded-md px-2 py-0.5 transition ${
+                      bulkMode ? "bg-white text-black shadow-xs" : "text-slate-600"
+                    }`}
+                  >
+                    Bulk
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {!editingEmail && bulkMode ? (
+              <div>
+                <textarea
+                  rows={4}
+                  required
+                  value={bulkEmailsText}
+                  onChange={(e) => setBulkEmailsText(e.target.value)}
+                  placeholder={"Paste emails separated by commas, spaces, or new lines\nvolunteer1@gmail.com\nvolunteer2@gmail.com"}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-black placeholder:text-slate-400 outline-none focus:border-fest-orange"
+                />
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="font-semibold text-emerald-700">
+                    {parsedBulkEmails.valid.length} valid email
+                    {parsedBulkEmails.valid.length === 1 ? "" : "s"}
+                  </span>
+                  {parsedBulkEmails.invalid.length > 0 && (
+                    <span className="font-semibold text-red-600">
+                      · {parsedBulkEmails.invalid.length} invalid (
+                      {parsedBulkEmails.invalid.slice(0, 2).join(", ")})
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <input
+                type="email"
+                required
+                disabled={Boolean(editingEmail)}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="coordinator@gmail.com"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-black placeholder:text-slate-400 outline-none focus:border-fest-orange disabled:bg-slate-100"
+              />
+            )}
           </div>
 
           <div>

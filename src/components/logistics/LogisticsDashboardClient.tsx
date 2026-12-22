@@ -486,7 +486,7 @@ export function LogisticsDashboardClient() {
               <button
                 type="submit"
                 disabled={loggingIn}
-                className="w-full rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:opacity-90"
+                className="w-full rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider !text-white transition hover:opacity-90"
                 style={{ background: "var(--maroon)" }}
               >
                 {loggingIn ? "Signing in..." : "Sign In"}
@@ -615,7 +615,7 @@ export function LogisticsDashboardClient() {
                   onClick={() => setDirection("morning")}
                   className={`rounded-xl px-3.5 py-2 font-mono text-xs font-bold uppercase ${
                     direction === "morning"
-                      ? "bg-fest-deep text-white"
+                      ? "bg-[var(--maroon)] !text-white"
                       : "border border-[var(--line)] bg-[var(--surface-warm)] text-[var(--ink)]"
                   }`}
                 >
@@ -626,7 +626,7 @@ export function LogisticsDashboardClient() {
                   onClick={() => setDirection("evening")}
                   className={`rounded-xl px-3.5 py-2 font-mono text-xs font-bold uppercase ${
                     direction === "evening"
-                      ? "bg-fest-deep text-white"
+                      ? "bg-[var(--maroon)] !text-white"
                       : "border border-[var(--line)] bg-[var(--surface-warm)] text-[var(--ink)]"
                   }`}
                 >
@@ -680,7 +680,7 @@ export function LogisticsDashboardClient() {
                 onClick={() => setAccommodationAction("checkin")}
                 className={`rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase ${
                   accommodationAction === "checkin"
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-emerald-600 !text-white"
                     : "border border-[var(--line)] text-[var(--ink)]"
                 }`}
               >
@@ -691,7 +691,7 @@ export function LogisticsDashboardClient() {
                 onClick={() => setAccommodationAction("checkout")}
                 className={`rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase ${
                   accommodationAction === "checkout"
-                    ? "bg-fest-deep text-white"
+                    ? "bg-[var(--maroon)] !text-white"
                     : "border border-[var(--line)] text-[var(--ink)]"
                 }`}
               >
@@ -715,7 +715,7 @@ export function LogisticsDashboardClient() {
                 setScannerActive(true);
                 void startCamera();
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--maroon)] px-4 py-2.5 font-mono text-xs font-bold uppercase text-white shadow-sm hover:opacity-95"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--maroon)] px-4 py-2.5 font-mono text-xs font-bold uppercase !text-white shadow-sm hover:opacity-95"
             >
               <QrCode className="h-4 w-4" />
               Start Scanning
@@ -773,7 +773,7 @@ export function LogisticsDashboardClient() {
                 <button
                   type="submit"
                   disabled={submittingScan || !manualPass.trim()}
-                  className="rounded-xl bg-fest-deep px-4 py-2 font-mono text-xs font-bold text-white disabled:opacity-50"
+                  className="rounded-xl bg-[var(--maroon)] px-4 py-2 font-mono text-xs font-bold !text-white disabled:opacity-50"
                 >
                   {submittingScan ? "..." : "Record"}
                 </button>
@@ -950,7 +950,7 @@ export function LogisticsDashboardClient() {
                 type="button"
                 disabled={submittingScan}
                 onClick={() => void confirmCandidate()}
-                className="rounded-xl bg-emerald-600 py-3 font-mono text-xs font-bold uppercase text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                className="rounded-xl bg-emerald-600 py-3 font-mono text-xs font-bold uppercase !text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
               >
                 {submittingScan ? "Saving..." : "Confirm"}
               </button>

@@ -204,3 +204,85 @@ export async function PUT(request: Request) {
     );
   }
 }
+
+const patchStreamSchema = z.object({
+  division: z.enum(["boys", "girls"]),
+  sport: z.string().trim().min(1).max(60),
+  matchSlug: z.string().trim().min(1).max(160),
+  streamUrl: z.string().trim().max(500).default(""),
+});
+
+export async function PATCH(request: Request) {
+  let access;
+  try {
+    access = (await authenticatedCommandUser(request, "manage_scoring")).access;
+  } catch (error) {
+    return authError(error);
+  }
+
+  try {
+    const body = patchStreamSchema.parse(await readJson(request, 4096));
+    if (!canAccessDivision(access, body.division)) {
+      return Response.json(
+        { error: "You do not have scoring access for this division." },
+        { status: 403 }
+      );
+    }
+
+    const lookup = await findScheduleMatchBySlug(
+      body.division,
+      body.sport,
+      body.matchSlug
+    );
+    if (!lookup) {
+      return Response.json({ error: "Match not found" }, { status: 404 });
+    }
+    if (!canAccessSport(access, lookup.sport)) {
+      return Response.json(
+        { error: "You do not have scoring access for this sport." },
+        { status: 403 }
+      );
+    }
+
+    const matchKey = buildMatchKey(
+      body.division,
+      lookup.sport,
+      lookup.matchSlug
+    );
+    const now = new Date();
+    const actor = access.email || access.uid;
+
+    const col = await matchScores();
+    await col.updateOne(
+      { matchKey },
+      {
+        $set: {
+          matchKey,
+          division: body.division,
+          sport: lookup.sport,
+          matchSlug: lookup.matchSlug,
+          streamUrl: body.streamUrl,
+          updatedAt: now,
+          updatedBy: actor,
+        },
+        $setOnInsert: {
+          createdAt: now,
+        },
+      },
+      { upsert: true }
+    );
+
+    const updated = await getMatchCenterData(
+      body.division,
+      lookup.sport,
+      lookup.matchSlug
+    );
+    return Response.json({ match: updated });
+  } catch (error) {
+    if (validationError(error)) return badInput(error);
+    return Response.json(
+      { error: "Could not save live stream URL" },
+      { status: 503 }
+    );
+  }
+}

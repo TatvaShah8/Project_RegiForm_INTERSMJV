@@ -21,6 +21,7 @@ import { useLiveMatchSync } from "@/hooks/use-live-match-sync";
 import { TEAM_COLORS } from "@/lib/schedule";
 import {
   computeChessTotals,
+  computeClockRemainingSec,
   teamShortCode,
   toEmbedStreamUrl,
   type MatchCenterRecord,
@@ -50,10 +51,13 @@ export function ChessMatchView({
   const [nowMs, setNowMs] = React.useState(() => Date.now());
 
   React.useEffect(() => {
-    if (match.chess?.clockStatus !== "running") return;
+    const anyBoardRunning = match.chess?.boards?.some(
+      (b) => b.clockStatus === "running"
+    );
+    if (match.chess?.clockStatus !== "running" && !anyBoardRunning) return;
     const tick = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(tick);
-  }, [match.chess?.clockStatus]);
+  }, [match.chess?.clockStatus, match.chess?.boards]);
 
   const chess = match.chess ?? {
     matchState: "upcoming" as const,
@@ -102,15 +106,11 @@ export function ChessMatchView({
   const t1DisplayPlayers: MatchPlayerEntry[] =
     t1BoardPlayers.length > 0
       ? t1BoardPlayers
-      : chess.team1VerifiedPlayers.length > 0
-        ? chess.team1VerifiedPlayers
-        : match.cricket.team1Players ?? [];
+      : chess.team1VerifiedPlayers;
   const t2DisplayPlayers: MatchPlayerEntry[] =
     t2BoardPlayers.length > 0
       ? t2BoardPlayers
-      : chess.team2VerifiedPlayers.length > 0
-        ? chess.team2VerifiedPlayers
-        : match.cricket.team2Players ?? [];
+      : chess.team2VerifiedPlayers;
 
   const activePlayers =
     activeTeamTab === "team1" ? t1DisplayPlayers : t2DisplayPlayers;
@@ -262,16 +262,6 @@ export function ChessMatchView({
               SMJV Youth Festival · {match.division.toUpperCase()} CHESS (3 Boards)
             </span>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-xs font-bold text-sky-300">
-                <Timer className="h-3.5 w-3.5" />
-                {chess.clockStatus === "running"
-                  ? `Time Left: ${formatClock(remainingSec)}`
-                  : chess.clockStatus === "paused"
-                    ? `Paused: ${formatClock(remainingSec)}`
-                    : chess.clockStatus === "finished"
-                      ? "Clock: 00:00"
-                      : "Clock: 20:00"}
-              </span>
               <span
                 className={`rounded-md border px-2.5 py-0.5 font-mono text-xs font-bold uppercase ${
                   chess.matchState === "live"
@@ -354,18 +344,34 @@ export function ChessMatchView({
                     : board.result === "draw"
                       ? "½ – ½"
                       : "Playing";
+              const boardRem = computeClockRemainingSec(board, nowMs, 1200);
+              const boardStatus = board.clockStatus ?? "idle";
               return (
                 <div
                   key={board.boardNo}
                   className="rounded-xl border border-white/10 bg-[#17191c] p-3"
                 >
-                  <div className="mb-2 flex items-center justify-between font-mono text-[11px]">
+                  <div className="mb-2 flex items-center justify-between gap-2 font-mono text-[11px]">
                     <span className="font-bold text-amber-300">
                       BOARD {board.boardNo}
                     </span>
-                    <span className="rounded bg-white/10 px-2 py-0.5 font-bold text-white">
-                      {pts}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-bold tabular-nums ${
+                          boardStatus === "running"
+                            ? "bg-sky-500/20 text-sky-300"
+                            : boardStatus === "paused"
+                              ? "bg-amber-500/20 text-amber-300"
+                              : "bg-white/10 text-slate-300"
+                        }`}
+                      >
+                        <Timer className="h-3 w-3" />
+                        {formatClock(boardRem)}
+                      </span>
+                      <span className="rounded bg-white/10 px-2 py-0.5 font-bold text-white">
+                        {pts}
+                      </span>
+                    </div>
                   </div>
                   <div className="space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">

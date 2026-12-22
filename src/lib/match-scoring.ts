@@ -142,11 +142,8 @@ export interface CricketScoreData {
  */
 export function isScoringEnabled(): boolean {
   const explicit = process.env.NEXT_PUBLIC_SCORING_ENABLED;
-  if (explicit === "true") return true;
   if (explicit === "false") return false;
-  if (process.env.NODE_ENV === "development") return true;
-  if (process.env.NEXT_PUBLIC_VERCEL_ENV === "preview") return true;
-  return false;
+  return true;
 }
 
 export function formatBallsToOvers(legalBalls: number): string {
@@ -195,6 +192,10 @@ export interface ChessBoardEntry {
   /** Which team won toss / plays White on this board */
   whiteSide: ChessWhiteSide;
   result: ChessBoardResult;
+  clockStartedAt?: string;
+  clockDurationSec?: number;
+  clockStatus?: "idle" | "running" | "paused" | "finished";
+  clockRemainingSec?: number;
 }
 
 export interface ChessScoreData {
@@ -621,6 +622,28 @@ export function computeKhoKhoTotals(turns: KhoKhoTurnEntry[]): {
     else if (t.chasingTeam === "team2") team2Points += t.points ?? 0;
   }
   return { team1Points, team2Points };
+}
+
+export function computeClockRemainingSec(
+  clock: {
+    clockStatus?: "idle" | "running" | "paused" | "finished";
+    clockStartedAt?: string;
+    clockDurationSec?: number;
+    clockRemainingSec?: number;
+  },
+  nowMs: number,
+  defaultSec = 1200
+): number {
+  if (clock.clockStatus === "finished") return 0;
+  const base = clock.clockRemainingSec ?? clock.clockDurationSec ?? defaultSec;
+  if (clock.clockStatus === "running" && clock.clockStartedAt) {
+    const elapsed = Math.max(
+      0,
+      Math.floor((nowMs - new Date(clock.clockStartedAt).getTime()) / 1000)
+    );
+    return Math.max(0, base - elapsed);
+  }
+  return base;
 }
 
 export function computeChessTotals(boards: ChessBoardEntry[]): {

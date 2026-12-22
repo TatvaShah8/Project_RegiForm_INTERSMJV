@@ -7,7 +7,7 @@ import { SPORTS_BY_ID } from "@/data/new-ui/sports";
 import { getTeamCode, HOST_TEAM } from "@/data/new-ui/teams";
 import { getTeamLogoSrc } from "@/lib/team-logos";
 import { useAppState } from "@/components/new-ui/useAppState";
-import { downloadMatchIcs } from "@/utils/new-ui/ics";
+import { getGoogleCalendarUrl } from "@/utils/new-ui/ics";
 import {
   formatAmPm,
   formatReportBy,
@@ -188,10 +188,20 @@ export function MatchRow({
   match: HydratedMatch;
   showCalendar?: boolean;
 }) {
-  const { nowMs, reminders, toggleReminder, navigate, announce } = useAppState();
+  const {
+    nowMs,
+    reminders,
+    autoReminderIds,
+    toggleReminder,
+    notificationPermission,
+    requestNotificationPermission,
+    navigate,
+    announce,
+  } = useAppState();
   const status = getMatchStatus(match, nowMs);
   const sportName = SPORTS_BY_ID[match.sport]?.name ?? match.sport;
   const reminded = reminders.has(match.id);
+  const isAutoReminded = autoReminderIds.has(match.id);
   const isPast = status === 'ended' || status === 'result_awaited';
   const matchHref = getNewUiMatchHref(match);
 
@@ -221,8 +231,17 @@ export function MatchRow({
           </div>
         </Link>
         {reminded && (
-          <div className="caption" style={{ marginTop: '4px', color: 'var(--maroon)', fontWeight: 700 }}>
-            Saved on this device. Alerts are not sent yet.
+          <div className="caption" style={{ marginTop: '4px', color: 'var(--maroon)', fontWeight: 700, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+            <span>{isAutoReminded ? `Auto-reminder (${sportName}) ·` : 'Saved ·'}</span>
+            <a
+              href={getGoogleCalendarUrl(match)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => announce(`Opening Google Calendar for ${match.a} v ${match.b}.`)}
+              style={{ color: 'var(--maroon)', textDecoration: 'underline', fontWeight: 700 }}
+            >
+              Add to Google Calendar →
+            </a>
           </div>
         )}
       </div>
@@ -233,26 +252,20 @@ export function MatchRow({
           type="button"
           className="row-action-btn"
           aria-pressed={reminded}
-          aria-label={reminded ? `Remove reminder for ${match.a} v ${match.b}` : `Remind me for ${match.a} v ${match.b}`}
-          onClick={() => toggleReminder(match.id)}
+          aria-label={reminded ? `Remove reminder for ${match.a} v ${match.b}` : `Remind me for ${match.a} v ${match.b} in Google Calendar`}
+          onClick={() => {
+            toggleReminder(match.id);
+            if (!reminded) {
+              if (notificationPermission === 'default') {
+                void requestNotificationPermission();
+              }
+              window.open(getGoogleCalendarUrl(match), '_blank', 'noopener,noreferrer');
+            }
+          }}
         >
           <UiIcon name="bell" size={16} />
           <span>{reminded ? 'Saved' : 'Remind'}</span>
         </button>
-        {showCalendar && (
-          <button
-            type="button"
-            className="row-action-btn"
-            aria-label={`Add ${match.a} v ${match.b} to calendar`}
-            onClick={() => {
-              downloadMatchIcs(match);
-              announce(`Calendar file downloaded for ${match.a} v ${match.b}.`);
-            }}
-          >
-            <UiIcon name="calendar" size={16} />
-            <span>.ics</span>
-          </button>
-        )}
         <button
           type="button"
           className="text-link-btn"

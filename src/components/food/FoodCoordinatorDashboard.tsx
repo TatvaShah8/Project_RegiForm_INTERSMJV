@@ -338,16 +338,26 @@ export function FoodCoordinatorDashboard() {
 
   const startCamera = React.useCallback(async () => {
     setCameraError(null);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        "Camera access requires HTTPS or localhost. Use the manual Pass ID / GR box below."
+      );
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
       }
+      streamRef.current = stream;
       setCameraOn(true);
     } catch {
       setCameraError(
@@ -356,6 +366,18 @@ export function FoodCoordinatorDashboard() {
       setCameraOn(false);
     }
   }, []);
+
+  React.useEffect(() => {
+    if (!cameraOn) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+    }
+    video.setAttribute("playsinline", "true");
+    void video.play().catch(() => {});
+  }, [cameraOn]);
 
   React.useEffect(() => {
     return () => stopCamera();
@@ -613,7 +635,7 @@ export function FoodCoordinatorDashboard() {
                 }}
                 className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold transition ${
                   selectedDate === d.value
-                    ? "bg-fest-deep text-fest-yellow"
+                    ? "bg-[var(--maroon)] text-white"
                     : "border border-fest-border bg-white text-fest-label"
                 }`}
               >
@@ -779,7 +801,7 @@ export function FoodCoordinatorDashboard() {
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-fest-deep px-3.5 py-1.5 text-xs font-bold text-fest-yellow"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--maroon)] px-3.5 py-1.5 text-xs font-bold text-white"
                   >
                     <Camera className="h-3.5 w-3.5" /> Start Camera
                   </button>
@@ -917,7 +939,7 @@ export function FoodCoordinatorDashboard() {
                         setMenuDraftItems((prev) => [...prev, newDish.trim()]);
                         setNewDish("");
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3.5 py-2 text-xs font-bold text-fest-yellow"
+                      className="inline-flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3.5 py-2 text-xs font-bold text-white"
                     >
                       <Plus className="h-3.5 w-3.5" /> Add
                     </button>

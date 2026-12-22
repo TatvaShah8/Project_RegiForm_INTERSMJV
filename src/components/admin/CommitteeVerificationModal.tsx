@@ -200,7 +200,7 @@ export function CommitteeVerificationModal({
                   className={cn(
                     "rounded-xl px-2.5 py-1.5 font-mono text-[10.5px] font-bold uppercase transition active:scale-95",
                     filter === tab.id
-                      ? "bg-fest-deep text-fest-yellow shadow-xs"
+                      ? "bg-[var(--maroon)] text-white shadow-xs"
                       : "border border-fest-border/80 bg-white/70 text-fest-deep hover:bg-white"
                   )}
                 >

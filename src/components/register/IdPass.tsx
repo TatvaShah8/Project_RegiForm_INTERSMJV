@@ -481,7 +481,7 @@ export function IdPass({
         {/* Actions */}
         <div
           className={cn(
-            "flex items-center gap-2 border-t px-4 py-3",
+            "flex flex-wrap items-center gap-2 border-t px-4 py-3",
             isDark
               ? "border-[#362224] bg-[#140a0b]"
               : "border-[#e3d9cb] bg-[#f3eadb]"
@@ -494,6 +494,25 @@ export function IdPass({
           >
             🖨 Print / Save
           </button>
+          {onOpenScanner && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenChange(false);
+                onOpenScanner();
+              }}
+              className={cn(
+                "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold uppercase tracking-wider transition active:scale-[0.98]",
+                isDark
+                  ? "border-[#e2b33c]/40 bg-[#e2b33c]/15 text-[#f7dc88] hover:bg-[#e2b33c]/25"
+                  : "border-[#8e1f27]/35 bg-[#8e1f27]/10 text-[#8e1f27] hover:bg-[#8e1f27]/20"
+              )}
+              title="Scan another student's QR code for networking"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              <span>Scan QR</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleLogoutClick}

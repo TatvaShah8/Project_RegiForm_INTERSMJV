@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo } from 'react';
 import { BOYS_RULEBOOK_PDF, GIRLS_RULEBOOK_PDF } from "@/data/new-ui/rules";
-import { CATEGORY_SPORTS, DAYS, SCHEDULE_TEAMS, SCHEDULE_VENUES, type DayId } from "@/data/new-ui/schedule.js";
+import { CATEGORY_SPORTS, DAYS, SCHEDULE_VENUES, type DayId } from "@/data/new-ui/schedule.js";
 import { SPORTS_BY_ID } from "@/data/new-ui/sports";
 import { useAppState } from "@/components/new-ui/useAppState";
 import { SportPictogram, UiIcon } from "@/components/new-ui/Icons";
@@ -29,16 +29,12 @@ export function FixturesView() {
     fixtureVenue,
     setFixtureVenue,
     myTeam,
-    setMyTeam,
     onlyMyTeam,
     setOnlyMyTeam,
     navigate,
   } = useAppState();
 
-  const [pickingTeam, setPickingTeam] = useState(false);
-
   const categorySports = CATEGORY_SPORTS[category];
-  const categoryTeams = SCHEDULE_TEAMS[category];
 
   const filteredMatches = useMemo(() => {
     return sortMatchesChronologically(matches).filter((m) => {
@@ -78,9 +74,7 @@ export function FixturesView() {
     <div className="container">
       <div className="page-header">
         <div>
-          <p className="eyebrow">Official draw · 24-26 December 2026</p>
-          <h1 className="h1-page">Fixtures</h1>
-          <CategoryNotice />
+          <h1 className="h1-page">Matches</h1>
         </div>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate('rules')}>
           <UiIcon name="book" size={16} />
@@ -149,7 +143,7 @@ export function FixturesView() {
               aria-pressed={onlyMyTeam}
               onClick={() => {
                 if (!myTeam) {
-                  setPickingTeam((p) => !p);
+                  navigate('login');
                 } else {
                   setOnlyMyTeam(!onlyMyTeam);
                 }
@@ -157,17 +151,6 @@ export function FixturesView() {
             >
               {myTeam ? `My team: ${myTeam}` : 'My team'}
             </button>
-
-            {myTeam && (
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={pickingTeam}
-                onClick={() => setPickingTeam((p) => !p)}
-              >
-                Change team
-              </button>
-            )}
 
             <button
               type="button"
@@ -215,47 +198,6 @@ export function FixturesView() {
             )}
           </div>
         </div>
-
-        {pickingTeam && (
-          <div className="card card-compact" style={{ marginTop: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <strong style={{ fontSize: '13px' }}>Pick your hostel team ({category === 'girls' ? 'Girls' : 'Boys'})</strong>
-              <button type="button" className="text-link-btn" onClick={() => setPickingTeam(false)}>
-                Done
-              </button>
-            </div>
-            <div className="chip-rail">
-              {categoryTeams.map((team) => (
-                <button
-                  key={team}
-                  type="button"
-                  className="chip"
-                  aria-pressed={myTeam === team}
-                  onClick={() => {
-                    setMyTeam(team);
-                    setOnlyMyTeam(true);
-                    setPickingTeam(false);
-                  }}
-                >
-                  {team}
-                </button>
-              ))}
-              {myTeam && (
-                <button
-                  type="button"
-                  className="chip"
-                  onClick={() => {
-                    setMyTeam('');
-                    setOnlyMyTeam(false);
-                    setPickingTeam(false);
-                  }}
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
       {pinnedNextUp && (

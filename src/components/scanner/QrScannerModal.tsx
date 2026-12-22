@@ -460,27 +460,46 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           showCloseButton={false}
-          className="w-[calc(100%-1.5rem)] max-w-md overflow-hidden rounded-3xl border border-white/90 bg-white/95 p-6 shadow-2xl backdrop-blur-2xl"
+          className="w-[calc(100%-1.5rem)] max-w-md overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--cream)] p-0 text-[var(--ink)] shadow-2xl"
         >
           <DialogHeader className="sr-only">
             <DialogTitle>Login Required to Scan Passes</DialogTitle>
             <DialogDescription>Only registered students can scan QR passes.</DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col items-center py-4 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500/20 to-fest-orange/20 text-fest-orange shadow-inner">
-              <Lock className="h-8 w-8 text-fest-orange" />
+          <div className="flex items-center justify-between bg-[var(--maroon)] px-5 py-3.5 text-[var(--on-maroon)]">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 text-[var(--gold-soft)]">
+                <Lock className="h-4 w-4" />
+              </span>
+              <span className="font-display text-base uppercase tracking-wide">
+                SMJV QR SCANNER
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="rounded-full bg-white/15 p-1.5 text-[var(--on-maroon)] transition hover:bg-white/25"
+              title="Close"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-col items-center px-6 py-6 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--paper)] text-[var(--maroon)] shadow-xs">
+              <Lock className="h-8 w-8" />
             </div>
 
-            <span className="mt-4 rounded-full border border-fest-orange/30 bg-fest-orange/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-fest-orange">
+            <span className="mt-4 rounded-full border border-[var(--maroon)]/25 bg-[var(--maroon)]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--maroon)]">
               ACCREDITED ACCESS ONLY
             </span>
 
-            <h3 className="mt-3 font-display text-2xl uppercase tracking-wide text-fest-deep">
+            <h3 className="mt-3 font-display text-2xl uppercase tracking-wide text-[var(--ink)]">
               LOGIN TO SCAN PASS
             </h3>
 
-            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-fest-label">
+            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--ink-2)]">
               Pass scanning is exclusively available to registered and logged-in students of SMJV Youth Festival 2026. Please log in or complete your registration to scan athlete passes.
             </p>
 
@@ -491,7 +510,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                   onOpenChange(false);
                   onOpenAuth?.();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-fest-yellow to-fest-orange py-3 font-display text-xs uppercase tracking-wider text-fest-ink shadow-md shadow-fest-orange/30 transition hover:brightness-110 active:scale-95"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--maroon)] py-3 font-display text-xs uppercase tracking-wider text-[var(--on-maroon)] shadow-sm transition hover:brightness-110 active:scale-95"
               >
                 <LogIn className="h-4 w-4" />
                 <span>LOG IN / REGISTER NOW</span>
@@ -501,7 +520,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="w-full rounded-xl border border-fest-deep/20 bg-white/70 py-2.5 font-display text-xs uppercase tracking-wider text-fest-label transition hover:bg-white"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--paper)] py-2.5 font-display text-xs uppercase tracking-wider text-[var(--ink-2)] transition hover:text-[var(--ink)]"
               >
                 CLOSE
               </button>
@@ -516,7 +535,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-[calc(100%-1rem)] max-w-[480px] sm:max-w-[540px] flex flex-col gap-0 overflow-hidden rounded-3xl border border-white/85 bg-white/95 p-0 shadow-[0_24px_64px_rgba(28,36,56,0.22),inset_0_1px_2px_rgba(255,255,255,0.95)] backdrop-blur-2xl"
+        className="w-[calc(100%-1rem)] max-w-[480px] sm:max-w-[540px] flex flex-col gap-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--cream)] p-0 text-[var(--ink)] shadow-2xl"
       >
         <DialogHeader className="sr-only">
           <DialogTitle>SMJV Youth Festival Student QR Code Scanner</DialogTitle>
@@ -524,16 +543,16 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
         </DialogHeader>
 
         {/* ── Modal Header Bar ── */}
-        <div className="flex items-center justify-between border-b border-fest-border/40 bg-gradient-to-r from-fest-yellow/20 via-white/80 to-fest-orange/20 px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between bg-[var(--maroon)] px-4 py-3.5 text-[var(--on-maroon)] sm:px-5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-fest-yellow to-fest-orange text-fest-ink shadow-xs">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 text-[var(--gold-soft)]">
               <QrCode className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-display text-base uppercase leading-none tracking-wide text-fest-deep sm:text-lg">
+              <h2 className="font-display text-base uppercase leading-none tracking-wide text-[var(--on-maroon)] sm:text-lg">
                 SMJV QR SCANNER
               </h2>
-              <p className="mt-0.5 font-mono text-[9px] font-bold tracking-wider text-fest-label sm:text-[10px]">
+              <p className="mt-0.5 font-mono text-[9px] font-bold tracking-wider text-white/75 sm:text-[10px]">
                 STUDENT NETWORKING & CONNECT
               </p>
             </div>
@@ -542,7 +561,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-full bg-black/10 p-1.5 text-fest-deep transition hover:bg-black/20 active:scale-95"
+            className="rounded-full bg-white/15 p-1.5 text-[var(--on-maroon)] transition hover:bg-white/25 active:scale-95"
             title="Close"
           >
             <X className="h-4 w-4" />
@@ -550,17 +569,17 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
         </div>
 
         {/* ── Tab Switcher: Scanner vs My Scanned Friends ── */}
-        <div className="flex border-b border-fest-border/40 bg-white/70 px-4 pt-2">
+        <div className="flex border-b border-[var(--border)] bg-[var(--paper)] px-4 pt-1.5">
           <button
             type="button"
             onClick={() => {
               setActiveTab("scanner");
               if (!scannedResult) startCamera();
             }}
-            className={`relative flex items-center gap-2 border-b-2 px-4 py-2 font-display text-xs uppercase tracking-wider transition ${
+            className={`relative flex items-center gap-2 border-b-2 px-4 py-2.5 font-display text-xs uppercase tracking-wider transition ${
               activeTab === "scanner"
-                ? "border-fest-orange text-fest-orange font-bold"
-                : "border-transparent text-fest-label hover:text-fest-deep"
+                ? "border-[var(--maroon)] text-[var(--maroon)] font-bold"
+                : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
             }`}
           >
             <Camera className="h-3.5 w-3.5" />
@@ -573,10 +592,10 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
               setActiveTab("connections");
               stopCamera();
             }}
-            className={`relative flex items-center gap-2 border-b-2 px-4 py-2 font-display text-xs uppercase tracking-wider transition ${
+            className={`relative flex items-center gap-2 border-b-2 px-4 py-2.5 font-display text-xs uppercase tracking-wider transition ${
               activeTab === "connections"
-                ? "border-fest-orange text-fest-orange font-bold"
-                : "border-transparent text-fest-label hover:text-fest-deep"
+                ? "border-[var(--maroon)] text-[var(--maroon)] font-bold"
+                : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
             }`}
           >
             <Users className="h-3.5 w-3.5" />
@@ -603,13 +622,13 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                     className="space-y-4"
                   >
                     {/* Identity Hero */}
-                    <div className="relative overflow-hidden rounded-2xl border border-fest-orange/35 bg-gradient-to-br from-fest-yellow/15 via-white to-fest-orange/15 p-4 shadow-sm">
+                    <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--paper)] p-4 shadow-xs">
                       <div className="flex items-center gap-3.5">
                         <div className="relative shrink-0">
                           <img
                             src={scannedResult.photo || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop&crop=faces"}
                             alt={`${scannedResult.firstName} ${scannedResult.surname}`}
-                            className="h-20 w-20 rounded-2xl border-2 border-fest-orange object-cover shadow-sm"
+                            className="h-20 w-20 rounded-2xl border-2 border-[var(--maroon)] object-cover shadow-sm"
                           />
                           <span className="absolute -bottom-1 -right-1 rounded-full bg-green-600 p-1 text-white shadow-xs">
                             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -618,20 +637,20 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-md border border-fest-orange/30 bg-fest-orange/10 px-2 py-0.5 font-mono text-[9px] font-bold text-fest-orange uppercase">
+                            <span className="rounded-md border border-[var(--maroon)]/25 bg-[var(--maroon)]/10 px-2 py-0.5 font-mono text-[9px] font-bold text-[var(--maroon)] uppercase">
                               {scannedResult.branch} BRANCH
                             </span>
-                            <span className="rounded-md border border-fest-yellow/40 bg-fest-yellow/15 px-2 py-0.5 font-mono text-[9px] font-bold text-fest-deep uppercase">
+                            <span className="rounded-md border border-[var(--border)] bg-[var(--cream)] px-2 py-0.5 font-mono text-[9px] font-bold text-[var(--ink)] uppercase">
                               📍 {scannedResult.homeTown}
                             </span>
                           </div>
 
                           {/* Full Name & Surname */}
-                          <h3 className="mt-1 font-display text-xl uppercase leading-tight text-fest-deep sm:text-2xl break-words">
+                          <h3 className="mt-1 font-display text-xl uppercase leading-tight text-[var(--ink)] sm:text-2xl break-words">
                             {scannedResult.firstName} {scannedResult.middleName ? `${scannedResult.middleName} ` : ""}{scannedResult.surname}
                           </h3>
 
-                          <p className="font-mono text-[10px] text-fest-label uppercase tracking-wider">
+                          <p className="font-mono text-[10px] text-[var(--ink-2)] uppercase tracking-wider">
                             SMJV STUDENT ATHLETE · CONNECTED
                           </p>
                         </div>
@@ -639,45 +658,45 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                     </div>
 
                     {/* Detailed Information Grid */}
-                    <div className="divide-y divide-fest-border/40 rounded-2xl border border-white/80 bg-white/80 p-3.5 text-xs shadow-xs backdrop-blur-md">
+                    <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--paper)] p-3.5 text-xs shadow-xs">
                       {/* Name & Surname breakdown */}
                       <div className="grid grid-cols-2 gap-2 pb-2.5">
                         <div>
-                          <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-fest-label">
+                          <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
                             FIRST NAME
                           </span>
-                          <p className="font-semibold text-fest-deep text-sm">{scannedResult.firstName}</p>
+                          <p className="font-semibold text-[var(--ink)] text-sm">{scannedResult.firstName}</p>
                         </div>
                         <div>
-                          <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-fest-label">
+                          <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
                             SURNAME
                           </span>
-                          <p className="font-semibold text-fest-deep text-sm">{scannedResult.surname}</p>
+                          <p className="font-semibold text-[var(--ink)] text-sm">{scannedResult.surname}</p>
                         </div>
                       </div>
 
                       {/* Mobile Number & Actions */}
                       <div className="py-2.5">
-                        <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-fest-label">
+                        <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
                           MOBILE NUMBER
                         </span>
                         <div className="mt-1 flex items-center justify-between gap-2">
-                          <span className="font-mono text-sm font-bold text-fest-deep">
+                          <span className="font-mono text-sm font-bold text-[var(--ink)]">
                             +91 {scannedResult.mobile}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <a
                               href={`tel:+91${scannedResult.mobile}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-fest-border/60 bg-white px-2.5 py-1 font-mono text-[10px] font-bold text-fest-deep shadow-2xs hover:border-fest-orange hover:bg-fest-orange/10"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--cream)] px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--ink)] shadow-2xs hover:border-[var(--maroon)]"
                             >
-                              <Phone className="h-3 w-3 text-fest-orange" />
+                              <Phone className="h-3 w-3 text-[var(--maroon)]" />
                               <span>CALL</span>
                             </a>
                             <a
                               href={`https://wa.me/91${scannedResult.mobile}?text=Hi%20${encodeURIComponent(scannedResult.firstName)},%20great%20connecting%20at%20SMJV%20Youth%20Festival%202026!`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1 font-mono text-[10px] font-bold text-white shadow-2xs hover:bg-green-700"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#16a34a] px-2.5 py-1 font-mono text-[10px] font-bold text-white shadow-2xs hover:bg-[#15803d]"
                             >
                               <MessageCircle className="h-3 w-3" />
                               <span>WHATSAPP</span>
@@ -689,21 +708,21 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                       {/* Home Town & SMJV Branch */}
                       <div className="grid grid-cols-2 gap-2 py-2.5">
                         <div>
-                          <span className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-fest-label">
-                            <MapPin className="h-3 w-3 text-fest-orange" />
+                          <span className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                            <MapPin className="h-3 w-3 text-[var(--maroon)]" />
                             <span>HOME TOWN</span>
                           </span>
-                          <p className="mt-0.5 font-medium text-fest-deep">{scannedResult.homeTown || "—"}</p>
+                          <p className="mt-0.5 font-medium text-[var(--ink)]">{scannedResult.homeTown || "—"}</p>
                         </div>
                         <div>
-                          <span className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-fest-label">
-                            <Building className="h-3 w-3 text-fest-orange" />
+                          <span className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                            <Building className="h-3 w-3 text-[var(--maroon)]" />
                             <span>SMJV BRANCH</span>
                           </span>
-                          <p className="mt-0.5 font-medium text-fest-deep">
+                          <p className="mt-0.5 font-medium text-[var(--ink)]">
                             {scannedResult.branch || "—"}
                             {scannedResult.jerseyNumber ? (
-                              <span className="ml-1.5 rounded bg-fest-orange/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-fest-orange">
+                              <span className="ml-1.5 rounded bg-[var(--maroon)]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--maroon)]">
                                 #{scannedResult.jerseyNumber}
                               </span>
                             ) : null}
@@ -714,20 +733,20 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                       {/* College & Course */}
                       <div className="pt-2.5 space-y-2">
                         <div>
-                          <span className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-fest-label">
-                            <GraduationCap className="h-3 w-3 text-fest-orange" />
+                          <span className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                            <GraduationCap className="h-3 w-3 text-[var(--maroon)]" />
                             <span>COURSE</span>
                           </span>
-                          <p className="mt-0.5 font-medium text-fest-deep">
+                          <p className="mt-0.5 font-medium text-[var(--ink)]">
                             {scannedResult.course || "—"} {scannedResult.year ? `(${scannedResult.year})` : ""}
                           </p>
                         </div>
                         <div>
-                          <span className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-fest-label">
-                            <School className="h-3 w-3 text-fest-orange" />
+                          <span className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                            <School className="h-3 w-3 text-[var(--maroon)]" />
                             <span>COLLEGE / INSTITUTION</span>
                           </span>
-                          <p className="mt-0.5 font-medium leading-relaxed text-fest-deep">
+                          <p className="mt-0.5 font-medium leading-relaxed text-[var(--ink)]">
                             {scannedResult.college || "—"}
                           </p>
                         </div>
@@ -743,8 +762,8 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                           disabled={isSaved}
                           className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 font-display text-xs uppercase tracking-wider shadow-xs transition active:scale-95 ${
                             isSaved
-                              ? "bg-green-500/15 border border-green-600/30 text-green-700 font-bold"
-                              : "bg-gradient-to-r from-fest-yellow to-fest-orange text-fest-ink hover:brightness-110"
+                              ? "bg-green-600/15 border border-green-600/30 text-green-700 font-bold"
+                              : "bg-[var(--maroon)] text-[var(--on-maroon)] hover:brightness-110"
                           }`}
                         >
                           {isSaved ? (
@@ -763,10 +782,10 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                         <button
                           type="button"
                           onClick={() => downloadVCard(scannedResult)}
-                          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/80 bg-white/70 px-3 py-2.5 font-display text-xs uppercase tracking-wider text-fest-deep shadow-xs hover:bg-white hover:border-fest-orange/50 transition active:scale-95"
+                          className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--paper)] px-3 py-2.5 font-display text-xs uppercase tracking-wider text-[var(--ink)] shadow-xs hover:border-[var(--maroon)] transition active:scale-95"
                           title="Save contact file to your mobile address book"
                         >
-                          <Download className="h-4 w-4 text-fest-orange" />
+                          <Download className="h-4 w-4 text-[var(--maroon)]" />
                           <span>EXPORT VCARD (.VCF)</span>
                         </button>
                       </div>
@@ -774,7 +793,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                       <button
                         type="button"
                         onClick={resumeScanning}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-fest-border/50 bg-white/60 py-2 font-mono text-xs font-bold uppercase tracking-wider text-fest-label hover:text-fest-deep transition"
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--paper)] py-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink-2)] hover:text-[var(--ink)] transition"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
                         <span>SCAN ANOTHER STUDENT PASS</span>
@@ -793,7 +812,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                     className="space-y-4"
                   >
                     {/* Viewfinder box */}
-                    <div className="relative mx-auto aspect-square w-full max-w-[340px] overflow-hidden rounded-3xl border-2 border-fest-orange/60 bg-black shadow-lg">
+                    <div className="relative mx-auto aspect-square w-full max-w-[340px] overflow-hidden rounded-3xl border-2 border-[var(--maroon)] bg-black shadow-lg">
                       {/* Video Stream */}
                       <video
                         ref={videoRef}
@@ -807,24 +826,24 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                       <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
                         <div className="relative h-full w-full rounded-2xl border-2 border-dashed border-white/60">
                           {/* Corner accents */}
-                          <div className="absolute -top-1 -left-1 h-6 w-6 border-t-4 border-l-4 border-fest-yellow rounded-tl-lg" />
-                          <div className="absolute -top-1 -right-1 h-6 w-6 border-t-4 border-r-4 border-fest-yellow rounded-tr-lg" />
-                          <div className="absolute -bottom-1 -left-1 h-6 w-6 border-b-4 border-l-4 border-fest-yellow rounded-bl-lg" />
-                          <div className="absolute -bottom-1 -right-1 h-6 w-6 border-b-4 border-r-4 border-fest-yellow rounded-br-lg" />
+                          <div className="absolute -top-1 -left-1 h-6 w-6 border-t-4 border-l-4 border-[var(--gold)] rounded-tl-lg" />
+                          <div className="absolute -top-1 -right-1 h-6 w-6 border-t-4 border-r-4 border-[var(--gold)] rounded-tr-lg" />
+                          <div className="absolute -bottom-1 -left-1 h-6 w-6 border-b-4 border-l-4 border-[var(--gold)] rounded-bl-lg" />
+                          <div className="absolute -bottom-1 -right-1 h-6 w-6 border-b-4 border-r-4 border-[var(--gold)] rounded-br-lg" />
 
                           {/* Animated scan line */}
                           {isScanning && (
                             <motion.div
                               animate={{ y: [0, 240, 0] }}
                               transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
-                              className="h-0.5 w-full bg-gradient-to-r from-transparent via-fest-orange to-transparent shadow-[0_0_12px_#EA580C]"
+                              className="h-0.5 w-full bg-gradient-to-r from-transparent via-[var(--gold)] to-transparent shadow-[0_0_12px_rgba(202,138,4,0.9)]"
                             />
                           )}
                         </div>
                       </div>
 
                       {/* Camera Overlay Badge */}
-                      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white backdrop-blur-md">
+                      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white backdrop-blur-md">
                         {isProcessingImage
                           ? "DECODING QR IMAGE..."
                           : isScanning
@@ -835,7 +854,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
 
                     {/* Camera Error Alert if permissions fail */}
                     {cameraError && (
-                      <div className="rounded-2xl border border-red-200 bg-red-50/80 p-3 text-xs text-red-700 shadow-xs">
+                      <div className="rounded-2xl border border-red-300 bg-red-50/90 p-3 text-xs text-red-700 shadow-xs">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
                           <p>{cameraError}</p>
@@ -848,10 +867,10 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                       <button
                         type="button"
                         onClick={toggleCameraFacing}
-                        className="flex items-center gap-1.5 rounded-xl border border-white/80 bg-white/70 px-3.5 py-2 font-mono text-xs font-bold text-fest-deep shadow-xs backdrop-blur-md transition hover:bg-white active:scale-95"
+                        className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--paper)] px-3.5 py-2 font-mono text-xs font-bold text-[var(--ink)] shadow-xs transition hover:border-[var(--maroon)] active:scale-95"
                         title="Switch between front and rear camera"
                       >
-                        <FlipHorizontal className="h-3.5 w-3.5 text-fest-orange" />
+                        <FlipHorizontal className="h-3.5 w-3.5 text-[var(--maroon)]" />
                         <span>FLIP CAMERA</span>
                       </button>
 
@@ -859,10 +878,10 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                         type="button"
                         disabled={isProcessingImage}
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex items-center gap-1.5 rounded-xl border border-white/80 bg-white/70 px-3.5 py-2 font-mono text-xs font-bold text-fest-deep shadow-xs backdrop-blur-md transition hover:bg-white active:scale-95 disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--paper)] px-3.5 py-2 font-mono text-xs font-bold text-[var(--ink)] shadow-xs transition hover:border-[var(--maroon)] active:scale-95 disabled:opacity-50"
                         title="Upload QR screenshot or photo"
                       >
-                        <Upload className="h-3.5 w-3.5 text-fest-orange" />
+                        <Upload className="h-3.5 w-3.5 text-[var(--maroon)]" />
                         <span>{isProcessingImage ? "SCANNING..." : "UPLOAD QR IMAGE"}</span>
                       </button>
                       <input
@@ -875,12 +894,12 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                     </div>
 
                     {/* ── Quick Demo Scan Bar (Test without 2 devices) ── */}
-                    <div className="rounded-2xl border border-fest-border/50 bg-white/60 p-3 shadow-2xs backdrop-blur-md">
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--paper)] p-3 shadow-2xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-fest-label">
+                        <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
                           OR QUICK TEST SCAN A SAMPLE ATHLETE:
                         </span>
-                        <Sparkles className="h-3 w-3 text-fest-orange" />
+                        <Sparkles className="h-3 w-3 text-[var(--maroon)]" />
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                         {SAMPLE_STUDENTS.map((st) => (
@@ -900,18 +919,18 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                                 )
                               );
                             }}
-                            className="flex items-center gap-1.5 rounded-xl border border-fest-border/40 bg-white/80 p-1.5 text-left transition hover:border-fest-orange hover:bg-white active:scale-95"
+                            className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--cream)] p-1.5 text-left transition hover:border-[var(--maroon)] active:scale-95"
                           >
                             <img
                               src={st.photo || ""}
                               alt={st.firstName}
-                              className="h-6 w-6 rounded-full object-cover border border-fest-orange/50 shrink-0"
+                              className="h-6 w-6 rounded-full object-cover border border-[var(--maroon)]/40 shrink-0"
                             />
                             <div className="min-w-0">
-                              <p className="truncate font-display text-[11px] uppercase leading-tight text-fest-deep">
+                              <p className="truncate font-display text-[11px] uppercase leading-tight text-[var(--ink)]">
                                 {st.firstName}
                               </p>
-                              <p className="truncate font-mono text-[8px] text-fest-label">
+                              <p className="truncate font-mono text-[8px] text-[var(--ink-2)]">
                                 {st.branch}
                               </p>
                             </div>
@@ -930,13 +949,13 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
             <div className="space-y-3">
               {connections.length === 0 ? (
                 <div className="py-12 text-center">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-fest-yellow/20 text-fest-orange">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--paper)] text-[var(--maroon)]">
                     <Users className="h-7 w-7" />
                   </div>
-                  <h3 className="mt-3 font-display text-base uppercase tracking-wide text-fest-deep">
+                  <h3 className="mt-3 font-display text-base uppercase tracking-wide text-[var(--ink)]">
                     NO CONNECTIONS YET
                   </h3>
-                  <p className="mx-auto mt-1 max-w-xs text-xs text-fest-label">
+                  <p className="mx-auto mt-1 max-w-xs text-xs text-[var(--ink-2)]">
                     Scan other student passes at the tournament to exchange contact info and build your SMJV network!
                   </p>
                   <button
@@ -945,7 +964,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                       setActiveTab("scanner");
                       startCamera();
                     }}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fest-yellow to-fest-orange px-4 py-2 font-display text-xs uppercase tracking-wider text-fest-ink shadow-xs"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[var(--maroon)] px-4 py-2 font-display text-xs uppercase tracking-wider text-[var(--on-maroon)] shadow-xs"
                   >
                     <Camera className="h-3.5 w-3.5" />
                     <span>OPEN SCANNER NOW</span>
@@ -955,27 +974,27 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                 connections.map((friend) => (
                   <div
                     key={friend.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/80 p-3.5 shadow-2xs backdrop-blur-md transition hover:border-fest-orange/50"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--paper)] p-3.5 shadow-2xs transition hover:border-[var(--maroon)]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={friend.photo || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop&crop=faces"}
                         alt={friend.firstName}
-                        className="h-12 w-12 rounded-xl border border-fest-orange/50 object-cover shrink-0 shadow-2xs"
+                        className="h-12 w-12 rounded-xl border border-[var(--maroon)]/40 object-cover shrink-0 shadow-2xs"
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <p className="truncate font-display text-sm uppercase leading-tight text-fest-deep sm:text-base">
+                          <p className="truncate font-display text-sm uppercase leading-tight text-[var(--ink)] sm:text-base">
                             {friend.firstName} {friend.surname}
                           </p>
-                          <span className="rounded-md bg-fest-yellow/15 border border-fest-yellow/40 px-1.5 py-0.2 font-mono text-[8px] font-bold text-fest-yellow">
+                          <span className="rounded-md bg-[var(--maroon)]/10 border border-[var(--maroon)]/25 px-1.5 py-0.2 font-mono text-[8px] font-bold text-[var(--maroon)]">
                             {friend.branch}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate font-mono text-[9.5px] text-fest-label">
+                        <p className="mt-0.5 truncate font-mono text-[9.5px] text-[var(--ink-2)]">
                           {friend.course} · {friend.college}
                         </p>
-                        <p className="font-mono text-[9px] text-fest-gold">
+                        <p className="font-mono text-[9px] text-[var(--ink-2)]">
                           📍 {friend.homeTown} · 📞 +91 {friend.mobile}
                         </p>
                       </div>
@@ -984,16 +1003,16 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                     <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
                       <a
                         href={`tel:+91${friend.mobile}`}
-                        className="rounded-lg border border-fest-border/50 bg-white p-1.5 text-fest-deep hover:border-fest-orange hover:bg-fest-orange/10"
+                        className="rounded-lg border border-[var(--border)] bg-[var(--cream)] p-1.5 text-[var(--ink)] hover:border-[var(--maroon)]"
                         title="Call"
                       >
-                        <Phone className="h-3.5 w-3.5 text-fest-orange" />
+                        <Phone className="h-3.5 w-3.5 text-[var(--maroon)]" />
                       </a>
                       <a
                         href={`https://wa.me/91${friend.mobile}?text=Hi%20${encodeURIComponent(friend.firstName)}!`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded-lg bg-green-600 p-1.5 text-white hover:bg-green-700"
+                        className="rounded-lg bg-[#16a34a] p-1.5 text-white hover:bg-[#15803d]"
                         title="WhatsApp"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
@@ -1001,15 +1020,15 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
                       <button
                         type="button"
                         onClick={() => downloadVCard(friend)}
-                        className="rounded-lg border border-fest-border/50 bg-white p-1.5 text-fest-deep hover:border-fest-orange hover:bg-fest-orange/10"
+                        className="rounded-lg border border-[var(--border)] bg-[var(--cream)] p-1.5 text-[var(--ink)] hover:border-[var(--maroon)]"
                         title="Download vCard"
                       >
-                        <Download className="h-3.5 w-3.5 text-fest-orange" />
+                        <Download className="h-3.5 w-3.5 text-[var(--maroon)]" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRemoveConnection(friend.id, `${friend.firstName} ${friend.surname}`)}
-                        className="rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                        className="rounded-lg border border-red-300 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
                         title="Delete"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

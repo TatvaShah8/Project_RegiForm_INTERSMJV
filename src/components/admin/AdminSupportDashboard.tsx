@@ -138,7 +138,7 @@ export function AdminSupportDashboard() {
             </button>
             <Link
               href="/"
-              className="flex items-center gap-1 rounded-xl bg-fest-deep px-3.5 py-1.5 font-display text-xs uppercase tracking-wider text-fest-yellow shadow-xs transition hover:bg-fest-deep/90"
+              className="flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3.5 py-1.5 font-display text-xs uppercase tracking-wider text-white shadow-xs transition hover:opacity-90"
             >
               <span>HOME</span>
             </Link>
@@ -223,7 +223,7 @@ export function AdminSupportDashboard() {
                 onClick={() => setStatusFilter(st)}
                 className={`rounded-xl px-3 py-1 font-mono text-[11px] font-bold tracking-wider transition ${
                   statusFilter === st
-                    ? "bg-fest-deep text-fest-yellow shadow-xs"
+                    ? "bg-[var(--maroon)] text-white shadow-xs"
                     : "text-fest-label hover:text-fest-deep"
                 }`}
               >
@@ -306,7 +306,7 @@ export function AdminSupportDashboard() {
                       <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <a
                           href={generateMailtoReplyUrl(ticket)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-fest-deep px-2.5 py-1 font-display text-[10px] uppercase tracking-wider text-fest-yellow shadow-xs transition hover:bg-fest-deep/90"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--maroon)] px-2.5 py-1 font-display text-[10px] uppercase tracking-wider text-white shadow-xs transition hover:opacity-90"
                           title="Open mail client to reply"
                         >
                           <Mail className="h-3 w-3" />
@@ -444,7 +444,7 @@ export function AdminSupportDashboard() {
                     <button
                       type="button"
                       onClick={() => handleStatusChange(selectedTicket.id, selectedTicket.status)}
-                      className="mt-2 inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3 py-1.5 font-display text-[10px] uppercase tracking-wider text-fest-yellow shadow-xs transition hover:bg-fest-deep/90 active:scale-95"
+                      className="mt-2 inline-flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3 py-1.5 font-display text-[10px] uppercase tracking-wider text-white shadow-xs transition hover:opacity-90 active:scale-95"
                     >
                       <FileText className="h-3 w-3" />
                       <span>SAVE NOTES</span>

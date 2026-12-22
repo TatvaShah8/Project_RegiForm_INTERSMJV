@@ -447,7 +447,7 @@ export function FootballScorerSection({
             <button
               type="button"
               onClick={startCamera}
-              className="inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3 py-1.5 text-xs font-bold text-fest-yellow"
+              className="inline-flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3 py-1.5 text-xs font-bold text-white"
             >
               <Camera className="h-3.5 w-3.5" /> Start Camera
             </button>
@@ -503,7 +503,7 @@ export function FootballScorerSection({
           <button
             type="submit"
             disabled={scanningPlayer}
-            className="rounded-xl bg-fest-deep px-4 py-2 font-display text-xs uppercase text-fest-yellow"
+            className="rounded-xl bg-[var(--maroon)] px-4 py-2 font-display text-xs uppercase text-white"
           >
             {scanningPlayer ? "Checking..." : "Verify Player"}
           </button>
@@ -612,24 +612,6 @@ export function FootballScorerSection({
               </select>
             </div>
           </div>
-
-          <div>
-            <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase text-fest-label">
-              Live Stream URL (YouTube / Twitch)
-            </label>
-            <input
-              type="url"
-              value={match.streamUrl ?? ""}
-              onChange={(e) =>
-                setMatch((prev) =>
-                  prev ? { ...prev, streamUrl: e.target.value } : prev
-                )
-              }
-              onBlur={() => void saveFootballState(match)}
-              placeholder="https://youtube.com/live/..."
-              className="w-full rounded-xl border border-fest-border bg-white px-3 py-2 text-xs"
-            />
-          </div>
         </div>
       </section>
 
@@ -662,7 +644,7 @@ export function FootballScorerSection({
             <button
               type="button"
               onClick={handleClockToggle}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-fest-deep px-4 py-2 font-display text-xs uppercase text-fest-yellow"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--maroon)] px-4 py-2 font-display text-xs uppercase text-white"
             >
               {fb.clockStatus === "running" ? (
                 <>
@@ -797,7 +779,7 @@ export function FootballScorerSection({
                 winner,
               });
             }}
-            className="ml-auto min-h-[38px] rounded-xl bg-fest-deep px-4 py-1.5 font-display text-xs uppercase text-fest-yellow"
+            className="ml-auto min-h-[38px] rounded-xl bg-[var(--maroon)] px-4 py-1.5 font-display text-xs uppercase text-white"
           >
             Complete Match
           </button>

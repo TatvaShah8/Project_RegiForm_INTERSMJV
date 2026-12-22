@@ -120,14 +120,8 @@ export function CarromMatchView({
     carrom.rounds.find((r) => r.status === "live" || r.clockStatus === "running") ??
     carrom.rounds.find((r) => r.status === "pending");
 
-  const t1Players: MatchPlayerEntry[] =
-    carrom.team1VerifiedPlayers.length > 0
-      ? carrom.team1VerifiedPlayers
-      : match.cricket.team1Players ?? [];
-  const t2Players: MatchPlayerEntry[] =
-    carrom.team2VerifiedPlayers.length > 0
-      ? carrom.team2VerifiedPlayers
-      : match.cricket.team2Players ?? [];
+  const t1Players: MatchPlayerEntry[] = carrom.team1VerifiedPlayers;
+  const t2Players: MatchPlayerEntry[] = carrom.team2VerifiedPlayers;
 
   const activePlayers = activeTeamTab === "team1" ? t1Players : t2Players;
   const activeTeamName =

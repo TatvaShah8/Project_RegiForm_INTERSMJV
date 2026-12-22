@@ -297,7 +297,7 @@ export function CommitteeVerificationDashboard() {
                 className={cn(
                   "rounded-xl px-3 py-1.5 font-mono text-xs font-bold uppercase transition active:scale-95",
                   filter === tab.id
-                    ? "bg-fest-deep text-fest-yellow shadow-xs"
+                    ? "bg-[var(--maroon)] text-white shadow-xs"
                     : "border border-fest-border/70 bg-white/70 text-fest-deep hover:bg-white"
                 )}
               >
@@ -391,7 +391,7 @@ export function CommitteeVerificationDashboard() {
                           GR: {acc.grNo || "—"}
                         </span>
                         <span>•</span>
-                        <span className="font-semibold text-fest-yellow">
+                        <span className="font-semibold text-[var(--ink)]">
                           BRANCH: {acc.branch?.toUpperCase() || "SMJV"}
                         </span>
                         <span>•</span>

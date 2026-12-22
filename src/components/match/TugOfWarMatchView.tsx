@@ -65,15 +65,11 @@ export function TugOfWarMatchView({
   const t1DisplayPlayers: MatchPlayerEntry[] =
     t1Playing.length > 0
       ? t1Playing
-      : tug.team1VerifiedPlayers.length > 0
-        ? tug.team1VerifiedPlayers
-        : match.cricket.team1Players ?? [];
+      : tug.team1VerifiedPlayers;
   const t2DisplayPlayers: MatchPlayerEntry[] =
     t2Playing.length > 0
       ? t2Playing
-      : tug.team2VerifiedPlayers.length > 0
-        ? tug.team2VerifiedPlayers
-        : match.cricket.team2Players ?? [];
+      : tug.team2VerifiedPlayers;
 
   const activePlayers =
     activeTeamTab === "team1" ? t1DisplayPlayers : t2DisplayPlayers;

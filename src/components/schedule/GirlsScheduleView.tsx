@@ -154,7 +154,7 @@ export function GirlsScheduleView({
             <span>VIEW GIRLS RULES (9 DISCIPLINES)</span>
           </button>
           <a
-            href="/rule-books-and-schedules/Girls%20Tournament%20Schedule.pdf"
+            href="/rule-books-and-schedules/Girls_Final_Schedule_Updated.pdf"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-fest-orange/30 bg-white/75 px-5 py-3 font-display text-xs uppercase tracking-wider text-fest-orange shadow-sm backdrop-blur-md transition hover:border-fest-orange/60 hover:bg-white"

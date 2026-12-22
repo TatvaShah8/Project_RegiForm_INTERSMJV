@@ -217,7 +217,7 @@ export const GIRLS_RULES: RulesData = {
   title: "GIRLS TOURNAMENT REGULATIONS",
   subtitle: "Official tournament guidelines, quota limitations, and sport-specific match regulations for Women's division.",
   pdfUrl: "/rule-books-and-schedules/Girls%20INTER-SMJV%20FINAL%20RULE%20BOOK.pdf",
-  schedulePdfUrl: "/rule-books-and-schedules/Girls%20Tournament%20Schedule.pdf",
+  schedulePdfUrl: "/rule-books-and-schedules/Girls_Final_Schedule_Updated.pdf",
   quotaRule: "A player can choose 1, 2, or 3 sports. For 3 sports: either 2 Outdoor + 1 Indoor, or 1 Outdoor + 2 Indoor. (Special exception: Bhavnagar & Surat Girls SMJV Branch students have no limit on sports selection).",
   eligibility: [
     "Participant must be a registered resident or enrolled student affiliated with Shri Mahavira Jaina Vidyalaya (SMJV).",

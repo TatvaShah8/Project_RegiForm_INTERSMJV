@@ -1048,6 +1048,126 @@ export async function verifySportPlayerPass(
   };
 }
 
+export interface ScorerPlayerPreview {
+  ok: true;
+  registeredForSport: boolean;
+  sportWarning?: string;
+  player: MatchPlayerEntry;
+  details: {
+    name: string;
+    grNo: string;
+    passNo: string;
+    branch: string;
+    gender: string;
+    sports: string[];
+    photoUrl?: string;
+  };
+}
+
+export async function lookupSportPlayerPass(
+  rawPassOrGr: string,
+  teamName: string,
+  division: DivisionScope,
+  sportName: string
+): Promise<ScorerPlayerPreview | { ok: false; error: string }> {
+  const trimmed = rawPassOrGr.trim();
+  const passMatch = trimmed.match(/\/pass\/([^/?#]+)/i);
+  const passId = (passMatch?.[1] ? decodeURIComponent(passMatch[1]) : trimmed)
+    .replace(/^#/, "")
+    .trim()
+    .toLowerCase();
+
+  const branch = teamNameToBranch(teamName);
+  const expectedGender = division === "girls" ? "FEMALE" : "MALE";
+  const targetSport = sportName.trim().toUpperCase();
+
+  const col = await registrations();
+  const doc = await col.findOne(
+    {
+      $or: [
+        { passNo: `#${passId}` },
+        { passNo: passId },
+        { grnumber: trimmed.toUpperCase() },
+      ],
+    },
+    {
+      projection: {
+        firstName: 1,
+        surname: 1,
+        grnumber: 1,
+        passNo: 1,
+        branch: 1,
+        gender: 1,
+        registrationStatus: 1,
+        indoor: 1,
+        outdoor: 1,
+        jerseyNumber: 1,
+        imagePaths: 1,
+      },
+    }
+  );
+
+  if (!doc) {
+    return { ok: false, error: "Pass not found in registrations." };
+  }
+  if (doc.registrationStatus !== "completed") {
+    return { ok: false, error: "Registration is not completed." };
+  }
+
+  const normalizeSport = (s: string) =>
+    s.trim().toUpperCase().replace(/[\s-]+/g, "");
+  const normalizedTarget = normalizeSport(targetSport);
+  const rawSports = [
+    ...(Array.isArray(doc.outdoor) ? doc.outdoor : []),
+    ...(Array.isArray(doc.indoor) ? doc.indoor : []),
+  ]
+    .map((s) => String(s).trim().toUpperCase())
+    .filter(Boolean);
+  const normalizedSports = rawSports.map(normalizeSport);
+
+  const urls = await imageUrls(
+    Array.isArray(doc.imagePaths) ? doc.imagePaths.slice(0, 1) : []
+  ).catch(() => []);
+  const name =
+    [doc.firstName, doc.surname]
+      .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+      .join(" ") || "Player";
+
+  let sportWarning: string | undefined;
+  if (String(doc.gender || "").toUpperCase() !== expectedGender) {
+    sportWarning = `Player is not in the ${division.toUpperCase()} division.`;
+  } else if (
+    branch &&
+    String(doc.branch || "").trim().toLowerCase() !== branch.toLowerCase()
+  ) {
+    sportWarning = `Player belongs to ${doc.branch || "another branch"}, not ${teamName}.`;
+  } else if (!normalizedSports.includes(normalizedTarget)) {
+    sportWarning = `This player has not registered for ${targetSport}.`;
+  }
+
+  return {
+    ok: true,
+    registeredForSport: !sportWarning,
+    sportWarning,
+    player: {
+      name,
+      role: `Verified ${sportName} Player`,
+      jerseyNumber:
+        typeof doc.jerseyNumber === "number" ? doc.jerseyNumber : null,
+      photoUrl: urls[0] ?? undefined,
+    },
+    details: {
+      name,
+      grNo: String(doc.grnumber || "—"),
+      passNo: String(doc.passNo || "—"),
+      branch: String(doc.branch || "—"),
+      gender: String(doc.gender || "—"),
+      sports: rawSports,
+      photoUrl: urls[0] ?? undefined,
+    },
+  };
+}
+
 export async function verifyChessPlayerPass(
   rawPassOrGr: string,
   teamName: string,

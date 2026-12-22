@@ -7,6 +7,7 @@ import {
   authenticatedScorer,
   buildMatchKey,
   findScheduleMatchBySlug,
+  lookupSportPlayerPass,
   verifyMatchAccessCode,
   verifySportPlayerPass,
 } from "@/lib/match-scoring-server";
@@ -20,6 +21,7 @@ const verifyPlayerSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/),
   team: z.enum(["team1", "team2"]),
   passId: z.string().trim().min(1).max(200),
+  preview: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -63,6 +65,20 @@ export async function POST(request: Request) {
 
     const teamName =
       body.team === "team1" ? lookup.team1Name : lookup.team2Name;
+
+    if (body.preview) {
+      const preview = await lookupSportPlayerPass(
+        body.passId,
+        teamName,
+        body.division,
+        lookup.sport
+      );
+      if (!preview.ok) {
+        return Response.json({ ok: false, error: preview.error }, { status: 400 });
+      }
+      return Response.json(preview);
+    }
+
     const result = await verifySportPlayerPass(
       body.passId,
       teamName,

@@ -134,14 +134,10 @@ export function FootballMatchView({
     activeTeamTab === "team1"
       ? fb.team1Playing.length > 0
         ? fb.team1Playing
-        : fb.team1VerifiedPlayers.length > 0
-          ? fb.team1VerifiedPlayers
-          : fb.team1Players ?? []
+        : fb.team1VerifiedPlayers
       : fb.team2Playing.length > 0
         ? fb.team2Playing
-        : fb.team2VerifiedPlayers.length > 0
-          ? fb.team2VerifiedPlayers
-          : fb.team2Players ?? [];
+        : fb.team2VerifiedPlayers;
 
   const t1Kicks = fb.penaltyKicks.filter((k) => k.team === "team1");
   const t2Kicks = fb.penaltyKicks.filter((k) => k.team === "team2");
@@ -450,7 +446,7 @@ export function FootballMatchView({
                   onClick={() => setActiveTeamTab(side)}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                     activeTeamTab === side
-                      ? "bg-fest-deep text-fest-yellow shadow-xs"
+                      ? "bg-[var(--maroon)] text-white shadow-xs"
                       : "text-fest-label hover:text-fest-deep"
                   }`}
                 >

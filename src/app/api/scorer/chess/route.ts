@@ -28,6 +28,10 @@ const boardSchema = z.object({
   team2Player: playerSchema.optional(),
   whiteSide: z.enum(["none", "team1", "team2"]),
   result: z.enum(["pending", "team1", "team2", "draw"]),
+  clockStartedAt: z.string().trim().max(60).optional(),
+  clockDurationSec: z.number().int().min(60).max(7200).optional(),
+  clockStatus: z.enum(["idle", "running", "paused", "finished"]).optional(),
+  clockRemainingSec: z.number().int().min(0).max(7200).optional(),
 });
 
 const putChessSchema = z.object({

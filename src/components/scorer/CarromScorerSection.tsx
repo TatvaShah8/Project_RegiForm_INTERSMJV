@@ -380,7 +380,7 @@ export function CarromScorerSection({
             <button
               type="button"
               onClick={startCamera}
-              className="inline-flex items-center gap-1 rounded-xl bg-fest-deep px-3 py-1.5 text-xs font-bold text-fest-yellow"
+              className="inline-flex items-center gap-1 rounded-xl bg-[var(--maroon)] px-3 py-1.5 text-xs font-bold text-white"
             >
               <Camera className="h-3.5 w-3.5" /> Start Camera
             </button>
@@ -438,7 +438,7 @@ export function CarromScorerSection({
           <button
             type="submit"
             disabled={scanningPlayer}
-            className="w-full shrink-0 rounded-xl bg-fest-deep px-4 py-2.5 font-display text-xs uppercase text-fest-yellow sm:w-auto"
+            className="w-full shrink-0 rounded-xl bg-[var(--maroon)] px-4 py-2.5 font-display text-xs uppercase text-white sm:w-auto"
           >
             {scanningPlayer ? "Checking..." : "Verify Player"}
           </button>
@@ -562,22 +562,6 @@ export function CarromScorerSection({
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
-              Live Stream URL (Auto-saves)
-            </label>
-            <input
-              type="url"
-              value={match.streamUrl ?? ""}
-              onChange={(e) =>
-                setMatch((prev) => (prev ? { ...prev, streamUrl: e.target.value } : prev))
-              }
-              onBlur={() => void saveCarromState(match)}
-              placeholder="https://www.youtube.com/live/..."
-              className="w-full rounded-xl border border-fest-border px-3 py-2 text-sm"
-            />
           </div>
         </div>
       </section>
