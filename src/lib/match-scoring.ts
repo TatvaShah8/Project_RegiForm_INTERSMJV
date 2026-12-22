@@ -328,11 +328,14 @@ export type RacketMatchState = "upcoming" | "toss" | "live" | "completed";
 export type RacketSetStatus = "pending" | "live" | "completed" | "not_needed";
 
 export interface RacketSetEntry {
-  setNo: 1 | 2 | 3;
+  setNo: number;
+  gameNo?: 1 | 2 | 3;
+  subSetNo?: 1 | 2 | 3;
   format: "Singles" | "Doubles";
   status: RacketSetStatus;
   team1Points: number;
   team2Points: number;
+  initialServingSide?: "team1" | "team2";
   servingSide: "team1" | "team2";
   winner: "pending" | "team1" | "team2";
   team1Players: MatchPlayerEntry[];
@@ -571,6 +574,130 @@ export function computeThrowballTotals(sets: ThrowballSetEntry[]): {
     else if (s.winner === "team2") team2Sets += 1;
   }
   return { team1Sets, team2Sets, team1Points, team2Points };
+}
+
+export function buildDefaultTableTennisSets(
+  firstServer: "team1" | "team2" = "team1"
+): RacketSetEntry[] {
+  const other: "team1" | "team2" = firstServer === "team1" ? "team2" : "team1";
+  const formats: Array<{ gameNo: 1 | 2 | 3; format: "Singles" | "Doubles" }> = [
+    { gameNo: 1, format: "Singles" },
+    { gameNo: 2, format: "Doubles" },
+    { gameNo: 3, format: "Singles" },
+  ];
+  const sets: RacketSetEntry[] = [];
+  let setNo = 1;
+  for (const g of formats) {
+    for (const subSetNo of [1, 2, 3] as const) {
+      const initServe = subSetNo % 2 === 1 ? firstServer : other;
+      sets.push({
+        setNo,
+        gameNo: g.gameNo,
+        subSetNo,
+        format: g.format,
+        status: "pending",
+        team1Points: 0,
+        team2Points: 0,
+        initialServingSide: initServe,
+        servingSide: initServe,
+        winner: "pending",
+        team1Players: [],
+        team2Players: [],
+      });
+      setNo += 1;
+    }
+  }
+  return sets;
+}
+
+export function computeTableTennisAutoServe(
+  initialServer: "team1" | "team2",
+  p1: number,
+  p2: number,
+  format: "Singles" | "Doubles"
+): "team1" | "team2" {
+  const targetPts = format === "Doubles" ? 21 : 11;
+  const deuceAt = targetPts - 1; // 10 for Singles, 20 for Doubles
+  const block = format === "Doubles" ? 5 : 2;
+  const total = Math.max(0, p1) + Math.max(0, p2);
+  let flips: number;
+  if (p1 >= deuceAt && p2 >= deuceAt) {
+    const baseFlips = Math.floor((2 * deuceAt) / block);
+    const extraFlips = Math.max(0, total - 2 * deuceAt);
+    flips = baseFlips + extraFlips;
+  } else {
+    flips = Math.floor(total / block);
+  }
+  return flips % 2 === 0
+    ? initialServer
+    : initialServer === "team1"
+      ? "team2"
+      : "team1";
+}
+
+export function computeTableTennisTotals(sets: RacketSetEntry[]): {
+  team1Games: number;
+  team2Games: number;
+  team1Sets: number;
+  team2Sets: number;
+  team1Points: number;
+  team2Points: number;
+  games: Array<{
+    gameNo: 1 | 2 | 3;
+    format: "Singles" | "Doubles";
+    team1SubSets: number;
+    team2SubSets: number;
+    winner: "pending" | "team1" | "team2";
+    sets: RacketSetEntry[];
+  }>;
+} {
+  const normalized = sets.length >= 9 ? sets.slice(0, 9) : buildDefaultTableTennisSets();
+  let team1Games = 0;
+  let team2Games = 0;
+  let team1Sets = 0;
+  let team2Sets = 0;
+  let team1Points = 0;
+  let team2Points = 0;
+
+  const games = ([1, 2, 3] as const).map((gameNo, gIdx) => {
+    const slice = normalized.slice(gIdx * 3, gIdx * 3 + 3);
+    const format: "Singles" | "Doubles" = gameNo === 2 ? "Doubles" : "Singles";
+    let g1 = 0;
+    let g2 = 0;
+    for (const s of slice) {
+      team1Points += s.team1Points ?? 0;
+      team2Points += s.team2Points ?? 0;
+      if (s.winner === "team1") {
+        g1 += 1;
+        team1Sets += 1;
+      } else if (s.winner === "team2") {
+        g2 += 1;
+        team2Sets += 1;
+      }
+    }
+    const winner: "pending" | "team1" | "team2" =
+      g1 >= 2 ? "team1" : g2 >= 2 ? "team2" : "pending";
+    if (winner === "team1") team1Games += 1;
+    else if (winner === "team2") team2Games += 1;
+    return {
+      gameNo,
+      format,
+      team1SubSets: g1,
+      team2SubSets: g2,
+      winner,
+      sets: slice,
+    };
+  });
+
+  return {
+    team1Games,
+    team2Games,
+    team1Sets,
+    team2Sets,
+    team1Points,
+    team2Points,
+    games,
+  };
 }
 
 export function computeRacketTotals(sets: RacketSetEntry[]): {

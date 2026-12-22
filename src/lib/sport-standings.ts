@@ -8,6 +8,7 @@ import {
   computeKhoKhoTotals,
   computePickleballTotals,
   computeRacketTotals,
+  computeTableTennisTotals,
   computeThrowballTotals,
   computeTugOfWarTotals,
   computeVolleyballTotals,
@@ -504,6 +505,26 @@ function extractMatchOutcome(
   if ((sportName === "TABLE TENNIS" || sportName === "BADMINTON") && (savedDoc.tableTennis || savedDoc.badminton)) {
     const rk = (sportName === "TABLE TENNIS" ? savedDoc.tableTennis : savedDoc.badminton) as RacketScoreData | undefined;
     if (rk) {
+      if (sportName === "TABLE TENNIS" && (rk.sets?.length ?? 0) >= 9) {
+        const ttTotals = computeTableTennisTotals(rk.sets);
+        const winner =
+          rk.matchState === "completed"
+            ? ttTotals.team1Games > ttTotals.team2Games
+              ? "team1"
+              : ttTotals.team2Games > ttTotals.team1Games
+              ? "team2"
+              : "draw"
+            : undefined;
+        return {
+          matchState: rk.matchState,
+          t1Text: `${ttTotals.team1Games} games`,
+          t2Text: `${ttTotals.team2Games} games`,
+          winner,
+          t1Val: ttTotals.team1Games,
+          t2Val: ttTotals.team2Games,
+          summaryNote: rk.summaryNote,
+        };
+      }
       const totals = computeRacketTotals(rk.sets ?? []);
       const winner =
         rk.matchState === "completed"

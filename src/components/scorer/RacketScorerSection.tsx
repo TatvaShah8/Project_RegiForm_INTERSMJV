@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
+  buildDefaultTableTennisSets,
   computeRacketTotals,
+  computeTableTennisAutoServe,
+  computeTableTennisTotals,
   type MatchCenterRecord,
   type MatchPlayerEntry,
   type RacketMatchState,
@@ -40,9 +43,15 @@ interface RacketScorerSectionProps {
   registerScanHandler: (fn: (raw: string) => void) => void;
 }
 
-function resolveSetWinner(p1: number, p2: number): "pending" | "team1" | "team2" {
-  if (p1 >= 15 && p1 - p2 >= 2) return "team1";
-  if (p2 >= 15 && p2 - p1 >= 2) return "team2";
+function resolveSetWinner(
+  p1: number,
+  p2: number,
+  format: "Singles" | "Doubles",
+  isTableTennis: boolean
+): "pending" | "team1" | "team2" {
+  const target = isTableTennis ? (format === "Doubles" ? 21 : 11) : 15;
+  if (p1 >= target && p1 - p2 >= 2) return "team1";
+  if (p2 >= target && p2 - p1 >= 2) return "team2";
   return "pending";
 }
 
@@ -67,20 +76,32 @@ export function RacketScorerSection({
   const [manualPass, setManualPass] = React.useState("");
   const [scanningPlayer, setScanningPlayer] = React.useState(false);
   const [activeSetIdx, setActiveSetIdx] = React.useState<0 | 1 | 2>(0);
+  const [activeGameIdx, setActiveGameIdx] = React.useState<0 | 1 | 2>(0);
+  const [activeSubSetIdx, setActiveSubSetIdx] = React.useState<0 | 1 | 2>(0);
 
-  const fieldName = sportKey === "TABLE TENNIS" ? "tableTennis" : "badminton";
-  const sportLabel = sportKey === "TABLE TENNIS" ? "Table Tennis" : "Badminton";
+  const isTableTennis = sportKey === "TABLE TENNIS";
+  const fieldName = isTableTennis ? "tableTennis" : "badminton";
+  const sportLabel = isTableTennis ? "Table Tennis" : "Badminton";
 
-  const racket: RacketScoreData = match[fieldName] ?? {
-    matchState: "upcoming",
-    team1VerifiedPlayers: [],
-    team2VerifiedPlayers: [],
-    sets: [
-      { setNo: 1, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
-      { setNo: 2, format: "Doubles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team2", winner: "pending", team1Players: [], team2Players: [] },
-      { setNo: 3, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
-    ],
-    summaryNote: "",
+  const rawRacket = match[fieldName];
+  const racket: RacketScoreData = {
+    matchState: rawRacket?.matchState ?? "upcoming",
+    tossWinner: rawRacket?.tossWinner,
+    tossDecision: rawRacket?.tossDecision,
+    team1VerifiedPlayers: rawRacket?.team1VerifiedPlayers ?? [],
+    team2VerifiedPlayers: rawRacket?.team2VerifiedPlayers ?? [],
+    sets: isTableTennis
+      ? (rawRacket?.sets && rawRacket.sets.length === 9
+          ? rawRacket.sets
+          : buildDefaultTableTennisSets())
+      : (rawRacket?.sets && rawRacket.sets.length === 3
+          ? rawRacket.sets
+          : [
+              { setNo: 1, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
+              { setNo: 2, format: "Doubles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team2", winner: "pending", team1Players: [], team2Players: [] },
+              { setNo: 3, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
+            ]),
+    summaryNote: rawRacket?.summaryNote ?? "",
   };
 
   const saveRacketState = React.useCallback(
@@ -197,8 +218,53 @@ export function RacketScorerSection({
     return nextRacket;
   };
 
-  const activeSet: RacketSetEntry = racket.sets[activeSetIdx] ?? racket.sets[0];
+  const effectiveSetIdx = isTableTennis
+    ? activeGameIdx * 3 + activeSubSetIdx
+    : activeSetIdx;
+  const activeSet: RacketSetEntry = racket.sets[effectiveSetIdx] ?? racket.sets[0];
   const maxPlayers = activeSet.format === "Doubles" ? 2 : 1;
+
+  const isPlayerBlockedByMinThreeRule = React.useCallback(
+    (side: "team1" | "team2", playerName: string, targetGameIdx: 0 | 1 | 2): string | null => {
+      if (!isTableTennis) return null;
+      const key = side === "team1" ? "team1Players" : "team2Players";
+      const g1Names = (racket.sets[0]?.[key] ?? []).map((p) => p.name);
+      const g2Names = (racket.sets[3]?.[key] ?? []).map((p) => p.name);
+      const g3Names = (racket.sets[6]?.[key] ?? []).map((p) => p.name);
+
+      if (targetGameIdx === 0) {
+        if (g3Names.includes(playerName)) {
+          return "Same player cannot play both Singles (Game 1 & Game 3).";
+        }
+        const simSet = new Set([playerName, ...g2Names, ...g3Names]);
+        if (g2Names.length === 2 && g3Names.length === 1 && simSet.size < 3) {
+          return "Minimum 3 different players must play across the 3 games.";
+        }
+      } else if (targetGameIdx === 2) {
+        if (g1Names.includes(playerName)) {
+          return "Same player cannot play both Singles (Game 1 & Game 3).";
+        }
+        if (g1Names.length === 1 && g2Names.length === 2) {
+          const simSet = new Set([...g1Names, ...g2Names, playerName]);
+          if (simSet.size < 3) {
+            return "Since Game 1 Singles player is in Doubles, Game 3 Singles must be a 3rd player.";
+          }
+        }
+      } else if (targetGameIdx === 1) {
+        const nextDoubles = g2Names.includes(playerName)
+          ? g2Names
+          : [...g2Names, playerName];
+        if (g1Names.length === 1 && g3Names.length === 1 && nextDoubles.length === 2) {
+          const simSet = new Set([...g1Names, ...nextDoubles, ...g3Names]);
+          if (simSet.size < 3) {
+            return "Minimum 3 different players must play across the 3 games.";
+          }
+        }
+      }
+      return null;
+    },
+    [isTableTennis, racket.sets]
+  );
 
   const togglePlayerInSet = (side: "team1" | "team2", player: MatchPlayerEntry) => {
     const key = side === "team1" ? "team1Players" : "team2Players";
@@ -216,13 +282,30 @@ export function RacketScorerSection({
         });
         return;
       }
+      if (isTableTennis) {
+        const violation = isPlayerBlockedByMinThreeRule(side, player.name, activeGameIdx);
+        if (violation) {
+          toast({
+            title: "Minimum 3 Players Rule",
+            description: violation,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
       nextPlayers = [...cur, player];
     }
     const next = updateRacket((prev) => ({
       ...prev,
-      sets: prev.sets.map((s, idx) =>
-        idx === activeSetIdx ? { ...s, [key]: nextPlayers } : s
-      ),
+      sets: prev.sets.map((s, idx) => {
+        if (isTableTennis) {
+          const gameStart = activeGameIdx * 3;
+          return idx >= gameStart && idx < gameStart + 3
+            ? { ...s, [key]: nextPlayers }
+            : s;
+        }
+        return idx === activeSetIdx ? { ...s, [key]: nextPlayers } : s;
+      }),
     }));
     void saveRacketState({ ...match, [fieldName]: next });
   };
@@ -230,21 +313,34 @@ export function RacketScorerSection({
   const adjustPoints = (side: "team1" | "team2", delta: 1 | -1) => {
     const next = updateRacket((prev) => {
       const sets = prev.sets.map((s, idx) => {
-        if (idx !== activeSetIdx) return s;
+        if (idx !== effectiveSetIdx) return s;
         const p1 = Math.max(0, s.team1Points + (side === "team1" ? delta : 0));
         const p2 = Math.max(0, s.team2Points + (side === "team2" ? delta : 0));
-        const winner = resolveSetWinner(p1, p2);
+        const winner = resolveSetWinner(p1, p2, s.format, isTableTennis);
+        const initServe = s.initialServingSide ?? s.servingSide ?? "team1";
+        const nextServe = isTableTennis
+          ? computeTableTennisAutoServe(initServe, p1, p2, s.format)
+          : delta > 0
+            ? side
+            : s.servingSide;
         return {
           ...s,
           team1Points: p1,
           team2Points: p2,
-          servingSide: delta > 0 ? side : s.servingSide,
+          initialServingSide: initServe,
+          servingSide: nextServe,
           winner,
           status: winner !== "pending" ? ("completed" as const) : ("live" as const),
         };
       });
-      const totals = computeRacketTotals(sets);
-      const matchCompleted = totals.team1Sets >= 2 || totals.team2Sets >= 2;
+      let matchCompleted = false;
+      if (isTableTennis) {
+        const tt = computeTableTennisTotals(sets);
+        matchCompleted = tt.team1Games >= 2 || tt.team2Games >= 2;
+      } else {
+        const totals = computeRacketTotals(sets);
+        matchCompleted = totals.team1Sets >= 2 || totals.team2Sets >= 2;
+      }
       return {
         ...prev,
         matchState: matchCompleted
@@ -262,7 +358,7 @@ export function RacketScorerSection({
     const next = updateRacket((prev) => ({
       ...prev,
       sets: prev.sets.map((s, idx) =>
-        idx === activeSetIdx
+        idx === effectiveSetIdx
           ? { ...s, winner, status: winner !== "pending" ? "completed" : "live" }
           : s
       ),
@@ -270,7 +366,61 @@ export function RacketScorerSection({
     await saveRacketState({ ...match, [fieldName]: next });
   };
 
+  const applyTossResult = async () => {
+    if (!racket.tossWinner) {
+      toast({
+        title: "Select Toss Winner",
+        description: "Pick which team won the toss before applying.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const winnerSide: "team1" | "team2" =
+      racket.tossWinner === match.team1Name ? "team1" : "team2";
+    const decision = racket.tossDecision ?? "serve";
+    const firstServer: "team1" | "team2" =
+      decision === "serve"
+        ? winnerSide
+        : winnerSide === "team1"
+          ? "team2"
+          : "team1";
+    const otherServer: "team1" | "team2" =
+      firstServer === "team1" ? "team2" : "team1";
+
+    const next = updateRacket((prev) => ({
+      ...prev,
+      tossDecision: decision,
+      matchState:
+        prev.matchState === "upcoming" || prev.matchState === "toss"
+          ? "live"
+          : prev.matchState,
+      sets: prev.sets.map((s, idx) => {
+        const subIdx = isTableTennis ? idx % 3 : idx;
+        const initServe = subIdx % 2 === 0 ? firstServer : otherServer;
+        const servingSide = isTableTennis
+          ? computeTableTennisAutoServe(
+              initServe,
+              s.team1Points,
+              s.team2Points,
+              s.format
+            )
+          : initServe;
+        return {
+          ...s,
+          initialServingSide: initServe,
+          servingSide,
+        };
+      }),
+    }));
+    await saveRacketState({ ...match, [fieldName]: next });
+    toast({
+      title: "Toss Applied",
+      description: `${firstServer === "team1" ? match.team1Name : match.team2Name} serves first.`,
+    });
+  };
+
   const totals = computeRacketTotals(racket.sets);
+  const ttTotals = isTableTennis ? computeTableTennisTotals(racket.sets) : null;
 
   return (
     <div className="space-y-5">
@@ -278,13 +428,26 @@ export function RacketScorerSection({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-fest-border bg-white p-4 shadow-sm">
         <div>
           <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-fest-label">
-            {sportLabel} · S–D–S (15 Pts, Min 2-Pt Lead)
+            {isTableTennis
+              ? `${sportLabel} · 3 Games (S–D–S) × Best of 3 Sets · Singles 11 Pts / Doubles 21 Pts`
+              : `${sportLabel} · S–D–S (15 Pts, Min 2-Pt Lead)`}
           </p>
           <p className="text-sm font-bold text-fest-deep">
-            {match.team1Name} ({totals.team1Sets}) — ({totals.team2Sets}) {match.team2Name}
-            <span className="ml-2 font-mono text-xs font-normal text-fest-label">
-              · Total Pts: {totals.team1Points}–{totals.team2Points}
-            </span>
+            {isTableTennis && ttTotals ? (
+              <>
+                {match.team1Name} ({ttTotals.team1Games} Games) — ({ttTotals.team2Games} Games) {match.team2Name}
+                <span className="ml-2 font-mono text-xs font-normal text-fest-label">
+                  · Sets: {ttTotals.team1Sets}–{ttTotals.team2Sets} · Pts: {ttTotals.team1Points}–{ttTotals.team2Points}
+                </span>
+              </>
+            ) : (
+              <>
+                {match.team1Name} ({totals.team1Sets}) — ({totals.team2Sets}) {match.team2Name}
+                <span className="ml-2 font-mono text-xs font-normal text-fest-label">
+                  · Total Pts: {totals.team1Points}–{totals.team2Points}
+                </span>
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -326,7 +489,7 @@ export function RacketScorerSection({
             <option value={match.team2Name}>{match.team2Name}</option>
           </select>
           <select
-            value={racket.tossDecision || "serve"}
+            value={racket.tossDecision === "side" && isTableTennis ? "receive" : (racket.tossDecision || "serve")}
             onChange={(e) =>
               updateRacket((p) => ({
                 ...p,
@@ -335,17 +498,17 @@ export function RacketScorerSection({
             }
             className="rounded-lg border border-fest-border bg-white px-2.5 py-1.5 text-xs font-semibold text-fest-deep"
           >
-            <option value="serve">Elected to Serve</option>
-            <option value="receive">Elected to Receive</option>
-            <option value="side">Chose Court Side</option>
+            <option value="serve">Serve</option>
+            <option value="receive">{isTableTennis ? "Court / Receive" : "Receive"}</option>
+            {!isTableTennis && <option value="side">Chose Court Side</option>}
           </select>
           <button
             type="button"
             disabled={saving}
-            onClick={() => saveRacketState({ ...match, [fieldName]: racket })}
-            className="rounded-lg bg-fest-orange px-3 py-1.5 font-mono text-xs font-bold text-white"
+            onClick={() => void applyTossResult()}
+            className="rounded-lg bg-[var(--maroon)] px-3 py-1.5 font-mono text-xs font-bold text-white"
           >
-            Save Toss
+            Apply Toss
           </button>
         </div>
       </div>
@@ -422,38 +585,92 @@ export function RacketScorerSection({
         </div>
       </div>
 
-      {/* S-D-S Set Selector */}
-      <div className="grid grid-cols-3 gap-2">
-        {racket.sets.map((s, idx) => (
-          <button
-            key={s.setNo}
-            type="button"
-            onClick={() => setActiveSetIdx(idx as 0 | 1 | 2)}
-            className={`rounded-xl border p-3 text-left transition ${
-              activeSetIdx === idx
-                ? "border-fest-orange bg-fest-orange/10"
-                : "border-fest-border bg-white"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold uppercase text-fest-deep">
-                Set {s.setNo} · {s.format}
-              </span>
-              {s.winner !== "pending" && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
-            </div>
-            <p className="mt-1 text-xs text-fest-label">
-              {s.team1Points}-{s.team2Points} ·{" "}
-              {s.winner === "team1"
-                ? `Won by ${match.team1Name}`
-                : s.winner === "team2"
-                ? `Won by ${match.team2Name}`
-                : s.status === "live"
-                ? "Live"
-                : "Pending"}
-            </p>
-          </button>
-        ))}
-      </div>
+      {/* Game & Set Selector */}
+      {isTableTennis && ttTotals ? (
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-2">
+            {ttTotals.games.map((g, gIdx) => (
+              <button
+                key={g.gameNo}
+                type="button"
+                onClick={() => setActiveGameIdx(gIdx as 0 | 1 | 2)}
+                className={`rounded-xl border p-3 text-left transition ${
+                  activeGameIdx === gIdx
+                    ? "border-[var(--maroon)] bg-[var(--maroon)]/10"
+                    : "border-fest-border bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold uppercase text-fest-deep">
+                    Game {g.gameNo} · {g.format}
+                  </span>
+                  {g.winner !== "pending" && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                </div>
+                <p className="mt-1 text-xs text-fest-label">
+                  Sets: {g.team1SubSets}–{g.team2SubSets} ({g.format === "Doubles" ? "21 pts" : "11 pts"})
+                </p>
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {ttTotals.games[activeGameIdx].sets.map((s, subIdx) => (
+              <button
+                key={s.setNo}
+                type="button"
+                onClick={() => setActiveSubSetIdx(subIdx as 0 | 1 | 2)}
+                className={`rounded-xl border px-3 py-2 text-left transition ${
+                  activeSubSetIdx === subIdx
+                    ? "border-fest-orange bg-fest-orange/10"
+                    : "border-fest-border bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold uppercase text-fest-deep">
+                    Set {subIdx + 1}
+                  </span>
+                  {s.winner !== "pending" && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+                </div>
+                <p className="mt-0.5 text-xs text-fest-label">
+                  {s.team1Points}–{s.team2Points}
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-2">
+          {racket.sets.map((s, idx) => (
+            <button
+              key={s.setNo}
+              type="button"
+              onClick={() => setActiveSetIdx(idx as 0 | 1 | 2)}
+              className={`rounded-xl border p-3 text-left transition ${
+                activeSetIdx === idx
+                  ? "border-fest-orange bg-fest-orange/10"
+                  : "border-fest-border bg-white"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-bold uppercase text-fest-deep">
+                  Set {s.setNo} · {s.format}
+                </span>
+                {s.winner !== "pending" && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+              </div>
+              <p className="mt-1 text-xs text-fest-label">
+                {s.team1Points}-{s.team2Points} ·{" "}
+                {s.winner === "team1"
+                  ? `Won by ${match.team1Name}`
+                  : s.winner === "team2"
+                  ? `Won by ${match.team2Name}`
+                  : s.status === "live"
+                  ? "Live"
+                  : "Pending"}
+              </p>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Player Assignment for Active Set */}
       <div className="grid gap-4 md:grid-cols-2">
@@ -478,15 +695,22 @@ export function RacketScorerSection({
                 <div className="flex flex-wrap gap-1.5">
                   {verified.map((p) => {
                     const isPicked = selected.some((s) => s.name === p.name);
+                    const blockedReason = !isPicked
+                      ? isPlayerBlockedByMinThreeRule(side, p.name, activeGameIdx)
+                      : null;
                     return (
                       <button
                         key={p.name}
                         type="button"
+                        disabled={Boolean(blockedReason)}
+                        title={blockedReason ?? undefined}
                         onClick={() => togglePlayerInSet(side, p)}
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
                           isPicked
-                            ? "bg-fest-orange text-white"
-                            : "border border-fest-border bg-fest-cream/40 text-fest-deep"
+                            ? "bg-[var(--maroon)] text-white"
+                            : blockedReason
+                              ? "cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400 opacity-60"
+                              : "border border-fest-border bg-fest-cream/40 text-fest-deep"
                         }`}
                       >
                         <UserCheck className="h-3 w-3" />
@@ -505,7 +729,9 @@ export function RacketScorerSection({
       <div className="rounded-2xl border border-fest-border bg-white p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <span className="font-display text-base uppercase text-fest-deep">
-            Set {activeSet.setNo} ({activeSet.format}) — 15 Pts (Win by 2)
+            {isTableTennis
+              ? `Game ${activeGameIdx + 1} (${activeSet.format}) · Set ${activeSubSetIdx + 1} — ${activeSet.format === "Doubles" ? "21" : "11"} Pts (Win by 2 · Serve every ${activeSet.format === "Doubles" ? "5" : "2"} pts)`
+              : `Set ${activeSet.setNo} (${activeSet.format}) — 15 Pts (Win by 2)`}
           </span>
           <span className="font-mono text-xs text-fest-label">
             {saving ? "Syncing..." : "Auto-synced live"}
@@ -526,25 +752,33 @@ export function RacketScorerSection({
               >
                 <div className="mb-2 flex items-center justify-between">
                   <span className="font-bold text-fest-deep">{name}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = updateRacket((prev) => ({
-                        ...prev,
-                        sets: prev.sets.map((s, idx) =>
-                          idx !== activeSetIdx ? s : { ...s, servingSide: side }
-                        ),
-                      }));
-                      void saveRacketState({ ...match, [fieldName]: next });
-                    }}
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                      isServing
-                        ? "bg-fest-orange text-white"
-                        : "border border-fest-border text-fest-label"
-                    }`}
-                  >
-                    {isServing ? "● Serving" : "Set Serve"}
-                  </button>
+                  {isTableTennis ? (
+                    isServing && (
+                      <span className="rounded-full bg-[var(--maroon)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                        ● Serving
+                      </span>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = updateRacket((prev) => ({
+                          ...prev,
+                          sets: prev.sets.map((s, idx) =>
+                            idx !== activeSetIdx ? s : { ...s, servingSide: side }
+                          ),
+                        }));
+                        void saveRacketState({ ...match, [fieldName]: next });
+                      }}
+                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                        isServing
+                          ? "bg-fest-orange text-white"
+                          : "border border-fest-border text-fest-label"
+                      }`}
+                    >
+                      {isServing ? "● Serving" : "Set Serve"}
+                    </button>
+                  )}
                 </div>
                 <div className="my-3 text-center font-display text-5xl font-bold text-fest-deep">
                   {pts}

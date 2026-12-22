@@ -8,6 +8,7 @@ import { imageUrls } from "@/lib/supabase";
 import { getLiveSchedule } from "@/lib/schedule-server";
 import { MATCHES as NEW_UI_MATCHES, DAYS as NEW_UI_DAYS, type SportId as NewUiSportId } from "@/data/new-ui/schedule.js";
 import {
+  buildDefaultTableTennisSets,
   buildMatchSlug,
   parseVsTeams,
   slugifyPart,
@@ -216,16 +217,18 @@ export function defaultThrowballScore(): ThrowballScoreData {
   };
 }
 
-export function defaultRacketScore(): RacketScoreData {
+export function defaultRacketScore(isTableTennis = false): RacketScoreData {
   return {
     matchState: "upcoming",
     team1VerifiedPlayers: [],
     team2VerifiedPlayers: [],
-    sets: [
-      { setNo: 1, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
-      { setNo: 2, format: "Doubles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team2", winner: "pending", team1Players: [], team2Players: [] },
-      { setNo: 3, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
-    ],
+    sets: isTableTennis
+      ? buildDefaultTableTennisSets()
+      : [
+          { setNo: 1, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
+          { setNo: 2, format: "Doubles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team2", winner: "pending", team1Players: [], team2Players: [] },
+          { setNo: 3, format: "Singles", status: "pending", team1Points: 0, team2Points: 0, servingSide: "team1", winner: "pending", team1Players: [], team2Players: [] },
+        ],
     summaryNote: "",
   };
 }
@@ -698,19 +701,22 @@ export async function getMatchCenterData(
         : baseThrowball.sets,
   };
 
-  const hydrateRacket = (raw: unknown): RacketScoreData => {
-    const base = defaultRacketScore();
+  const hydrateRacket = (raw: unknown, isTableTennis = false): RacketScoreData => {
+    const base = defaultRacketScore(isTableTennis);
     const saved = raw && typeof raw === "object" ? (raw as Partial<RacketScoreData>) : {};
+    const validSets = isTableTennis
+      ? Array.isArray(saved.sets) && saved.sets.length === 9
+      : Array.isArray(saved.sets) && saved.sets.length === 3;
     return {
       ...base,
       ...saved,
       team1VerifiedPlayers: Array.isArray(saved.team1VerifiedPlayers) ? saved.team1VerifiedPlayers : [],
       team2VerifiedPlayers: Array.isArray(saved.team2VerifiedPlayers) ? saved.team2VerifiedPlayers : [],
-      sets: Array.isArray(saved.sets) && saved.sets.length === 3 ? saved.sets : base.sets,
+      sets: validSets ? saved.sets! : base.sets,
     };
   };
-  const tableTennis = hydrateRacket(savedDoc?.tableTennis);
-  const badminton = hydrateRacket(savedDoc?.badminton);
+  const tableTennis = hydrateRacket(savedDoc?.tableTennis, true);
+  const badminton = hydrateRacket(savedDoc?.badminton, false);
 
   const baseVolleyball = defaultVolleyballScore(
     /final/i.test(lookup.matchNo) && !/semi/i.test(lookup.matchNo)

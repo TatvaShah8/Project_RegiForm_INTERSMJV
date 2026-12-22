@@ -20,6 +20,7 @@ import { useLiveMatchSync } from "@/hooks/use-live-match-sync";
 import { TEAM_COLORS } from "@/lib/schedule";
 import {
   computeRacketTotals,
+  computeTableTennisTotals,
   slugifyPart,
   teamShortCode,
   toEmbedStreamUrl,
@@ -54,7 +55,14 @@ export function RacketMatchView({
     summaryNote: "",
   };
 
+  const isTableTennis = sportKey === "TABLE TENNIS";
+  const ttTotals =
+    isTableTennis && racket.sets.length >= 9
+      ? computeTableTennisTotals(racket.sets)
+      : null;
   const totals = computeRacketTotals(racket.sets);
+  const t1ScoreDisplay = ttTotals ? ttTotals.team1Games : totals.team1Sets;
+  const t2ScoreDisplay = ttTotals ? ttTotals.team2Games : totals.team2Sets;
   const t1Color = TEAM_COLORS[match.team1Name] || "#D97706";
   const t2Color = TEAM_COLORS[match.team2Name] || "#0D7377";
   const isLive = racket.matchState === "live" || racket.matchState === "toss";
@@ -194,7 +202,9 @@ export function RacketMatchView({
         <section className="mb-5 overflow-hidden rounded-[18px] border border-[rgba(246,238,221,0.18)] bg-[#8E1F27] p-6 text-[#FAF5EB] shadow-[0_14px_34px_rgba(27,15,17,0.14)]">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
             <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono font-bold uppercase text-amber-300">
-              {sportKey} · S–D–S (15 PTS · WIN BY 2)
+              {isTableTennis
+                ? `${sportKey} · 3 GAMES (S–D–S) × BEST OF 3 SETS`
+                : `${sportKey} · S–D–S (15 PTS · WIN BY 2)`}
             </span>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-mono text-[11px] font-bold uppercase ${
@@ -220,10 +230,10 @@ export function RacketMatchView({
 
             <div className="text-center">
               <div className="font-display text-4xl font-bold tracking-tight md:text-5xl">
-                {totals.team1Sets} <span className="text-slate-500">-</span> {totals.team2Sets}
+                {t1ScoreDisplay} <span className="text-slate-500">-</span> {t2ScoreDisplay}
               </div>
               <p className="mt-1 font-mono text-[11px] uppercase tracking-widest text-slate-400">
-                Sets Won (Best of 3)
+                {ttTotals ? "Games Won (Best of 3)" : "Sets Won (Best of 3)"}
               </p>
             </div>
 
@@ -242,9 +252,52 @@ export function RacketMatchView({
           )}
         </section>
 
-        {/* S-D-S Set Breakdown */}
+        {/* S-D-S Game / Set Breakdown */}
         <section className="mb-5 grid gap-3 md:grid-cols-3">
-          {racket.sets.map((s) => (
+          {ttTotals
+            ? ttTotals.games.map((g) => {
+                const p1List = g.sets[0]?.team1Players ?? [];
+                const p2List = g.sets[0]?.team2Players ?? [];
+                return (
+                  <div
+                    key={g.gameNo}
+                    className="rounded-2xl border border-fest-border bg-white p-4 shadow-sm"
+                  >
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="font-display text-sm uppercase tracking-wide text-fest-deep">
+                        Game {g.gameNo} · {g.format}
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-700">
+                        {g.team1SubSets} – {g.team2SubSets}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5 py-1">
+                      {g.sets.map((s, subIdx) => (
+                        <div
+                          key={s.setNo}
+                          className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1 font-mono text-xs font-bold text-fest-deep"
+                        >
+                          <span>Set {subIdx + 1}</span>
+                          <span>
+                            {s.team1Points} - {s.team2Points}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-2 space-y-1 text-[11px] text-fest-label">
+                      <div>
+                        <span className="font-bold text-fest-deep">{teamShortCode(match.team1Name)}: </span>
+                        {p1List.length > 0 ? p1List.map((p) => p.name).join(" & ") : "Pending"}
+                      </div>
+                      <div>
+                        <span className="font-bold text-fest-deep">{teamShortCode(match.team2Name)}: </span>
+                        {p2List.length > 0 ? p2List.map((p) => p.name).join(" & ") : "Pending"}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            : racket.sets.map((s) => (
             <div
               key={s.setNo}
               className="rounded-2xl border border-fest-border bg-white p-4 shadow-sm"

@@ -23,11 +23,14 @@ const playerSchema = z.object({
 });
 
 const setSchema = z.object({
-  setNo: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  setNo: z.number().int().min(1).max(9),
+  gameNo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  subSetNo: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   format: z.enum(["Singles", "Doubles"]),
   status: z.enum(["pending", "live", "completed", "not_needed"]),
   team1Points: z.number().int().min(0).max(99),
   team2Points: z.number().int().min(0).max(99),
+  initialServingSide: z.enum(["team1", "team2"]).optional(),
   servingSide: z.enum(["team1", "team2"]),
   winner: z.enum(["pending", "team1", "team2"]),
   team1Players: z.array(playerSchema).max(2),
@@ -47,7 +50,7 @@ const putRacketSchema = z.object({
     tossDecision: z.enum(["serve", "receive", "side"]).optional(),
     team1VerifiedPlayers: z.array(playerSchema).max(8),
     team2VerifiedPlayers: z.array(playerSchema).max(8),
-    sets: z.array(setSchema).length(3),
+    sets: z.array(setSchema).min(3).max(9),
     summaryNote: z.string().trim().max(200).optional(),
   }),
 });
