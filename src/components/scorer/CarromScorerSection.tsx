@@ -790,50 +790,32 @@ export function CarromScorerSection({
             ))}
           </div>
 
-          {/* Optional Point Score */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
-                {match.team1Name} Points (Optional)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={currentRound.team1Score ?? ""}
-                onChange={(e) => {
-                  const val = e.target.value === "" ? undefined : Number(e.target.value);
-                  const nextRounds = rounds.map((r, idx) =>
-                    idx === effectiveIdx ? { ...r, team1Score: val } : r
-                  );
-                  const nextMatch = { ...match, carrom: { ...carrom, rounds: nextRounds } };
-                  setMatch(nextMatch);
-                  void saveCarromState(nextMatch);
-                }}
-                placeholder="0"
-                className="w-full rounded-xl border border-fest-border px-3 py-2 text-sm font-bold"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
-                {match.team2Name} Points (Optional)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={currentRound.team2Score ?? ""}
-                onChange={(e) => {
-                  const val = e.target.value === "" ? undefined : Number(e.target.value);
-                  const nextRounds = rounds.map((r, idx) =>
-                    idx === effectiveIdx ? { ...r, team2Score: val } : r
-                  );
-                  const nextMatch = { ...match, carrom: { ...carrom, rounds: nextRounds } };
-                  setMatch(nextMatch);
-                  void saveCarromState(nextMatch);
-                }}
-                placeholder="0"
-                className="w-full rounded-xl border border-fest-border px-3 py-2 text-sm font-bold"
-              />
-            </div>
+          {/* Loser Team Coins Left on Board */}
+          <div>
+            <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-fest-label">
+              {currentRound.winner === "team1"
+                ? `Coins Left on Board — ${match.team2Name} (Loser)`
+                : currentRound.winner === "team2"
+                  ? `Coins Left on Board — ${match.team1Name} (Loser)`
+                  : "Loser Team Coins Left on Board (Optional)"}
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={currentRound.loserCoinsLeft ?? ""}
+              onChange={(e) => {
+                const val = e.target.value === "" ? undefined : Number(e.target.value);
+                const nextRounds = rounds.map((r, idx) =>
+                  idx === effectiveIdx ? { ...r, loserCoinsLeft: val } : r
+                );
+                const nextMatch = { ...match, carrom: { ...carrom, rounds: nextRounds } };
+                setMatch(nextMatch);
+                void saveCarromState(nextMatch);
+              }}
+              placeholder="e.g. 4"
+              className="w-full rounded-xl border border-fest-border px-3 py-2 text-sm font-bold"
+            />
           </div>
 
           {/* Set Winner Buttons */}

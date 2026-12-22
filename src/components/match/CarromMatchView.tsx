@@ -375,10 +375,12 @@ export function CarromMatchView({
                         >
                           <span className="text-slate-300">
                             Set {sIdx + 1}
-                            {typeof r.team1Score === "number" ||
-                            typeof r.team2Score === "number"
-                              ? ` (${r.team1Score ?? 0}–${r.team2Score ?? 0})`
-                              : ""}
+                            {typeof r.loserCoinsLeft === "number"
+                              ? ` (${r.loserCoinsLeft} coins left)`
+                              : typeof r.team1Score === "number" ||
+                                  typeof r.team2Score === "number"
+                                ? ` (${r.team1Score ?? 0}–${r.team2Score ?? 0})`
+                                : ""}
                           </span>
                           <span
                             className={

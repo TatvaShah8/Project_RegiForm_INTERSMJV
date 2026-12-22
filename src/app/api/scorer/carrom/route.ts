@@ -30,6 +30,7 @@ const roundSchema = z.object({
   format: z.enum(["Singles", "Doubles"]),
   status: z.enum(["pending", "live", "completed", "not_needed"]),
   winner: z.enum(["pending", "team1", "team2"]),
+  loserCoinsLeft: z.number().int().min(0).max(100).optional(),
   team1Score: z.number().int().min(0).max(200).optional(),
   team2Score: z.number().int().min(0).max(200).optional(),
   team1Players: z.array(playerSchema).max(2),

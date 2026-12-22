@@ -419,11 +419,10 @@ export function MatchScorerDashboard() {
   const previewAndConfirmScan = React.useCallback(
     async (rawCode: string) => {
       const cleaned = rawCode.trim();
-      if (!cleaned || !match || !unlockedCode || lookingUpPlayer) return;
+      if (!cleaned || !match || !unlockedCode || lookingUpPlayer || pendingScan) return;
       const maxPlayers = getSportMaxPlayers(match.division, match.sport);
       const currentCount = getCurrentVerifiedCount(match, scanTargetTeam);
       if (maxPlayers !== null && currentCount >= maxPlayers) {
-        stopCamera();
         toast({
           title: "MAX SQUAD LIMIT REACHED",
           description: `Only ${maxPlayers} players can be scanned for ${match.sport}.`,
@@ -454,7 +453,6 @@ export function MatchScorerDashboard() {
         if (!res.ok || !data.ok) {
           throw new Error(data.error || "Player pass lookup failed");
         }
-        stopCamera();
         setPendingScan({
           rawCode: cleaned,
           registeredForSport: Boolean(data.registeredForSport),
@@ -471,7 +469,7 @@ export function MatchScorerDashboard() {
         setLookingUpPlayer(false);
       }
     },
-    [getCurrentVerifiedCount, getToken, lookingUpPlayer, match, scanTargetTeam, toast, unlockedCode]
+    [getCurrentVerifiedCount, getToken, lookingUpPlayer, match, pendingScan, scanTargetTeam, toast, unlockedCode]
   );
 
   // Camera QR loop
@@ -496,8 +494,9 @@ export function MatchScorerDashboard() {
           if (code?.data) {
             const now = Date.now();
             if (
-              code.data !== lastScanRef.current.code ||
-              now - lastScanRef.current.at > 3000
+              !pendingScan &&
+              (code.data !== lastScanRef.current.code ||
+                now - lastScanRef.current.at > 3000)
             ) {
               lastScanRef.current = { code: code.data, at: now };
               void previewAndConfirmScan(code.data);
@@ -512,7 +511,7 @@ export function MatchScorerDashboard() {
       active = false;
       cancelAnimationFrame(rafId);
     };
-  }, [cameraOn, previewAndConfirmScan]);
+  }, [cameraOn, pendingScan, previewAndConfirmScan]);
 
   const startCamera = async () => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {

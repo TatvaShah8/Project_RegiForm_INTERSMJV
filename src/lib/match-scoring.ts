@@ -249,6 +249,7 @@ export interface CarromRoundEntry {
   format: "Singles" | "Doubles";
   status: CarromRoundStatus;
   winner: "pending" | "team1" | "team2";
+  loserCoinsLeft?: number;
   team1Score?: number;
   team2Score?: number;
   team1Players: MatchPlayerEntry[];
