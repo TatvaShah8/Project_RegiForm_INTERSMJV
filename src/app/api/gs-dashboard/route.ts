@@ -42,7 +42,10 @@ export async function GET(request: Request) {
   try {
     const pool = gsPostgresPool();
 
-    const conditions: string[] = [];
+    const conditions: string[] = [
+      `COALESCE(grnumber, '') NOT ILIKE 'DEMO%'`,
+      `COALESCE("firstName", '') NOT ILIKE 'Demo%'`,
+    ];
     const params: unknown[] = [];
 
     if (scope.mode === "partial") {
