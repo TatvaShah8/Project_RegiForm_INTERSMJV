@@ -63,6 +63,41 @@ interface HeliumSuccessResult {
   };
 }
 
+async function compressPhotoForUpload(file: File): Promise<File> {
+  try {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("read failed"));
+      reader.onerror = () => reject(new Error("read error"));
+      reader.readAsDataURL(file);
+    });
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("image load failed"));
+      el.src = dataUrl;
+    });
+    const maxDim = 1400;
+    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.85)
+    );
+    if (!blob) return file;
+    return new File([blob], "portrait.jpg", { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
 export function HeliumFormClient() {
   const loginAccount = useRegister((s) => s.loginAccount);
 
@@ -287,7 +322,8 @@ export function HeliumFormClient() {
       fd.append("year", year);
       fd.append("emergency", emergency.trim());
       fd.append("relation", relation);
-      fd.append("photo", photoFile);
+      const uploadPhoto = await compressPhotoForUpload(photoFile);
+      fd.append("photo", uploadPhoto);
 
       const res = await fetch("/api/registration/helium", {
         method: "POST",

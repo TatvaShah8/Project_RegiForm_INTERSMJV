@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
 import sharp from "sharp";
 import { authenticatedUser, authError } from "@/lib/firebase-admin";
-import { readForm } from "@/lib/request-body";
+import { BodyTooLargeError, readForm } from "@/lib/request-body";
 import { diamondRegistrations, registrations } from "@/lib/mongodb";
 import { imageStorage, imageUrls as resolveImageUrls } from "@/lib/supabase";
 import {
@@ -221,9 +221,13 @@ export async function POST(request: Request) {
         return Response.json({ error: "Enter a valid 10-digit Indian mobile number." }, { status: 400 });
       }
     }
+    if (error instanceof BodyTooLargeError) {
+      return Response.json({ error: "Photo upload is too large." }, { status: 413 });
+    }
+    const detail = error instanceof Error ? error.message : String(error || "Unknown error");
     console.error("Helium registration failed:", error);
     return Response.json(
-      { error: "Could not submit Helium form. Please try again." },
+      { error: `Could not submit Helium form: ${detail}` },
       { status: 500 }
     );
   }
