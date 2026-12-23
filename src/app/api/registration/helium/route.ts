@@ -33,8 +33,8 @@ export async function POST(request: Request) {
 
   let uploaded: string[] = [];
   try {
-    if (Number(request.headers.get("content-length")) > 10 * 1024 * 1024) {
-      return Response.json({ error: "Upload too large (max 10 MB)." }, { status: 413 });
+    if (Number(request.headers.get("content-length")) > 20 * 1024 * 1024) {
+      return Response.json({ error: "Upload too large (max 20 MB)." }, { status: 413 });
     }
 
     const collection = await registrations();
@@ -95,11 +95,13 @@ export async function POST(request: Request) {
     const photo = form.get("photo");
     if (
       !(photo instanceof File) ||
-      !ALLOWED_TYPES[photo.type] ||
       photo.size === 0 ||
-      photo.size > 5 * 1024 * 1024
+      photo.size > 15 * 1024 * 1024
     ) {
-      return Response.json({ error: "Upload 1 portrait photo (JPG, PNG, or WebP, max 5 MB)." }, { status: 400 });
+      return Response.json({ error: "Upload 1 portrait photo (JPG, PNG, or WebP, max 15 MB)." }, { status: 400 });
+    }
+    if (photo.type && !ALLOWED_TYPES[photo.type] && photo.type !== "image/jpg") {
+      return Response.json({ error: "Unsupported photo type. Please upload JPG, PNG, or WebP." }, { status: 400 });
     }
 
     const { storage } = imageStorage();

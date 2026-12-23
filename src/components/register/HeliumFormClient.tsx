@@ -249,18 +249,6 @@ export function HeliumFormClient() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const currentUser = auth?.currentUser;
-    if (!currentUser) {
-      setError("Please verify your Email & Password (or Verify with Google) in Step 1.");
-      setStep(1);
-      return;
-    }
-    await currentUser.reload();
-    if (!isUserEmailVerified(currentUser)) {
-      setError("Please verify your email address in Step 1 before submitting.");
-      setStep(1);
-      return;
-    }
     if (!photoFile) {
       setError("Please upload 1 portrait photo.");
       return;
@@ -268,6 +256,19 @@ export function HeliumFormClient() {
 
     setSubmitting(true);
     try {
+      const currentUser = auth?.currentUser;
+      if (!currentUser) {
+        setError("Please verify your Email & Password (or Verify with Google) in Step 1.");
+        setStep(1);
+        return;
+      }
+      await currentUser.reload();
+      if (!isUserEmailVerified(currentUser)) {
+        setError("Please verify your email address in Step 1 before submitting.");
+        setStep(1);
+        return;
+      }
+
       const token = await currentUser.getIdToken(true);
       const fd = new FormData();
       fd.append("email", (currentUser.email || email).trim());
@@ -295,9 +296,15 @@ export function HeliumFormClient() {
         },
         body: fd,
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Could not submit form.");
+      const text = await res.text();
+      let data: any = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = null;
+      }
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Could not submit form (HTTP ${res.status}).`);
       }
 
       const meRes = await fetch("/api/registration/me", {
@@ -844,10 +851,16 @@ export function HeliumFormClient() {
                     />
                   )}
                   <span className="text-xs" style={{ color: "var(--muted)" }}>
-                    {photoFile ? photoFile.name : "JPG, PNG, or WebP (max 5 MB)"}
+                    {photoFile ? photoFile.name : "JPG, PNG, or WebP (max 15 MB)"}
                   </span>
                 </div>
               </div>
+
+              {error && (
+                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+                  {error}
+                </div>
+              )}
 
               <button
                 type="submit"

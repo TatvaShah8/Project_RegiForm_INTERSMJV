@@ -150,98 +150,94 @@ function SignaturesFooter() {
   );
 }
 
-function CricketBody({ division }: { division: Division }) {
-  const maxOvers = division === "boys" ? 15 : 10;
-  const overs = Array.from({ length: maxOvers }, (_, i) => i + 1);
+function CricketInningsBlock({
+  inn,
+}: {
+  inn: 1 | 2;
+}) {
+  const overs = Array.from({ length: 20 }, (_, i) => i + 1);
   return (
-    <div className="space-y-2.5 text-[9.5px]">
-      <div className="grid grid-cols-2 gap-2 border border-black p-1.5 font-bold">
-        <div>
-          Toss Won By: ______________________ &nbsp; Opted: [ ] Bat &nbsp; [ ] Bowl
-        </div>
-        <div>
-          Stage: {division === "boys" ? "[ ] League (10 ov · 3+3+2+2)  [ ] SF (12 ov · 4+3+3+2)  [ ] Final (15 ov · 4+3+3+3+2)" : "[ ] Prelim (8 ov · Max 3/bowler)  [ ] Final (10 ov · Max 4/bowler)"}
-        </div>
+    <div className="border border-black p-2 text-[9.5px]">
+      <div className="mb-1.5 flex items-center justify-between font-black uppercase">
+        <span>Innings {inn} — Batting Team: ______________________</span>
+        <span>Total: _____ / ___ (_____ Ov)</span>
       </div>
-
-      {/* Over-by-over ball grid */}
-      {[1, 2].map((inn) => (
-        <div key={inn} className="border border-black p-1.5">
-          <div className="mb-1 flex items-center justify-between font-black uppercase">
-            <span>Innings {inn} — Batting Team: ______________________</span>
-            <span>Total: _____ / ___ (_____ Ov)</span>
+      <div className="grid grid-cols-5 gap-1">
+        {overs.map((ov) => (
+          <div key={ov} className="border border-black p-1">
+            <div className="flex justify-between border-b border-slate-400 pb-0.5 text-[8.5px] font-bold">
+              <span>Ov {ov}</span>
+              <span>Bwl: ________</span>
+            </div>
+            {/* Main 6 legal balls */}
+            <div className="mt-1 grid grid-cols-6 gap-0.5 text-center text-[8px]">
+              {[1, 2, 3, 4, 5, 6].map((b) => (
+                <div key={`m-${b}`} className="h-4 border border-black"></div>
+              ))}
+            </div>
+            {/* 6 extra ball spaces below main balls (Wides / No-Balls) */}
+            <div className="mt-0.5 grid grid-cols-6 gap-0.5 text-center text-[8px]">
+              {[1, 2, 3, 4, 5, 6].map((b) => (
+                <div key={`e-${b}`} className="h-3.5 border border-dashed border-slate-500"></div>
+              ))}
+            </div>
+            <div className="mt-0.5 flex justify-between text-[8px]">
+              <span>Ext: ____</span>
+              <span>Tot: ____</span>
+            </div>
           </div>
-          <div className="grid grid-cols-5 gap-1">
-            {overs.map((ov) => (
-              <div key={ov} className="border border-black p-1">
-                <div className="flex justify-between border-b border-slate-400 pb-0.5 text-[8.5px] font-bold">
-                  <span>Ov {ov}</span>
-                  <span>Bwl: ________</span>
-                </div>
-                <div className="mt-1 grid grid-cols-6 gap-0.5 text-center text-[8px]">
-                  {[1, 2, 3, 4, 5, 6].map((b) => (
-                    <div key={b} className="h-4 border border-slate-400"></div>
-                  ))}
-                </div>
-                <div className="mt-0.5 flex justify-between text-[8px]">
-                  <span>Ext: ____</span>
-                  <span>Tot: ____</span>
-                </div>
-              </div>
+        ))}
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <table className="w-full border-collapse border border-black text-[8.5px]">
+          <thead>
+            <tr className="bg-slate-100">
+              <th className="border border-black px-1 text-left">Batter</th>
+              <th className="w-16 border border-black px-1">How Out</th>
+              <th className="w-8 border border-black px-1">R</th>
+              <th className="w-8 border border-black px-1">B</th>
+              <th className="w-7 border border-black px-1">4s</th>
+              <th className="w-7 border border-black px-1">6s</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 8 }, (_, i) => (
+              <tr key={i}>
+                <td className="border border-black py-1.5">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+              </tr>
             ))}
-          </div>
-          <div className="mt-1.5 grid grid-cols-2 gap-2">
-            <table className="w-full border-collapse border border-black text-[8.5px]">
-              <thead>
-                <tr className="bg-slate-100">
-                  <th className="border border-black px-1 text-left">Batter</th>
-                  <th className="w-16 border border-black px-1">How Out</th>
-                  <th className="w-8 border border-black px-1">R</th>
-                  <th className="w-8 border border-black px-1">B</th>
-                  <th className="w-7 border border-black px-1">4s</th>
-                  <th className="w-7 border border-black px-1">6s</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Array.from({ length: 6 }, (_, i) => (
-                  <tr key={i}>
-                    <td className="border border-black py-1.5">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <table className="w-full border-collapse border border-black text-[8.5px]">
-              <thead>
-                <tr className="bg-slate-100">
-                  <th className="border border-black px-1 text-left">Bowler</th>
-                  <th className="w-8 border border-black px-1">O</th>
-                  <th className="w-8 border border-black px-1">R</th>
-                  <th className="w-8 border border-black px-1">W</th>
-                  <th className="w-8 border border-black px-1">Wd</th>
-                  <th className="w-8 border border-black px-1">NB</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Array.from({ length: 6 }, (_, i) => (
-                  <tr key={i}>
-                    <td className="border border-black py-1.5">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                    <td className="border border-black">&nbsp;</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ))}
+          </tbody>
+        </table>
+        <table className="w-full border-collapse border border-black text-[8.5px]">
+          <thead>
+            <tr className="bg-slate-100">
+              <th className="border border-black px-1 text-left">Bowler</th>
+              <th className="w-8 border border-black px-1">O</th>
+              <th className="w-8 border-black px-1">R</th>
+              <th className="w-8 border-black px-1">W</th>
+              <th className="w-8 border border-black px-1">Wd</th>
+              <th className="w-8 border border-black px-1">NB</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 8 }, (_, i) => (
+              <tr key={i}>
+                <td className="border border-black py-1.5">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+                <td className="border border-black">&nbsp;</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -405,6 +401,7 @@ function SdsRacketBody({ sport }: { sport: "PICKLE BALL" | "BADMINTON" }) {
 
 function SetPointsBody({ sport }: { sport: "VOLLEYBALL" | "THROW BALL" }) {
   const sets = sport === "VOLLEYBALL" ? [1, 2, 3, 4, 5] : [1, 2, 3];
+  const pointBoxes = Array.from({ length: sport === "THROW BALL" ? 15 : 25 }, (_, i) => i + 1);
   return (
     <div className="space-y-2.5 text-[10px]">
       <div className="border border-black p-1.5 font-bold">
@@ -416,22 +413,57 @@ function SetPointsBody({ sport }: { sport: "VOLLEYBALL" | "THROW BALL" }) {
       <table className="w-full border-collapse border border-black text-[9.5px]">
         <thead>
           <tr className="bg-slate-100">
-            <th className="w-16 border border-black px-1 py-1">Set</th>
-            <th className="w-20 border border-black px-1 py-1">First Serve</th>
-            <th className="border border-black px-1.5 py-1 text-left">Running Points / Timeouts</th>
-            <th className="w-24 border border-black px-1 py-1">Final Score (A–B)</th>
+            <th className="w-14 border border-black px-1 py-1">Set</th>
+            <th className="w-20 border border-black px-1 py-1">Team</th>
+            <th className="border border-black px-1.5 py-1 text-left">Running Points &amp; Timeouts</th>
+            <th className="w-20 border border-black px-1 py-1">Score (A–B)</th>
             <th className="w-24 border border-black px-1 py-1">Set Winner</th>
           </tr>
         </thead>
         <tbody>
           {sets.map((s) => (
-            <tr key={s}>
-              <td className="border border-black px-1 py-3.5 text-center font-bold">Set {s}</td>
-              <td className="border border-black px-1 py-3.5">&nbsp;</td>
-              <td className="border border-black px-1.5 py-3.5">&nbsp;</td>
-              <td className="border border-black px-1 py-3.5">&nbsp;</td>
-              <td className="border border-black px-1 py-3.5">&nbsp;</td>
-            </tr>
+            <React.Fragment key={s}>
+              <tr>
+                <td rowSpan={2} className="border border-black px-1 py-2 text-center font-bold">
+                  <div>Set {s}</div>
+                  <div className="mt-1 text-[8px] font-normal text-slate-600">Srv: ____</div>
+                </td>
+                <td className="border border-black px-1.5 py-2 font-bold">Team A</td>
+                <td className="border border-black px-1.5 py-1.5">
+                  <div className="flex flex-wrap gap-0.5">
+                    {pointBoxes.map((pt) => (
+                      <span
+                        key={`a-${pt}`}
+                        className="inline-flex h-4 w-4 items-center justify-center border border-slate-400 text-[7.5px]"
+                      >
+                        {pt}
+                      </span>
+                    ))}
+                  </div>
+                </td>
+                <td rowSpan={2} className="border border-black px-1 py-2 text-center font-bold">
+                  ___ – ___
+                </td>
+                <td rowSpan={2} className="border border-black px-1 py-2">
+                  &nbsp;
+                </td>
+              </tr>
+              <tr>
+                <td className="border border-black px-1.5 py-2 font-bold">Team B</td>
+                <td className="border border-black px-1.5 py-1.5">
+                  <div className="flex flex-wrap gap-0.5">
+                    {pointBoxes.map((pt) => (
+                      <span
+                        key={`b-${pt}`}
+                        className="inline-flex h-4 w-4 items-center justify-center border border-slate-400 text-[7.5px]"
+                      >
+                        {pt}
+                      </span>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            </React.Fragment>
           ))}
         </tbody>
       </table>
@@ -475,6 +507,7 @@ function ChessBody() {
 }
 
 function KhoKhoBody() {
+  const pointBoxes = Array.from({ length: 20 }, (_, i) => i + 1);
   return (
     <div className="space-y-2.5 text-[10px]">
       <div className="border border-black p-1.5 font-bold">
@@ -485,17 +518,28 @@ function KhoKhoBody() {
           <tr className="bg-slate-100">
             <th className="w-16 border border-black px-1 py-1">Turn</th>
             <th className="w-28 border border-black px-1 py-1">Chasing Team</th>
-            <th className="border border-black px-1.5 py-1 text-left">Runners Out &amp; Time / Notes</th>
-            <th className="w-24 border border-black px-1 py-1">Turn Points</th>
+            <th className="border border-black px-1.5 py-1 text-left">Running Points (Runners Out)</th>
+            <th className="w-20 border border-black px-1 py-1">Turn Pts</th>
           </tr>
         </thead>
         <tbody>
           {[1, 2, 3, 4].map((t) => (
             <tr key={t}>
-              <td className="border border-black px-1 py-3 text-center font-bold">Turn {t}</td>
-              <td className="border border-black px-1 py-3">&nbsp;</td>
-              <td className="border border-black px-1.5 py-3">&nbsp;</td>
-              <td className="border border-black px-1 py-3">&nbsp;</td>
+              <td className="border border-black px-1 py-2 text-center font-bold">Turn {t}</td>
+              <td className="border border-black px-1 py-2">&nbsp;</td>
+              <td className="border border-black px-1.5 py-1.5">
+                <div className="flex flex-wrap gap-0.5">
+                  {pointBoxes.map((pt) => (
+                    <span
+                      key={`kk-${t}-${pt}`}
+                      className="inline-flex h-4 w-4 items-center justify-center border border-slate-400 text-[7.5px]"
+                    >
+                      {pt}
+                    </span>
+                  ))}
+                </div>
+              </td>
+              <td className="border border-black px-1 py-2">&nbsp;</td>
             </tr>
           ))}
         </tbody>
@@ -549,6 +593,59 @@ function ScoreSheetPage({
   venue: string;
   dateTime: string;
 }) {
+  if (sport === "CRICKET") {
+    return (
+      <>
+        {/* Page 1: Roster + Toss + Innings 1 (20 Overs) */}
+        <article className="sheet-page mx-auto mb-6 max-w-[210mm] border border-slate-300 bg-white p-5 text-black shadow-sm print:mb-0 print:border-0 print:p-0 print:shadow-none">
+          <SheetHeader
+            division={division}
+            sport={sport}
+            matchNo={matchNo}
+            team1={team1}
+            team2={team2}
+            venue={venue}
+            dateTime={dateTime}
+          />
+          <SquadSignoffTable division={division} sport={sport} team1={team1} team2={team2} />
+          <div className="mb-2 grid grid-cols-2 gap-2 border border-black p-1.5 text-[9.5px] font-bold">
+            <div>
+              Toss Won By: ______________________ &nbsp; Opted: [ ] Bat &nbsp; [ ] Bowl
+            </div>
+            <div>
+              Stage:{" "}
+              {division === "boys"
+                ? "[ ] League (10 ov · 3+3+2+2)  [ ] SF (12 ov · 4+3+3+2)  [ ] Final (15 ov · 4+3+3+3+2)"
+                : "[ ] Prelim (8 ov · Max 3/bowler)  [ ] Final (10 ov · Max 4/bowler)"}
+            </div>
+          </div>
+          <CricketInningsBlock inn={1} />
+        </article>
+
+        {/* Page 2: Innings 2 (20 Overs) + Super Over + Signatures */}
+        <article className="sheet-page mx-auto mb-6 max-w-[210mm] border border-slate-300 bg-white p-5 text-black shadow-sm print:mb-0 print:border-0 print:p-0 print:shadow-none">
+          <SheetHeader
+            division={division}
+            sport={sport}
+            matchNo={matchNo}
+            team1={team1}
+            team2={team2}
+            venue={venue}
+            dateTime={dateTime}
+          />
+          <div className="mb-2 border border-black p-1.5 text-[9.5px] font-bold">
+            Target to Win: ________ runs in ________ overs &nbsp;|&nbsp; 1st Innings Boundaries (4s+6s): Team A: ____ · Team B: ____
+          </div>
+          <CricketInningsBlock inn={2} />
+          <div className="mt-2 border border-black p-1.5 text-[9.5px] font-bold">
+            SUPER OVER (If Tied): Team A: ____ / __ (4s+6s: __) &nbsp;|&nbsp; Team B: ____ / __ (4s+6s: __)
+          </div>
+          <SignaturesFooter />
+        </article>
+      </>
+    );
+  }
+
   return (
     <article className="sheet-page mx-auto mb-6 max-w-[210mm] border border-slate-300 bg-white p-5 text-black shadow-sm print:mb-0 print:border-0 print:p-0 print:shadow-none">
       <SheetHeader
@@ -561,7 +658,6 @@ function ScoreSheetPage({
         dateTime={dateTime}
       />
       <SquadSignoffTable division={division} sport={sport} team1={team1} team2={team2} />
-      {sport === "CRICKET" && <CricketBody division={division} />}
       {sport === "FOOTBALL" && <FootballBody />}
       {(sport === "TABLE TENNIS" || sport === "CARROM") && (
         <RacketOrCarromNineSetBody sport={sport} />
