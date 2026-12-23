@@ -908,21 +908,30 @@ export function MatchScorerDashboard() {
               <KeyRound className="h-5 w-5 text-[var(--maroon)]" />
               1. Select Match &amp; Enter 6-Digit Code
             </h2>
-            {unlockedCode && match && (
+            <div className="flex flex-wrap items-center gap-2">
               <Link
-                href={buildMatchUrl(
-                  match.division,
-                  match.sport,
-                  match.team1Name,
-                  match.team2Name,
-                  match.matchNo
-                )}
+                href="/sc-9f3a-7b2e-match-scorer-48kP6/sheets"
                 target="_blank"
                 className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)]"
               >
-                View Live Page <ExternalLink className="h-3.5 w-3.5" />
+                Print Physical Sheets <ExternalLink className="h-3.5 w-3.5" />
               </Link>
-            )}
+              {unlockedCode && match && (
+                <Link
+                  href={buildMatchUrl(
+                    match.division,
+                    match.sport,
+                    match.team1Name,
+                    match.team2Name,
+                    match.matchNo
+                  )}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)]"
+                >
+                  View Live Page <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              )}
+            </div>
           </div>
 
           <form onSubmit={handleUnlockMatch} className="grid grid-cols-1 gap-3 md:grid-cols-[120px_170px_minmax(0,1fr)_160px_auto]">

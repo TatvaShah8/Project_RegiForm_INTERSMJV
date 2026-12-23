@@ -124,11 +124,13 @@ export function IdPass({
       ? s.designation
         ? `Diamond · ${s.designation}`
         : "Diamond"
-      : s.role === "cultural"
-        ? "Cultural"
-        : s.role === "sports"
-          ? "Sports Player"
-          : roleMeta?.title ?? (s.role ? s.role.charAt(0).toUpperCase() + s.role.slice(1) : "Participant");
+      : s.role === "helium"
+        ? "Helium"
+        : s.role === "cultural"
+          ? "Cultural"
+          : s.role === "sports"
+            ? "Sports Player"
+            : roleMeta?.title ?? (s.role ? s.role.charAt(0).toUpperCase() + s.role.slice(1) : "Participant");
 
   const sportsDisplay = hasSelectedSports
     ? sports.map((sp) => sportChip(sp)).join(", ")
@@ -148,7 +150,7 @@ export function IdPass({
       college: s.college || "—",
       course: s.course || "—",
       year: s.year || "—",
-      role: s.role === "Daimond" ? "Daimond" : s.role === "cultural" ? "CULTURAL" : "PLAYER",
+      role: s.role === "Daimond" ? "Daimond" : s.role === "helium" ? "HELIUM" : s.role === "cultural" ? "CULTURAL" : "PLAYER",
       division: divisionLabel,
       formType: formTypeLabel,
       theme: isDark ? "dark" : "light",

@@ -335,7 +335,7 @@ export const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ] as const;
 
-export type Role = "sports" | "cultural" | "visitor" | "Daimond";
+export type Role = "sports" | "cultural" | "visitor" | "Daimond" | "helium";
 export const ROLE_META: Record<Role, { emoji: string; title: string; sub: string; passLabel: string }> = {
   sports: {
     emoji: "⚡",
@@ -354,6 +354,12 @@ export const ROLE_META: Record<Role, { emoji: string; title: string; sub: string
     title: "Visitor",
     sub: "Student supporter, spectator & resident pass",
     passLabel: "VISITOR",
+  },
+  helium: {
+    emoji: "🎈",
+    title: "Helium",
+    sub: "Identification & entry pass only (no event participation)",
+    passLabel: "HELIUM",
   },
   Daimond: {
     emoji: "💎",

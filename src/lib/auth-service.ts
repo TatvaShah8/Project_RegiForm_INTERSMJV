@@ -136,7 +136,7 @@ export async function registerWithEmailPassword(
       email: cred.user.email || trimmedEmail,
     };
   } catch (err: any) {
-    console.error("Email registration error:", err);
+    console.warn("Email registration:", err?.code || err?.message);
     let msg = err.message || "Failed to register account";
     if (err.code === "auth/email-already-in-use") {
       msg = "This email is already registered. Please sign in with your original password, or use 'Verify with Google'.";
