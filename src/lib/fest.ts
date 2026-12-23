@@ -383,6 +383,7 @@ export const AGREEMENT_TEXT =
 
 export function calcAge(dob: Date | string): number {
   const d = typeof dob === "string" ? new Date(dob) : dob;
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return 0;
   const now = new Date();
   let age = now.getFullYear() - d.getFullYear();
   const m = now.getMonth() - d.getMonth();
@@ -437,9 +438,11 @@ export function grDigits(gr: string): string {
   return digits || "000000";
 }
 
-export function formatDob(d: Date | null): string {
+export function formatDob(d: Date | string | null | undefined): string {
   if (!d) return "—";
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  return `${dd}/${mm}/${d.getFullYear()}`;
+  const date = typeof d === "string" ? new Date(d) : d;
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "—";
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${date.getFullYear()}`;
 }

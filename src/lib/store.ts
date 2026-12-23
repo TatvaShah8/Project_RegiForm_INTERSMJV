@@ -253,9 +253,19 @@ export const useRegister = create<RegisterState>()(
       },
 
       loginAccount: (account) => {
+        const rawDob = account.dob as unknown;
+        const parsedDob =
+          rawDob instanceof Date
+            ? rawDob
+            : typeof rawDob === "string" && rawDob
+              ? new Date(rawDob)
+              : null;
+        const safeDob =
+          parsedDob && !Number.isNaN(parsedDob.getTime()) ? parsedDob : null;
         set({
           ...initial,
           ...account,
+          dob: safeDob,
           isVerified: !!account.isVerified,
           completed: !!account.completed,
           _hasHydrated: true,
