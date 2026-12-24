@@ -200,7 +200,18 @@ export function AppProvider({
 
   const view = pathnameToView(pathname);
   const [theme, setTheme] = useState<ThemeMode>("light");
-  const [category, setCategory] = useState<Category>(initialCategory);
+  const [category, setCategoryState] = useState<Category>(initialCategory);
+
+  const setCategory = useCallback((nextCat: Category) => {
+    setCategoryState(nextCat);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem("smjv26.category", nextCat);
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
   const [selectedSport, setSelectedSport] = useState<SportId>("cricket");
   const [ruleTab, setRuleTab] = useState<"general" | SportId>("general");
   const [rulePdfDiv, setRulePdfDiv] = useState<Category | null>(null);
@@ -231,7 +242,28 @@ export function AppProvider({
     if (typeof window !== "undefined" && "Notification" in window) {
       setNotificationPermission(Notification.permission);
     }
-  }, []);
+    if (typeof window !== "undefined") {
+      const isLockedDivisionRoute =
+        pathname.startsWith("/schedule/boys") ||
+        pathname.startsWith("/schedule/girls") ||
+        pathname.startsWith("/rules/boys") ||
+        pathname.startsWith("/rules/girls");
+      if (!isLockedDivisionRoute) {
+        const params = new URLSearchParams(window.location.search);
+        const divParam = params.get("division");
+        if (divParam === "girls" || divParam === "boys") {
+          setCategoryState(divParam);
+        } else {
+          try {
+            const savedCat = window.localStorage.getItem("smjv26.category");
+            if (savedCat === "girls" || savedCat === "boys") {
+              setCategoryState(savedCat);
+            }
+          } catch {}
+        }
+      }
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -442,14 +474,15 @@ export function AppProvider({
         return;
       }
 
+      const targetCategory = opts?.category ?? category;
       const routeMap: Record<ViewId, string> = {
         home: "/",
         live: "/live",
-        fixtures: "/schedule",
+        fixtures: targetCategory === "girls" ? "/schedule/girls" : "/schedule/boys",
         table: "/standings",
         sports: "/sports",
         "sport-detail": opts?.sport ? `/sports?sport=${opts.sport}` : "/sports",
-        rules: "/rules",
+        rules: targetCategory === "girls" ? "/rules/girls" : "/rules/boys",
         register: "/register",
         login: "/",
         dashboard: "/",
@@ -468,7 +501,7 @@ export function AppProvider({
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     },
-    [onOpenIdPass, onOpenLogin, router]
+    [category, onOpenIdPass, onOpenLogin, router, setCategory]
   );
 
   const value: AppContextValue = {

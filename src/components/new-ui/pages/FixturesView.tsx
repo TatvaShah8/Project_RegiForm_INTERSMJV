@@ -76,10 +76,30 @@ export function FixturesView() {
         <div>
           <h1 className="h1-page">Matches</h1>
         </div>
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate('rules')}>
-          <UiIcon name="book" size={16} />
-          <span>Rules</span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="chip-rail" role="group" aria-label="Select division" style={{ marginBottom: 0 }}>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={category === 'boys'}
+              onClick={() => navigate('fixtures', { category: 'boys', fixtureSport: 'all' })}
+            >
+              Boys
+            </button>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={category === 'girls'}
+              onClick={() => navigate('fixtures', { category: 'girls', fixtureSport: 'all' })}
+            >
+              Girls
+            </button>
+          </div>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate('rules')}>
+            <UiIcon name="book" size={16} />
+            <span>Rules</span>
+          </button>
+        </div>
       </div>
 
       <div className="rule-cards-grid">
