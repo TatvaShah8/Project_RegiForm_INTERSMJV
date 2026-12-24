@@ -385,7 +385,8 @@ export function IdPass({
               s.hasFoodAccess ||
               s.hasScoringAccess ||
               s.hasCommandAccess ||
-              s.hasLogisticsAccess) && (
+              s.hasLogisticsAccess ||
+              s.hasEntryAccess) && (
               <div className="flex flex-wrap items-center gap-1 pt-0.5">
                 {s.hasDatabaseAccess && (
                   <Link
@@ -460,6 +461,21 @@ export function IdPass({
                   >
                     <Bus className="h-2.5 w-2.5" />
                     <span>Transport &amp; Stay</span>
+                  </Link>
+                )}
+                {(s.hasEntryAccess || s.hasLogisticsAccess || s.hasCommandAccess) && (
+                  <Link
+                    href="/en-4a9c-7f2e-entry-gate-5k8m"
+                    onClick={() => onOpenChange(false)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition",
+                      isDark
+                        ? "border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500 hover:text-black"
+                        : "border-amber-600/35 bg-amber-500/15 text-amber-900 hover:bg-amber-600 hover:text-white"
+                    )}
+                  >
+                    <ShieldCheck className="h-2.5 w-2.5" />
+                    <span>Entry Gate</span>
                   </Link>
                 )}
               </div>

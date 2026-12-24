@@ -25,6 +25,7 @@ export function MatchCodeGeneratorCard({
   const [inaugUrl, setInaugUrl] = React.useState("");
   const [savingInaug, setSavingInaug] = React.useState(false);
 
+  const [selectedDay, setSelectedDay] = React.useState<"day1" | "day2" | "day3">("day2");
   const [day1DivFilter, setDay1DivFilter] = React.useState<"all" | "boys" | "girls">("all");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [day1Codes, setDay1Codes] = React.useState<Day1OtpItem[]>([]);
@@ -35,11 +36,11 @@ export function MatchCodeGeneratorCard({
   const [streamDraft, setStreamDraft] = React.useState("");
   const [savingStream, setSavingStream] = React.useState(false);
 
-  const loadDay1Codes = React.useCallback(async () => {
+  const loadDay1Codes = React.useCallback(async (day: "day1" | "day2" | "day3" = selectedDay) => {
     setLoadingDay1(true);
     try {
       const token = await getToken();
-      const res = await fetch("/api/admin/scoring/code?list=day1", {
+      const res = await fetch(`/api/admin/scoring/code?list=${day}`, {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
       });
@@ -52,11 +53,11 @@ export function MatchCodeGeneratorCard({
     } finally {
       setLoadingDay1(false);
     }
-  }, [getToken]);
+  }, [getToken, selectedDay]);
 
   React.useEffect(() => {
-    void loadDay1Codes();
-  }, [loadDay1Codes]);
+    void loadDay1Codes(selectedDay);
+  }, [loadDay1Codes, selectedDay]);
 
   React.useEffect(() => {
     fetch("/api/inauguration", { cache: "no-store" })
@@ -187,10 +188,10 @@ export function MatchCodeGeneratorCard({
           <KeyRound className="h-5 w-5 text-fest-orange" />
           <div>
             <h3 className="font-display text-base uppercase text-fest-deep">
-              Day 1 Fixed Scorer Match OTPs ({day1Codes.length})
+              {selectedDay === "day1" ? "Day 1" : selectedDay === "day2" ? "Day 2" : "Day 3"} Fixed Scorer Match OTPs ({day1Codes.length})
             </h3>
             <p className="text-xs text-fest-label">
-              Fixed 6-digit unlock codes for all Day 1 matches. Share these with match scorers on the Scorer Portal.
+              Fixed 6-digit unlock codes for all {selectedDay === "day1" ? "Day 1" : selectedDay === "day2" ? "Day 2" : "Day 3"} matches. Share these with match scorers on the Scorer Portal.
             </p>
           </div>
         </div>
@@ -205,7 +206,22 @@ export function MatchCodeGeneratorCard({
 
       {/* Filters & Search */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(["day1", "day2", "day3"] as const).map((dayOpt) => (
+            <button
+              key={dayOpt}
+              type="button"
+              onClick={() => setSelectedDay(dayOpt)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold uppercase transition ${
+                selectedDay === dayOpt
+                  ? "bg-slate-900 text-amber-300 shadow-xs"
+                  : "border border-fest-border bg-white text-black hover:bg-amber-100/60"
+              }`}
+            >
+              {dayOpt === "day1" ? "Day 1" : dayOpt === "day2" ? "Day 2" : "Day 3"}
+            </button>
+          ))}
+          <span className="mx-1 h-4 w-px bg-amber-300/80" />
           {(["all", "boys", "girls"] as const).map((divOpt) => (
             <button
               key={divOpt}

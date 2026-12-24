@@ -10,7 +10,6 @@ import { SportPictogram } from "@/components/new-ui/Icons";
 import { CategoryNotice, MaroonMatchCard, MatchRow } from "@/components/new-ui/MatchComponents";
 import {
   getActiveIstDay,
-  getCountdownParts,
   getMatchStatus,
   sortMatchesChronologically,
 } from "@/utils/new-ui/time";
@@ -52,7 +51,6 @@ export function HomeView() {
     return { total: onDay.length, boys, girls };
   }, [matches, activeDayObj.id]);
 
-  const countdownParts = getCountdownParts(nowMs);
   const spotlight = liveMatches[0] ?? nextMatch;
 
   return (
@@ -93,30 +91,6 @@ export function HomeView() {
               >
                 Inauguration Live
               </button>
-            </div>
-          </div>
-
-          <div className="hero-aside">
-            <div className="hero-countdown" role="group" aria-label="Schedule clock">
-              <span className="countdown-chip-label">Schedule clock · IST</span>
-              <div className="hero-countdown-tiles" suppressHydrationWarning>
-                <div className="countdown-tile">
-                  <span className="countdown-tile-val tabular" suppressHydrationWarning>{countdownParts.days}</span>
-                  <span className="countdown-tile-label">Days</span>
-                </div>
-                <div className="countdown-tile">
-                  <span className="countdown-tile-val tabular" suppressHydrationWarning>{countdownParts.hours}</span>
-                  <span className="countdown-tile-label">Hours</span>
-                </div>
-                <div className="countdown-tile">
-                  <span className="countdown-tile-val tabular" suppressHydrationWarning>{countdownParts.mins}</span>
-                  <span className="countdown-tile-label">Minutes</span>
-                </div>
-                <div className="countdown-tile">
-                  <span className="countdown-tile-val tabular" suppressHydrationWarning>{countdownParts.secs}</span>
-                  <span className="countdown-tile-label">Seconds</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>

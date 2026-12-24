@@ -11,6 +11,7 @@ const cache = globalThis as typeof globalThis & {
   smjvFoodLogIndexes?: Promise<unknown>;
   smjvFoodMenuIndexes?: Promise<unknown>;
   smjvLogisticsLogIndexes?: Promise<unknown>;
+  smjvEntryLogIndexes?: Promise<unknown>;
 };
 
 export async function mongoClient() {
@@ -170,5 +171,22 @@ export async function foodMenus() {
       });
   }
   await cache.smjvFoodMenuIndexes;
+  return collection;
+}
+
+export async function entryLogs() {
+  const collection = (await database()).collection("entry_logs");
+  if (!cache.smjvEntryLogIndexes) {
+    cache.smjvEntryLogIndexes = collection
+      .createIndexes([
+        { key: { date: 1, scannedAt: -1 } },
+        { key: { passId: 1, date: 1 } },
+      ])
+      .catch((error) => {
+        cache.smjvEntryLogIndexes = undefined;
+        throw error;
+      });
+  }
+  await cache.smjvEntryLogIndexes;
   return collection;
 }

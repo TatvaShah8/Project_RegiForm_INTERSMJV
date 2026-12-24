@@ -27,7 +27,9 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
-  if (searchParams.get("list") === "day1") {
+  const listParam = searchParams.get("list");
+  if (listParam === "day1" || listParam === "day2" || listParam === "day3") {
+    const dayIndex = listParam === "day2" ? 1 : listParam === "day3" ? 2 : 0;
     const [boysSched, girlsSched, col] = await Promise.all([
       getLiveSchedule("boys"),
       getLiveSchedule("girls"),
@@ -54,9 +56,9 @@ export async function GET(request: Request) {
     }> = [];
 
     for (const sched of [boysSched, girlsSched]) {
-      const day1 = sched.days[0];
-      if (!day1) continue;
-      for (const sport of day1.sports) {
+      const targetDay = sched.days[dayIndex];
+      if (!targetDay) continue;
+      for (const sport of targetDay.sports) {
         for (const m of sport.matches) {
           for (const p of m.pairings) {
             const parsed = parseVsTeams(p.label);
