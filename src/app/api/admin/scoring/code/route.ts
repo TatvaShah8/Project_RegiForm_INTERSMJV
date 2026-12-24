@@ -3,6 +3,12 @@ import { authError } from "@/lib/firebase-admin";
 import { readJson } from "@/lib/request-body";
 import { badInput, validationError } from "@/lib/registration-helpers";
 import { authenticatedCommandUser } from "@/lib/admin-access-server";
+import { matchScores } from "@/lib/mongodb";
+import { getLiveSchedule } from "@/lib/schedule-server";
+import {
+  buildMatchSlug,
+  parseVsTeams,
+} from "@/lib/match-scoring";
 import {
   buildMatchKey,
   findScheduleMatchBySlug,
@@ -21,6 +27,58 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
+  if (searchParams.get("list") === "day1") {
+    const [boysSched, girlsSched, col] = await Promise.all([
+      getLiveSchedule("boys"),
+      getLiveSchedule("girls"),
+      matchScores(),
+    ]);
+    const codeDocs = await col
+      .find(
+        { accessCode: { $type: "string" } },
+        { projection: { matchKey: 1, accessCode: 1 } }
+      )
+      .toArray();
+    const codeMap = new Map<string, string>(
+      codeDocs.map((d) => [String(d.matchKey), String(d.accessCode)])
+    );
+
+    const items: Array<{
+      division: "boys" | "girls";
+      sport: string;
+      matchNo: string;
+      time: string;
+      teams: string;
+      matchSlug: string;
+      code: string | null;
+    }> = [];
+
+    for (const sched of [boysSched, girlsSched]) {
+      const day1 = sched.days[0];
+      if (!day1) continue;
+      for (const sport of day1.sports) {
+        for (const m of sport.matches) {
+          for (const p of m.pairings) {
+            const parsed = parseVsTeams(p.label);
+            if (!parsed) continue;
+            const matchSlug = buildMatchSlug(parsed.team1, parsed.team2, m.no);
+            const matchKey = buildMatchKey(sched.division, sport.name, matchSlug);
+            items.push({
+              division: sched.division,
+              sport: sport.name,
+              matchNo: String(m.no),
+              time: m.time,
+              teams: `${parsed.team1} vs ${parsed.team2}`,
+              matchSlug,
+              code: codeMap.get(matchKey) ?? null,
+            });
+          }
+        }
+      }
+    }
+    return Response.json({ items }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   const division = searchParams.get("division");
   const sport = searchParams.get("sport") || "";
   const matchSlug = searchParams.get("matchSlug") || "";
