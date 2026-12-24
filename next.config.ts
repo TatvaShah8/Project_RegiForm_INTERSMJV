@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
-      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'" },
       { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
     ] }, { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] }];

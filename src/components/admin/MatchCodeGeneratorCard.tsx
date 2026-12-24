@@ -29,6 +29,9 @@ export function MatchCodeGeneratorCard({
   const [copied, setCopied] = React.useState(false);
   const [streamUrl, setStreamUrl] = React.useState("");
   const [savingStream, setSavingStream] = React.useState(false);
+  const [inaugStatus, setInaugStatus] = React.useState<"upcoming" | "live" | "completed">("upcoming");
+  const [inaugUrl, setInaugUrl] = React.useState("");
+  const [savingInaug, setSavingInaug] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -94,6 +97,49 @@ export function MatchCodeGeneratorCard({
       active = false;
     };
   }, [division, getToken, selectedSlug, sportFilter]);
+
+  React.useEffect(() => {
+    fetch("/api/inauguration", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setInaugStatus(d.status || "upcoming");
+        setInaugUrl(d.streamUrl || "");
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSaveInauguration = async () => {
+    setSavingInaug(true);
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/inauguration", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          status: inaugStatus,
+          streamUrl: inaugUrl.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save inauguration stream");
+      toast({
+        title: "INAUGURATION STREAM UPDATED",
+        description: `Status: ${data.status.toUpperCase()} · /inauguration updated.`,
+      });
+    } catch (err) {
+      toast({
+        title: "ERROR",
+        description: err instanceof Error ? err.message : "Failed",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingInaug(false);
+    }
+  };
 
   const handleSaveStream = async () => {
     if (!selectedSlug) return;
@@ -305,6 +351,39 @@ export function MatchCodeGeneratorCard({
         >
           <Save className="h-3.5 w-3.5" />
           {savingStream ? "Saving..." : "Save Stream"}
+        </button>
+      </div>
+
+      {/* Inauguration Ceremony Stream Control */}
+      <div className="mt-3 flex flex-col gap-2 border-t border-amber-300/50 pt-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-fest-deep shrink-0">
+          <Radio className="h-4 w-4 text-amber-600" />
+          <span>Inauguration (/inauguration)</span>
+        </div>
+        <select
+          value={inaugStatus}
+          onChange={(e) => setInaugStatus(e.target.value as "upcoming" | "live" | "completed")}
+          className="rounded-xl border border-fest-border bg-white px-2.5 py-2 text-xs font-bold uppercase text-black"
+        >
+          <option value="upcoming">Upcoming</option>
+          <option value="live">Live</option>
+          <option value="completed">Completed</option>
+        </select>
+        <input
+          type="url"
+          value={inaugUrl}
+          onChange={(e) => setInaugUrl(e.target.value)}
+          placeholder="https://www.youtube.com/live/..."
+          className="w-full min-w-0 flex-1 rounded-xl border border-fest-border bg-white px-3 py-2 text-xs text-black placeholder:text-slate-400 outline-none focus:border-fest-orange"
+        />
+        <button
+          type="button"
+          disabled={savingInaug}
+          onClick={() => void handleSaveInauguration()}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--maroon)] px-4 py-2 font-display text-xs uppercase text-white shadow-xs disabled:opacity-50"
+        >
+          <Save className="h-3.5 w-3.5" />
+          {savingInaug ? "Saving..." : "Save Inauguration"}
         </button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { BOYS_RULEBOOK_PDF, GIRLS_RULEBOOK_PDF } from "@/data/new-ui/rules";
 import { CATEGORY_SPORTS, DAYS, type Category } from "@/data/new-ui/schedule.js";
 import { SPORTS_BY_ID } from "@/data/new-ui/sports";
@@ -15,6 +16,7 @@ import {
 } from "@/utils/new-ui/time";
 
 export function HomeView() {
+  const router = useRouter();
   const { category, myTeam, nowMs, matches, navigate } = useAppState();
 
   const categoryMatches = useMemo(
@@ -83,6 +85,13 @@ export function HomeView() {
               </button>
               <button type="button" className="btn btn-ghost-hero" onClick={() => navigate('rules')}>
                 Rules
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost-hero"
+                onClick={() => router.push('/inauguration')}
+              >
+                Inauguration Live
               </button>
             </div>
           </div>

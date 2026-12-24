@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getNewUiMatchHref } from "@/utils/new-ui/matchLink";
 import { CATEGORY_SPORTS, type SportId } from "@/data/new-ui/schedule.js";
 import { SPORTS_BY_ID } from "@/data/new-ui/sports";
@@ -13,6 +13,16 @@ import { formatAmPm, formatIstTimestamp, formatTimeRange, getMatchStatus, sortMa
 export function LiveView() {
   const { category, matches, nowMs, resultsPayload, reminders, toggleReminder, navigate } = useAppState();
   const [sportFilter, setSportFilter] = useState<SportId | 'all'>('all');
+  const [inaug, setInaug] = useState<{ status: string; streamUrl: string; title: string; venue: string } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/inauguration', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setInaug(d);
+      })
+      .catch(() => {});
+  }, []);
 
   const categorySports = CATEGORY_SPORTS[category];
 
@@ -50,6 +60,29 @@ export function LiveView() {
           </span>
         )}
       </div>
+
+      {inaug && (inaug.status === 'live' || Boolean(inaug.streamUrl)) && (
+        <Link
+          href="/inauguration"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e2b33c]/40 bg-[#1B0F11] px-4 py-3 text-[#F6EEDD] shadow-md no-underline transition hover:opacity-95"
+          style={{ textDecoration: 'none' }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-rose-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+              {inaug.status === 'live' ? '● LIVE NOW' : inaug.status.toUpperCase()}
+            </span>
+            <div>
+              <div className="font-display text-sm uppercase tracking-wide text-white">
+                {inaug.title}
+              </div>
+              <div className="text-xs text-[#F6EEDD]/75">{inaug.venue}</div>
+            </div>
+          </div>
+          <span className="rounded-xl bg-[#e2b33c] px-3 py-1.5 text-xs font-extrabold uppercase text-[#1B0F11]">
+            Watch Stream →
+          </span>
+        </Link>
+      )}
 
       <div className="chip-rail" role="group" aria-label="Filter live matches by sport" style={{ marginBottom: '20px' }}>
         <button
