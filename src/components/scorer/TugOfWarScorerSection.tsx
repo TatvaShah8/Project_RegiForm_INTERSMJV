@@ -1,5 +1,6 @@
 "use client";
 
+import { beginScoreSave } from "@/lib/score-save";
 import * as React from "react";
 import {
   Camera,
@@ -63,8 +64,11 @@ export function TugOfWarScorerSection({
   const saveTugState = React.useCallback(
     async (nextMatch: MatchCenterRecord) => {
       if (!nextMatch.tugOfWar) return;
+      const save = beginScoreSave(nextMatch.matchKey);
       setSaving(true);
       try {
+        await save.ready;
+        if (!save.latest()) return;
         const token = await getToken();
         const res = await fetch("/api/scorer/tugofwar", {
           method: "PUT",
@@ -83,8 +87,9 @@ export function TugOfWarScorerSection({
           }),
         });
         const data = await res.json();
+        if (!save.latest()) return;
         if (!res.ok) throw new Error(data.error || "Could not save Tug of War");
-        setMatch(data.match);
+        setMatch(current => current?.matchKey === nextMatch.matchKey ? data.match : current);
       } catch (err) {
         toast({
           title: "SYNC FAILED",
@@ -92,7 +97,8 @@ export function TugOfWarScorerSection({
           variant: "destructive",
         });
       } finally {
-        setSaving(false);
+        if (save.latest()) setSaving(false);
+        save.finish();
       }
     },
     [getToken, setMatch, setSaving, toast, unlockedCode]

@@ -1,5 +1,6 @@
 "use client";
 
+import { beginScoreSave } from "@/lib/score-save";
 import * as React from "react";
 import {
   Camera,
@@ -81,8 +82,11 @@ export function ThrowballScorerSection({
   const saveThrowballState = React.useCallback(
     async (nextMatch: MatchCenterRecord) => {
       if (!nextMatch.throwball) return;
+      const save = beginScoreSave(nextMatch.matchKey);
       setSaving(true);
       try {
+        await save.ready;
+        if (!save.latest()) return;
         const token = await getToken();
         const res = await fetch("/api/scorer/throwball", {
           method: "PUT",
@@ -101,8 +105,9 @@ export function ThrowballScorerSection({
           }),
         });
         const data = await res.json();
+        if (!save.latest()) return;
         if (!res.ok) throw new Error(data.error || "Failed to save Throwball score");
-        if (data.match) setMatch(data.match);
+        if (data.match) setMatch(current => current?.matchKey === nextMatch.matchKey ? data.match : current);
       } catch (e) {
         toast({
           title: "Save failed",
@@ -110,7 +115,8 @@ export function ThrowballScorerSection({
           variant: "destructive",
         });
       } finally {
-        setSaving(false);
+        if (save.latest()) setSaving(false);
+        save.finish();
       }
     },
     [getToken, setMatch, setSaving, toast, unlockedCode]

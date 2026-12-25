@@ -1,5 +1,7 @@
 "use client";
 
+import { createFrameSampler } from "@/lib/scan-frame";
+import { beginScoreSave } from "@/lib/score-save";
 import * as React from "react";
 import Link from "next/link";
 import { onAuthStateChanged, type User } from "firebase/auth";
@@ -542,16 +544,15 @@ export function MatchScorerDashboard() {
 
   // Camera QR loop
   React.useEffect(() => {
-    if (!cameraOn) return;
+    if (!cameraOn || pendingScan || lookingUpPlayer) return;
     let rafId = 0;
     let active = true;
+    const sample = createFrameSampler();
     const tick = () => {
       if (!active) return;
       const video = videoRef.current;
       const canvas = canvasRef.current;
-      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+      if (video && canvas && sample(video, canvas)) {
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -579,7 +580,7 @@ export function MatchScorerDashboard() {
       active = false;
       cancelAnimationFrame(rafId);
     };
-  }, [cameraOn, pendingScan, previewAndConfirmScan]);
+  }, [cameraOn, pendingScan, lookingUpPlayer, previewAndConfirmScan]);
 
   const startCamera = async () => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -630,8 +631,11 @@ export function MatchScorerDashboard() {
   const saveChessState = async (nextMatch?: MatchCenterRecord) => {
     const target = nextMatch ?? match;
     if (!target?.chess || !unlockedCode) return;
+    const save = beginScoreSave(target.matchKey);
     setSaving(true);
     try {
+      await save.ready;
+      if (!save.latest()) return;
       const token = await getToken();
       const res = await fetch("/api/scorer/chess", {
         method: "PUT",
@@ -650,8 +654,9 @@ export function MatchScorerDashboard() {
         }),
       });
       const data = await res.json();
+      if (!save.latest()) return;
       if (!res.ok) throw new Error(data.error || "Could not save chess score");
-      setMatch(data.match);
+      setMatch(current => current?.matchKey === target.matchKey ? data.match : current);
       toast({
         title: "LIVE CHESS UPDATED",
         description: "Public match page updated.",
@@ -663,7 +668,8 @@ export function MatchScorerDashboard() {
         variant: "destructive",
       });
     } finally {
-      setSaving(false);
+      if (save.latest()) setSaving(false);
+      save.finish();
     }
   };
 

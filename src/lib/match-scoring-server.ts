@@ -258,7 +258,7 @@ export function defaultKhoKhoScore(): KhoKhoScoreData {
   };
 }
 
-const NEW_UI_SPORT_TO_CANONICAL: Record<NewUiSportId, string> = {
+export const NEW_UI_SPORT_TO_CANONICAL: Record<NewUiSportId, string> = {
   cricket: "CRICKET",
   football: "FOOTBALL",
   volleyball: "VOLLEYBALL",
@@ -283,18 +283,19 @@ const NEW_UI_TEAM_TO_CANONICAL: Record<string, string> = {
   surat: "Sparkling Surat",
 };
 
-function canonicalTeamName(shortName: string): string {
+export function canonicalTeamName(shortName: string): string {
   return NEW_UI_TEAM_TO_CANONICAL[slugifyPart(shortName)] ?? shortName;
 }
 
 export async function findScheduleMatchBySlug(
   division: DivisionScope,
   sportSlug: string,
-  matchSlug: string
+  matchSlug: string,
+  suppliedSchedule?: Awaited<ReturnType<typeof getLiveSchedule>>
 ): Promise<ScheduleMatchLookup | null> {
   const targetSport = slugifyPart(sportSlug);
   const targetMatch = slugifyPart(matchSlug);
-  const schedule = await getLiveSchedule(division);
+  const schedule = suppliedSchedule ?? await getLiveSchedule(division);
 
   for (const day of schedule.days) {
     for (const sport of day.sports) {
@@ -425,23 +426,21 @@ export async function loadRegisteredTeamPlayers(
       .limit(30)
       .toArray();
 
-    return await Promise.all(
-      docs.map(async (doc) => {
-        const urls = await imageUrls(
-          Array.isArray(doc.imagePaths) ? doc.imagePaths.slice(0, 1) : []
-        ).catch(() => []);
-        const fullName = [doc.firstName, doc.surname]
-          .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
-          .join(" ");
-        return {
-          name: fullName || "Player",
-          role: "Squad Player",
-          jerseyNumber:
-            typeof doc.jerseyNumber === "number" ? doc.jerseyNumber : null,
-          photoUrl: urls[0] ?? undefined,
-        };
-      })
-    );
+    const paths = docs.map(doc => doc.imagePaths?.[0]).filter((p): p is string => typeof p === "string" && !!p);
+    const urls = await imageUrls(paths, true).catch(() => []);
+    const photos = new Map(paths.map((path, i) => [path, urls[i]]));
+    return docs.map(doc => {
+      const fullName = [doc.firstName, doc.surname]
+        .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+        .join(" ");
+      return {
+        name: fullName || "Player",
+        role: "Squad Player",
+        jerseyNumber:
+          typeof doc.jerseyNumber === "number" ? doc.jerseyNumber : null,
+        photoUrl: photos.get(doc.imagePaths?.[0]) || undefined,
+      };
+    });
   } catch {
     return [];
   }
@@ -455,6 +454,20 @@ export function buildMatchKey(
   return `${division}:${slugifyPart(sportSlug)}:${slugifyPart(matchSlug)}`;
 }
 
+// Preserve concurrent votes from the database, never from a scorer's stale snapshot.
+export function cricketScoreUpdate(fields: Record<string, unknown>, cricket: object) {
+  return [
+    { $replaceWith: { $mergeObjects: [
+      "$$ROOT",
+      { $literal: fields },
+      {
+        createdAt: { $ifNull: ["$createdAt", "$$NOW"] },
+        cricket: { $mergeObjects: [{ $literal: cricket }, { poll: "$cricket.poll" }] },
+      },
+    ] } },
+  ];
+}
+
 export async function getMatchCenterData(
   division: DivisionScope,
   sportSlug: string,
@@ -464,13 +477,16 @@ export async function getMatchCenterData(
   if (!lookup) return null;
 
   const matchKey = buildMatchKey(division, lookup.sport, lookup.matchSlug);
-  let savedDoc: Record<string, unknown> | null = null;
-  try {
-    const col = await matchScores();
-    savedDoc = (await col.findOne({ matchKey })) as Record<string, unknown> | null;
-  } catch {
-    savedDoc = null;
-  }
+  const col = await matchScores();
+  return hydrateMatch(lookup, await col.findOne({ matchKey }));
+}
+
+export async function hydrateMatch(
+  lookup: ScheduleMatchLookup,
+  savedDoc: Record<string, unknown> | null
+): Promise<MatchCenterRecord> {
+  const { division } = lookup;
+  const matchKey = buildMatchKey(division, lookup.sport, lookup.matchSlug);
 
   const baseCricket = defaultCricketScore();
   const savedCricket =
@@ -527,7 +543,7 @@ export async function getMatchCenterData(
     team2: { ...baseCricket.team2, ...(savedCricket.team2 ?? {}) },
   };
 
-  const [team1Players, team2Players] = await Promise.all([
+  const [team1Players, team2Players] = upperSport !== "CRICKET" ? [[], []] : await Promise.all([
     cricket.team1Players && cricket.team1Players.length > 0
       ? Promise.resolve(cricket.team1Players)
       : loadRegisteredTeamPlayers(lookup.team1Name, division, lookup.sport),

@@ -1,5 +1,6 @@
 "use client";
 
+import { beginScoreSave } from "@/lib/score-save";
 import * as React from "react";
 import {
   Camera,
@@ -117,8 +118,11 @@ export function PickleballScorerSection({
   const savePickleballState = React.useCallback(
     async (nextMatch: MatchCenterRecord) => {
       if (!nextMatch.pickleball) return;
+      const save = beginScoreSave(nextMatch.matchKey);
       setSaving(true);
       try {
+        await save.ready;
+        if (!save.latest()) return;
         const token = await getToken();
         const res = await fetch("/api/scorer/pickleball", {
           method: "PUT",
@@ -137,8 +141,9 @@ export function PickleballScorerSection({
           }),
         });
         const data = await res.json();
+        if (!save.latest()) return;
         if (!res.ok) throw new Error(data.error || "Failed to save Pickleball score");
-        if (data.match) setMatch(data.match);
+        if (data.match) setMatch(current => current?.matchKey === nextMatch.matchKey ? data.match : current);
         toast({ title: "Saved", description: "Pickleball score updated." });
       } catch (e) {
         toast({
@@ -147,7 +152,8 @@ export function PickleballScorerSection({
           variant: "destructive",
         });
       } finally {
-        setSaving(false);
+        if (save.latest()) setSaving(false);
+        save.finish();
       }
     },
     [getToken, setMatch, setSaving, toast, unlockedCode]

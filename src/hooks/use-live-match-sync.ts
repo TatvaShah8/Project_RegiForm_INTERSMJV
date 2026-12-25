@@ -15,7 +15,10 @@ export function useLiveMatchSync(
   const [match, setMatch] = React.useState<MatchCenterRecord>(initialMatch);
   const [refreshing, setRefreshing] = React.useState(false);
 
+  const inFlight = React.useRef(false);
   const fetchLatest = React.useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setRefreshing(true);
     try {
       const res = await fetch(
@@ -31,6 +34,7 @@ export function useLiveMatchSync(
     } catch {
       // ignore transient network errors
     } finally {
+      inFlight.current = false;
       setRefreshing(false);
     }
   }, [match.division, match.matchSlug, match.sport]);

@@ -1,5 +1,6 @@
 "use client";
 
+import { createFrameSampler } from "@/lib/scan-frame";
 import * as React from "react";
 import jsQR from "@/lib/jsqr";
 import {
@@ -224,12 +225,11 @@ export function RegistrationDeskClient() {
   React.useEffect(() => {
     if (!cameraOn) return;
     let raf = 0;
+    const sample = createFrameSampler();
     const loop = () => {
       const video = videoRef.current;
       const canvas = canvasRef.current;
-      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+      if (video && canvas && sample(video, canvas)) {
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);

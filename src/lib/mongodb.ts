@@ -44,6 +44,7 @@ export async function registrations() {
   // Database constraints arbitrate concurrent requests.
   if (!cache.smjvIndexes) {
     cache.smjvIndexes = collection.createIndexes([
+      { key: { passNo: 1 } },
       ...["firebaseUid", "email", "phone", "grnumber"].map(field => ({
         key: { [field]: 1 as const }, unique: true,
       })),

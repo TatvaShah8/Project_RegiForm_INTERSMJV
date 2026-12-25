@@ -221,7 +221,14 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
   const startDetectionLoop = () => {
     let active = true;
 
+    let lastFrame = -Infinity;
     const detect = async () => {
+      if (!active) return;
+      if (performance.now() - lastFrame < 100) {
+        requestAnimationFrame(detect);
+        return;
+      }
+      lastFrame = performance.now();
       if (!active || !videoRef.current || videoRef.current.readyState < 2) {
         if (active) requestAnimationFrame(detect);
         return;
@@ -235,6 +242,7 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
               formats: ["qr_code"],
             });
             const barcodes = await barcodeDetector.detect(videoRef.current);
+            if (!active) return;
             if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
               handleSuccessfulScan(barcodes[0].rawValue);
               return;
@@ -248,8 +256,9 @@ export function QrScannerModal({ open, onOpenChange, onOpenAuth }: QrScannerModa
         }
         const canvas = offscreenCanvasRef.current;
         const v = videoRef.current;
-        const vw = v.videoWidth || 480;
-        const vh = v.videoHeight || 480;
+        const scale = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
+        const vw = Math.round(v.videoWidth * scale);
+        const vh = Math.round(v.videoHeight * scale);
 
         if (canvas.width !== vw || canvas.height !== vh) {
           canvas.width = vw;

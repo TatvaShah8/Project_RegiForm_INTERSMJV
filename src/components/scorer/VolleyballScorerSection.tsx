@@ -1,5 +1,6 @@
 "use client";
 
+import { beginScoreSave } from "@/lib/score-save";
 import * as React from "react";
 import {
   Camera,
@@ -100,8 +101,11 @@ export function VolleyballScorerSection({
   const saveVolleyballState = React.useCallback(
     async (nextMatch: MatchCenterRecord) => {
       if (!nextMatch.volleyball) return;
+      const save = beginScoreSave(nextMatch.matchKey);
       setSaving(true);
       try {
+        await save.ready;
+        if (!save.latest()) return;
         const token = await getToken();
         const res = await fetch("/api/scorer/volleyball", {
           method: "PUT",
@@ -120,8 +124,9 @@ export function VolleyballScorerSection({
           }),
         });
         const data = await res.json();
+        if (!save.latest()) return;
         if (!res.ok) throw new Error(data.error || "Failed to save Volleyball score");
-        if (data.match) setMatch(data.match);
+        if (data.match) setMatch(current => current?.matchKey === nextMatch.matchKey ? data.match : current);
       } catch (e) {
         toast({
           title: "Save failed",
@@ -129,7 +134,8 @@ export function VolleyballScorerSection({
           variant: "destructive",
         });
       } finally {
-        setSaving(false);
+        if (save.latest()) setSaving(false);
+        save.finish();
       }
     },
     [getToken, setMatch, setSaving, toast, unlockedCode]

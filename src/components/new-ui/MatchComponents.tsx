@@ -18,7 +18,7 @@ import {
 } from "@/utils/new-ui/time";
 import { UiIcon } from "@/components/new-ui/Icons";
 
-export function StatusBadge({ status }: { status: MatchStatus }) {
+export function StatusBadge({ status, winner }: { status: MatchStatus; winner?: string }) {
   const cls =
     status === 'live'
       ? 'badge badge-live'
@@ -30,7 +30,7 @@ export function StatusBadge({ status }: { status: MatchStatus }) {
   return (
     <span className={cls}>
       {status === 'live' && <span className="live-dot" aria-hidden="true" />}
-      {statusLabel(status)}
+      {status === "ended" && winner ? `Winner: ${winner}` : statusLabel(status)}
     </span>
   );
 }
@@ -121,7 +121,7 @@ export function MaroonMatchCard({
             <span className="team-name-lg">{match.a}</span>
           </div>
           {match.score ? (
-            <span className="maroon-score">{match.score.split('-')[0]?.trim()}</span>
+            <span className="maroon-score">{match.score.split(/ - | vs /)[0]?.trim()}</span>
           ) : (
             <span className="maroon-score">{formatAmPm(match.time)}</span>
           )}
@@ -133,7 +133,7 @@ export function MaroonMatchCard({
             <span className="team-name-lg">{match.b}</span>
           </div>
           {match.score ? (
-            <span className="maroon-score">{match.score.split('-')[1]?.trim() ?? ''}</span>
+            <span className="maroon-score">{match.score.split(/ - | vs /)[1]?.trim() ?? ''}</span>
           ) : (
             <span className="maroon-kicker">{match.stage}</span>
           )}
@@ -154,7 +154,7 @@ export function MaroonMatchCard({
       >
         <span style={{ fontSize: '12px', color: 'var(--gold-soft)' }}>
           {match.score
-            ? match.note || `${match.winner ? `Winner: ${match.winner}` : 'Final result'}`
+            ? match.winner ? `Winner: ${match.winner}` : match.note || (status === 'ended' ? 'Final result' : 'Live score')
             : showScoreNote
               ? `Score updates when entered by the organisers · ${formatReportBy(match.time)}`
               : `${formatReportBy(match.time)} · ${match.venue}`}
@@ -247,7 +247,7 @@ export function MatchRow({
       </div>
 
       <div className="match-right-col">
-        <StatusBadge status={status} />
+        <StatusBadge status={status} winner={match.winner} />
         <button
           type="button"
           className="row-action-btn"

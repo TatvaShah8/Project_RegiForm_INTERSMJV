@@ -1,5 +1,6 @@
 "use client";
 
+import { beginScoreSave } from "@/lib/score-save";
 import * as React from "react";
 import {
   Camera,
@@ -102,8 +103,11 @@ export function KhoKhoScorerSection({
   const saveKhoKhoState = React.useCallback(
     async (nextMatch: MatchCenterRecord) => {
       if (!nextMatch.khoKho) return;
+      const save = beginScoreSave(nextMatch.matchKey);
       setSaving(true);
       try {
+        await save.ready;
+        if (!save.latest()) return;
         const token = await getToken();
         const res = await fetch("/api/scorer/khokho", {
           method: "PUT",
@@ -122,8 +126,9 @@ export function KhoKhoScorerSection({
           }),
         });
         const data = await res.json();
+        if (!save.latest()) return;
         if (!res.ok) throw new Error(data.error || "Failed to save Kho-Kho score");
-        if (data.match) setMatch(data.match);
+        if (data.match) setMatch(current => current?.matchKey === nextMatch.matchKey ? data.match : current);
       } catch (e) {
         toast({
           title: "Save failed",
@@ -131,7 +136,8 @@ export function KhoKhoScorerSection({
           variant: "destructive",
         });
       } finally {
-        setSaving(false);
+        if (save.latest()) setSaving(false);
+        save.finish();
       }
     },
     [getToken, setMatch, setSaving, toast, unlockedCode]

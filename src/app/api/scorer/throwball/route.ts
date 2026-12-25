@@ -8,7 +8,7 @@ import {
   authenticatedScorer,
   buildMatchKey,
   findScheduleMatchBySlug,
-  getMatchCenterData,
+  hydrateMatch,
   verifyMatchAccessCode,
 } from "@/lib/match-scoring-server";
 
@@ -94,7 +94,7 @@ export async function PUT(request: Request) {
     const actor = scorer.email || scorer.uid;
     const col = await matchScores();
 
-    await col.updateOne(
+    const saved = await col.findOneAndUpdate(
       { matchKey },
       {
         $set: {
@@ -110,14 +110,11 @@ export async function PUT(request: Request) {
         },
         $setOnInsert: { createdAt: now },
       },
-      { upsert: true }
+      { upsert: true, returnDocument: "after" }
     );
 
-    const updated = await getMatchCenterData(
-      body.division,
-      lookup.sport,
-      lookup.matchSlug
-    );
+    if (!saved) throw new Error("Missing saved match");
+    const updated = await hydrateMatch(lookup, saved);
     return Response.json({ match: updated });
   } catch (error) {
     if (validationError(error)) return badInput(error);

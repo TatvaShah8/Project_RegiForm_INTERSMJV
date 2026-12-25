@@ -2,6 +2,7 @@ import { MATCHES, SCHEDULE_VENUES, type RawMatch } from './schedule';
 
 export interface MatchResultEntry {
   score: string;
+  completed?: boolean;
   winner?: string;
   note?: string;
 }
@@ -69,6 +70,7 @@ export function validateResultsPayload(raw: unknown): ResultsPayload {
       if (!score) continue;
       results[id] = {
         score,
+        completed: typeof e.completed === "boolean" ? e.completed : undefined,
         winner: typeof e.winner === 'string' ? e.winner.trim() : undefined,
         note: typeof e.note === 'string' ? e.note.trim() : undefined,
       };
@@ -138,7 +140,7 @@ export function applyResultsToMatches(matches: RawMatch[], payload: ResultsPaylo
       score,
       winner,
       note,
-      hasResult: Boolean(score && score.trim()),
+      hasResult: res?.completed ?? Boolean(score && score.trim()),
     };
   });
 }

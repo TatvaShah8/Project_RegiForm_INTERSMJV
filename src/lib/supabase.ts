@@ -8,7 +8,7 @@ export function imageStorage() {
   const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   return { supabase, bucket, storage: supabase.storage.from(bucket) };
 }
-export async function imageUrls(paths: string[]) {
+export async function imageUrls(paths: string[], allowMissing = false) {
   if (!paths.length) return [];
   const { supabase, bucket, storage } = imageStorage();
   const { data: info, error } = await supabase.storage.getBucket(bucket);
@@ -17,7 +17,10 @@ export async function imageUrls(paths: string[]) {
   const result = await storage.createSignedUrls(paths, 3600);
   if (result.error) throw result.error;
   return result.data.map(item => {
-    if (item.error || !item.signedUrl) throw new Error("Could not create image URL");
+    if (item.error || !item.signedUrl) {
+      if (allowMissing) return "";
+      throw new Error("Could not create image URL");
+    }
     return item.signedUrl;
   });
 }

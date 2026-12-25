@@ -446,3 +446,63 @@ test("closed registration and edit flags block new submissions and edits with 40
     process.env.SMJV_TEST_REGISTRATION_OPEN = prev;
   }
 });
+
+test("live overview resolves scorer keys, reverses team order and publishes only final winners", async () => {
+  const schedule = load("src/data/new-ui/schedule.js");
+  const days = [{ sports: [{ name: "FOOTBALL", matches: [{
+    no: "7", pairings: [{ label: "Valorious VVN VS Spirit of Pune" }]
+  }] }] }];
+  const docs = [
+    { matchKey: "boys:football:valoriousvvnvsspiritofpune7", football: { matchState: "completed", team1Half1: 2, team2Half1: 1 } },
+    { matchKey: "boys:football:bhavnagarvsvvnb16", football: { matchState: "live", team1Half1: 3 } },
+  ];
+  let reads = 0;
+  const mocks = {
+    "@/data/new-ui/schedule": schedule, "@/data/new-ui/schedule.js": schedule, "./schedule": schedule,
+    "@/lib/firebase-admin": {}, "@/lib/admin-root-config": {}, "@/lib/scoring-access-config": {},
+    "@/lib/supabase": {}, "@/lib/schedule-server": { getLiveSchedule: async () => ({ days }) },
+    "@/lib/mongodb": { matchScores: async () => ({ find() { reads++; return { toArray: async () => docs }; } }) },
+  };
+  const { GET } = load("src/app/api/live-overview/route.ts", mocks);
+  const { validateResultsPayload, applyResultsToMatches } = load("src/data/new-ui/results.ts", mocks);
+  const { getMatchStatus } = load("src/utils/new-ui/time.ts", mocks);
+  const [a,b] = await Promise.all([GET(), GET()]);
+  const payload = validateResultsPayload(await a.json());
+  assert.equal(b.status, 200);
+  assert.equal(reads, 1);
+  const matches = applyResultsToMatches(schedule.MATCHES, payload);
+  const final = matches.find(m => m.id === "B05");
+  const live = matches.find(m => m.id === "B16");
+  assert.equal(final.winner, "VVN");
+  assert.equal(final.score, "1 - 2");
+  assert.equal(getMatchStatus(final, 0), "ended");
+  assert.equal(getMatchStatus(live, 0), "live");
+  assert.equal(live.winner, undefined);
+});
+
+test("rapid saves serialize per match and skip outdated snapshots", async () => {
+  const { beginScoreSave } = load("src/lib/score-save.ts");
+  const first = beginScoreSave("a");
+  const second = beginScoreSave("a");
+  const third = beginScoreSave("a");
+  let ready = false;
+  second.ready.then(() => { ready = true; });
+  await first.ready;
+  assert.equal(ready, false);
+  first.finish();
+  await second.ready;
+  assert.equal(second.latest(), false);
+  second.finish();
+  await third.ready;
+  assert.equal(third.latest(), true);
+  third.finish();
+});
+
+test("mobile QR scanner accepts current frames and limits decoding work", () => {
+  const sample = load("src/lib/scan-frame.ts").createFrameSampler();
+  const video = { readyState: 2, videoWidth: 1080, videoHeight: 1920 };
+  const canvas = {};
+  assert.equal(sample(video, canvas), true);
+  assert.deepEqual(canvas, { width: 540, height: 960 });
+  assert.equal(sample(video, canvas), false);
+});

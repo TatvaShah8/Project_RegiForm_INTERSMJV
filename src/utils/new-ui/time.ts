@@ -60,11 +60,11 @@ export function formatIstTimestamp(isoString: string): string {
 }
 
 export function getMatchStatus(
-  match: Pick<RawMatch, 'day' | 'time' | 'end'> & { score?: string },
+  match: Pick<RawMatch, 'day' | 'time' | 'end'> & { score?: string; hasResult?: boolean },
   nowMs: number,
 ): MatchStatus {
   const hasResult = Boolean(match.score && match.score.trim());
-  if (hasResult) return 'ended';
+  if (hasResult) return match.hasResult === false ? 'live' : 'ended';
   const startMs = toIstMs(match.day, match.time);
   const endMs = toIstMs(match.day, match.end);
   if (nowMs < startMs) return 'upcoming';

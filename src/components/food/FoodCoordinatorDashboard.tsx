@@ -1,5 +1,6 @@
 "use client";
 
+import { createFrameSampler } from "@/lib/scan-frame";
 import * as React from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
@@ -388,13 +389,12 @@ export function FoodCoordinatorDashboard() {
     let rafId = 0;
     let active = true;
 
+    const sample = createFrameSampler();
     const tick = () => {
       if (!active) return;
       const video = videoRef.current;
       const canvas = canvasRef.current;
-      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+      if (video && canvas && sample(video, canvas)) {
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);

@@ -1,5 +1,6 @@
 "use client";
 
+import { beginScoreSave } from "@/lib/score-save";
 import * as React from "react";
 import {
   Camera,
@@ -108,8 +109,11 @@ export function RacketScorerSection({
     async (nextMatch: MatchCenterRecord) => {
       const payload = nextMatch[fieldName];
       if (!payload) return;
+      const save = beginScoreSave(nextMatch.matchKey);
       setSaving(true);
       try {
+        await save.ready;
+        if (!save.latest()) return;
         const token = await getToken();
         const res = await fetch("/api/scorer/racket", {
           method: "PUT",
@@ -128,8 +132,9 @@ export function RacketScorerSection({
           }),
         });
         const data = await res.json();
+        if (!save.latest()) return;
         if (!res.ok) throw new Error(data.error || `Failed to save ${sportLabel} score`);
-        if (data.match) setMatch(data.match);
+        if (data.match) setMatch(current => current?.matchKey === nextMatch.matchKey ? data.match : current);
       } catch (e) {
         toast({
           title: "Save failed",
@@ -137,7 +142,8 @@ export function RacketScorerSection({
           variant: "destructive",
         });
       } finally {
-        setSaving(false);
+        if (save.latest()) setSaving(false);
+        save.finish();
       }
     },
     [fieldName, getToken, setMatch, setSaving, sportLabel, toast, unlockedCode]

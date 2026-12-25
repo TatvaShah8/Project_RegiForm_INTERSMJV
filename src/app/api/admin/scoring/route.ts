@@ -6,8 +6,10 @@ import { authenticatedCommandUser } from "@/lib/admin-access-server";
 import { matchScores } from "@/lib/mongodb";
 import {
   buildMatchKey,
+  cricketScoreUpdate,
   findScheduleMatchBySlug,
   getMatchCenterData,
+  hydrateMatch,
   loadRegisteredTeamPlayers,
 } from "@/lib/match-scoring-server";
 import {
@@ -162,39 +164,22 @@ export async function PUT(request: Request) {
     const actor = access.email || access.uid;
 
     const col = await matchScores();
-    const existingDoc = await col.findOne({ matchKey });
-    const existingPoll = existingDoc?.cricket?.poll;
-    const cricketToSave = {
-      ...body.cricket,
-      ...(existingPoll ? { poll: existingPoll } : {}),
-    };
-
-    await col.updateOne(
+    const saved = await col.findOneAndUpdate(
       { matchKey },
-      {
-        $set: {
-          matchKey,
-          division: body.division,
-          sport: lookup.sport,
-          matchSlug: lookup.matchSlug,
-          venue: body.venue || undefined,
-          streamUrl: body.streamUrl,
-          cricket: cricketToSave,
-          updatedAt: now,
-          updatedBy: actor,
-        },
-        $setOnInsert: {
-          createdAt: now,
-        },
-      },
-      { upsert: true }
+      cricketScoreUpdate({
+        matchKey,
+        division: body.division,
+        sport: lookup.sport,
+        matchSlug: lookup.matchSlug,
+        venue: body.venue || null,
+        streamUrl: body.streamUrl,
+        updatedAt: now,
+        updatedBy: actor,
+      }, body.cricket),
+      { upsert: true, returnDocument: "after" }
     );
-
-    const updated = await getMatchCenterData(
-      body.division,
-      lookup.sport,
-      lookup.matchSlug
-    );
+    if (!saved) throw new Error("Missing saved match");
+    const updated = await hydrateMatch(lookup, saved);
     return Response.json({ match: updated });
   } catch (error) {
     if (validationError(error)) return badInput(error);

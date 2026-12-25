@@ -1,5 +1,6 @@
 "use client";
 
+import { beginScoreSave } from "@/lib/score-save";
 import * as React from "react";
 import {
   ArrowLeftRight,
@@ -159,8 +160,11 @@ export function CricketScorerSection({
 
   const saveCricketState = React.useCallback(
     async (nextMatch: MatchCenterRecord) => {
+      const save = beginScoreSave(nextMatch.matchKey);
       setSaving(true);
       try {
+        await save.ready;
+        if (!save.latest()) return;
         const token = await getToken();
         const res = await fetch("/api/scorer/cricket", {
           method: "PUT",
@@ -179,8 +183,9 @@ export function CricketScorerSection({
           }),
         });
         const data = await res.json();
+        if (!save.latest()) return;
         if (!res.ok) throw new Error(data.error || "Could not save cricket");
-        setMatch(data.match);
+        setMatch(current => current?.matchKey === nextMatch.matchKey ? data.match : current);
       } catch (err) {
         toast({
           title: "SYNC FAILED",
@@ -188,7 +193,8 @@ export function CricketScorerSection({
           variant: "destructive",
         });
       } finally {
-        setSaving(false);
+        if (save.latest()) setSaving(false);
+        save.finish();
       }
     },
     [getToken, setMatch, setSaving, toast, unlockedCode]

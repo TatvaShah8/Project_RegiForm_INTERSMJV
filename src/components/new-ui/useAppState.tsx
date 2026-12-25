@@ -320,14 +320,20 @@ export function AppProvider({
 
   useEffect(() => {
     let active = true;
+    let loading = false;
     const load = async () => {
+      if (loading || document.hidden) return;
+      loading = true;
       const payload = await fetchResultsJson();
+      loading = false;
       if (active && payload) setResultsPayload(payload);
     };
     void load();
+    document.addEventListener("visibilitychange", load);
     const poll = setInterval(load, view === "live" || view === "home" ? 5000 : 15000);
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", load);
       clearInterval(poll);
     };
   }, [view]);
