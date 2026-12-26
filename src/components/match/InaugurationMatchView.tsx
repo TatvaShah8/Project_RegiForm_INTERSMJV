@@ -28,8 +28,12 @@ export interface InaugurationData {
 
 export function InaugurationMatchView({
   initialData,
+  apiEndpoint = "/api/inauguration",
+  broadcastLabel = "Inauguration Broadcast",
 }: {
   initialData: InaugurationData;
+  apiEndpoint?: string;
+  broadcastLabel?: string;
 }) {
   const [data, setData] = React.useState<InaugurationData>(initialData);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -38,7 +42,7 @@ export function InaugurationMatchView({
   const fetchLatest = React.useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await fetch("/api/inauguration", { cache: "no-store" });
+      const res = await fetch(apiEndpoint, { cache: "no-store" });
       if (res.ok) {
         const next = (await res.json()) as InaugurationData;
         setData(next);
@@ -46,7 +50,7 @@ export function InaugurationMatchView({
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [apiEndpoint]);
 
   React.useEffect(() => {
     const t = setInterval(() => {
@@ -130,7 +134,7 @@ export function InaugurationMatchView({
                   data.status === "live" ? "text-rose-400 animate-pulse" : "text-amber-400"
                 }`}
               />
-              <span>Inauguration Broadcast</span>
+              <span>{broadcastLabel}</span>
             </div>
             <button
               type="button"

@@ -91,6 +91,13 @@ export function HomeView() {
               >
                 Inauguration Live
               </button>
+              <button
+                type="button"
+                className="btn btn-ghost-hero"
+                onClick={() => router.push('/closing')}
+              >
+                Closing Ceremony Live
+              </button>
             </div>
           </div>
         </div>

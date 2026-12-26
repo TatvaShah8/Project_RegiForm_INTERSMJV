@@ -12,6 +12,7 @@ const cache = globalThis as typeof globalThis & {
   smjvFoodMenuIndexes?: Promise<unknown>;
   smjvLogisticsLogIndexes?: Promise<unknown>;
   smjvEntryLogIndexes?: Promise<unknown>;
+  smjvCulturalEntryLogIndexes?: Promise<unknown>;
 };
 
 export async function mongoClient() {
@@ -189,5 +190,22 @@ export async function entryLogs() {
       });
   }
   await cache.smjvEntryLogIndexes;
+  return collection;
+}
+
+export async function culturalEntryLogs() {
+  const collection = (await database()).collection("cultural_entry_logs");
+  if (!cache.smjvCulturalEntryLogIndexes) {
+    cache.smjvCulturalEntryLogIndexes = collection
+      .createIndexes([
+        { key: { date: 1, scannedAt: -1 } },
+        { key: { passId: 1, date: 1 } },
+      ])
+      .catch((error) => {
+        cache.smjvCulturalEntryLogIndexes = undefined;
+        throw error;
+      });
+  }
+  await cache.smjvCulturalEntryLogIndexes;
   return collection;
 }
