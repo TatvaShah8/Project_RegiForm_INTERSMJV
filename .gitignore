@@ -23,10 +23,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# local env files
-.env*.local
-.env
-
 # vercel
 .vercel
 
@@ -36,11 +32,30 @@ next-env.d.ts
 
 skills/
 
-*-credentials.env
-*service-account*.json
-/download/updated-project.zip
-
-# Credentials stay local; only templates may be committed.
+# Local configuration, including files saved without a leading dot
 .env*
-!.env*.example
+!.env.example
+!.env.local.example
+/env
+/env.*
+*-credentials.env
+
+# Firebase Admin and other private credentials
+/secrets/
+**/credentials.json
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
 *.key
+*.p12
+*.pfx
+
+# Local data and generated files
+/db/*.db
+/db/*.db-*
+/db/*.sqlite*
+/upload/
+/download/*
+!/download/README.md
+*.pid
+*.log

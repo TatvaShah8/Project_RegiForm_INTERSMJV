@@ -766,6 +766,7 @@ export async function hydrateMatch(
     team2Name: lookup.team2Name,
     streamUrl: typeof savedDoc?.streamUrl === "string" ? savedDoc.streamUrl : "",
     cricket,
+    cricketRevision: upperSport === "CRICKET" ? Number(savedDoc?.cricketRevision ?? 0) : undefined,
     chess,
     tugOfWar,
     carrom,

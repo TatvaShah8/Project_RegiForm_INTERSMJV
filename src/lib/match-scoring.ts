@@ -495,6 +495,7 @@ export interface MatchCenterRecord {
   khoKho?: KhoKhoScoreData;
   updatedAt?: string;
   updatedBy?: string;
+  cricketRevision?: number;
 }
 
 export function buildDefaultCarromRounds(): CarromRoundEntry[] {

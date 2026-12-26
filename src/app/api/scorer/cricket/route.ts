@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Document } from "mongodb";
 import { authError } from "@/lib/firebase-admin";
 import { readJson } from "@/lib/request-body";
 import { badInput, validationError } from "@/lib/registration-helpers";
@@ -9,7 +10,6 @@ import {
   buildMatchKey,
   cricketScoreUpdate,
   findScheduleMatchBySlug,
-  hydrateMatch,
   verifyMatchAccessCode,
 } from "@/lib/match-scoring-server";
 
@@ -92,6 +92,12 @@ const putCricketSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/),
   venue: z.string().trim().max(80).optional(),
   streamUrl: z.string().trim().max(500).optional().default(""),
+  save: z.object({
+    revision: z.number().int().nonnegative(),
+    editorId: z.uuid(),
+    sequence: z.number().int().positive(),
+    mutationId: z.uuid(),
+  }).optional(),
   cricket: z.object({
     matchState: z.enum([
       "upcoming",
@@ -176,6 +182,9 @@ export async function PUT(request: Request) {
     if (!lookup) {
       return Response.json({ error: "Match not found" }, { status: 404 });
     }
+    if (lookup.sport.trim().toUpperCase() !== "CRICKET") {
+      return Response.json({ error: "Match is not a cricket fixture" }, { status: 400 });
+    }
     if (!canAccessSport(scorer, lookup.sport)) {
       return Response.json({ error: "Forbidden sport" }, { status: 403 });
     }
@@ -195,10 +204,22 @@ export async function PUT(request: Request) {
 
     const now = new Date();
     const actor = scorer.email || scorer.uid;
+    const save = body.save;
+    if (!save) {
+      return Response.json({ error: "Refresh the scorer to save with the current version." }, { status: 409 });
+    }
     const col = await matchScores();
-    const saved = await col.findOneAndUpdate(
-      { matchKey },
-      cricketScoreUpdate({
+    const { revision } = save;
+    // Existing matches start at revision zero. A newer snapshot from the same
+    // editor can follow a write whose response was lost.
+    const versions = revision === 0
+      ? [{ cricketRevision: { $exists: false } }, { cricketRevision: 0 }]
+      : [{ cricketRevision: revision }];
+    const filter = { matchKey, $or: [...versions, {
+          "cricketSave.editorId": save.editorId,
+          "cricketSave.sequence": { $lt: save.sequence },
+        }], "cricketSave.mutationId": { $ne: save.mutationId } };
+    const update: Document[] = cricketScoreUpdate({
         matchKey,
         division: body.division,
         sport: lookup.sport,
@@ -207,12 +228,29 @@ export async function PUT(request: Request) {
         streamUrl: body.streamUrl,
         updatedAt: now,
         updatedBy: actor,
-      }, body.cricket),
-      { upsert: true, returnDocument: "after" }
-    );
-    if (!saved) throw new Error("Missing saved match");
-    const updated = await hydrateMatch(lookup, saved);
-    return Response.json({ match: updated });
+        cricketSave: save,
+      }, body.cricket);
+    update.push({ $set: { cricketRevision: { $add: [{ $ifNull: ["$cricketRevision", 0] }, 1] } } });
+    let saved;
+    try {
+      saved = await col.findOneAndUpdate(filter, update, {
+        upsert: revision === 0,
+        returnDocument: "after",
+        writeConcern: { w: "majority" },
+      });
+    } catch (error) {
+      // The unique matchKey turns competing first writes into a conflict.
+      if (!error || typeof error !== "object" || !("code" in error) || error.code !== 11000) throw error;
+    }
+    if (!saved) {
+      const current = await col.findOne({ matchKey }, { readConcern: { level: "majority" } });
+      if (current?.cricketSave?.mutationId === save.mutationId) {
+        saved = current;
+      } else {
+        return Response.json({ error: "A newer score is already saved. Load it before making more changes." }, { status: 409 });
+      }
+    }
+    return Response.json({ revision: saved.cricketRevision, updatedAt: saved.updatedAt });
   } catch (error) {
     if (validationError(error)) return badInput(error);
     return Response.json(

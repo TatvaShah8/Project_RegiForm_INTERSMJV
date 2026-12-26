@@ -498,6 +498,52 @@ test("rapid saves serialize per match and skip outdated snapshots", async () => 
   third.finish();
 });
 
+test("girls’ cricket saves acknowledge MongoDB writes and protect newer scores", async () => {
+  const { randomUUID } = require("node:crypto");
+  const matchKey = "girls:cricket:fixture1";
+  const editorId = randomUUID();
+  const mutationId = randomUUID();
+  const save = { revision: 2, sequence: 1, editorId, mutationId };
+  const score = { runs: 21, wickets: 1, overs: "3.2", yetToBat: false };
+  const cricket = { matchState: "live", team1: score, team2: { ...score, runs: 0, yetToBat: true } };
+  const updatedAt = new Date();
+  const current = { matchKey, cricketRevision: 3, cricketSave: save, updatedAt };
+  let result = current;
+  let recorded;
+  const route = load("src/app/api/scorer/cricket/route.ts", {
+    "@/lib/firebase-admin": {},
+    "@/lib/admin-access": { canAccessDivision: () => true, canAccessSport: () => true },
+    "@/lib/match-scoring-server": {
+      authenticatedScorer: async () => ({ uid: "scorer" }),
+      buildMatchKey: () => matchKey,
+      findScheduleMatchBySlug: async () => ({ sport: "CRICKET", matchSlug: "fixture1" }),
+      verifyMatchAccessCode: async () => true,
+      cricketScoreUpdate: (fields, snapshot) => [{ $set: { ...fields, cricket: snapshot } }],
+    },
+    "@/lib/mongodb": { matchScores: async () => ({
+      findOneAndUpdate: async (...args) => { recorded = args; return result; },
+      findOne: async () => current,
+    }) },
+  });
+  const request = edit => new Request("http://localhost/api/scorer/cricket", {
+    method: "PUT",
+    body: JSON.stringify({ division: "girls", sport: "cricket", matchSlug: "fixture1", code: "123456", cricket, save: edit }),
+  });
+  const response = await route.PUT(request(save));
+  assert.deepEqual(await response.json(), { revision: 3, updatedAt: updatedAt.toISOString() });
+  assert.equal(recorded[1][0].$set.cricket.team1.runs, 21);
+  assert.deepEqual(recorded[0].$or, [
+    { cricketRevision: 2 }, { "cricketSave.editorId": editorId, "cricketSave.sequence": { $lt: 1 } },
+  ]);
+  assert.deepEqual(recorded[2].writeConcern, { w: "majority" });
+  assert.equal(recorded[2].upsert, false);
+
+  result = null;
+  assert.equal((await route.PUT(request(save))).status, 200);
+  assert.equal((await route.PUT(request({ ...save, editorId: randomUUID(), mutationId: randomUUID() }))).status, 409);
+  assert.equal((await route.PUT(request(undefined))).status, 409);
+});
+
 test("mobile QR scanner accepts current frames and limits decoding work", () => {
   const sample = load("src/lib/scan-frame.ts").createFrameSampler();
   const video = { readyState: 2, videoWidth: 1080, videoHeight: 1920 };

@@ -372,7 +372,7 @@ const LIVE_SCORED_SPORTS = new Set([
   "KHO-KHO",
 ]);
 
-function extractMatchOutcome(
+export function extractMatchOutcome(
   sportName: string,
   savedDoc: Record<string, unknown> | undefined
 ): {
@@ -595,7 +595,7 @@ function extractMatchOutcome(
     };
   }
 
-  if (sportName === "KHO-KHO" && savedDoc.khoKho) {
+  if ((sportName === "KHO-KHO" || sportName === "KHO KHO") && savedDoc.khoKho) {
     const kk = savedDoc.khoKho as KhoKhoScoreData;
     const totals = computeKhoKhoTotals(kk.turns ?? []);
     const winner =

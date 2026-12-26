@@ -1,6 +1,6 @@
 "use client";
 
-import { beginScoreSave } from "@/lib/score-save";
+import { useCricketScoreSave } from "@/hooks/use-cricket-score-save";
 import * as React from "react";
 import {
   ArrowLeftRight,
@@ -31,8 +31,7 @@ interface CricketScorerSectionProps {
   setMatch: React.Dispatch<React.SetStateAction<MatchCenterRecord | null>>;
   unlockedCode: string;
   getToken: () => Promise<string>;
-  saving: boolean;
-  setSaving: React.Dispatch<React.SetStateAction<boolean>>;
+  scorerUid: string;
   cameraOn: boolean;
   startCamera: () => void;
   stopCamera: () => void;
@@ -108,8 +107,7 @@ export function CricketScorerSection({
   setMatch,
   unlockedCode,
   getToken,
-  saving,
-  setSaving,
+  scorerUid,
   cameraOn,
   startCamera,
   stopCamera,
@@ -158,52 +156,16 @@ export function CricketScorerSection({
           : "League / SF";
   const inningsNum: 1 | 2 = cricket.inningsNumber ?? 1;
 
-  const saveCricketState = React.useCallback(
-    async (nextMatch: MatchCenterRecord) => {
-      const save = beginScoreSave(nextMatch.matchKey);
-      setSaving(true);
-      try {
-        await save.ready;
-        if (!save.latest()) return;
-        const token = await getToken();
-        const res = await fetch("/api/scorer/cricket", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            division: nextMatch.division,
-            sport: nextMatch.sport,
-            matchSlug: nextMatch.matchSlug,
-            code: unlockedCode,
-            venue: nextMatch.venue ?? "",
-            streamUrl: nextMatch.streamUrl ?? "",
-            cricket: nextMatch.cricket,
-          }),
-        });
-        const data = await res.json();
-        if (!save.latest()) return;
-        if (!res.ok) throw new Error(data.error || "Could not save cricket");
-        setMatch(current => current?.matchKey === nextMatch.matchKey ? data.match : current);
-      } catch (err) {
-        toast({
-          title: "SYNC FAILED",
-          description: err instanceof Error ? err.message : "Failed",
-          variant: "destructive",
-        });
-      } finally {
-        if (save.latest()) setSaving(false);
-        save.finish();
-      }
-    },
-    [getToken, setMatch, setSaving, toast, unlockedCode]
-  );
+  const { currentMatch, saveCricket, status, error, retry, loadSaved } = useCricketScoreSave({
+    match, setMatch, scorerUid, unlockedCode, getToken,
+  });
 
   const commitCricket = React.useCallback(
     (nextCricket: CricketScoreData, pushUndo = false) => {
+      if (status === "conflict") return;
       if (pushUndo) {
-        setUndoStack((prev) => [...prev.slice(-14), cricket]);
+        const previous = currentMatch.current.cricket;
+        setUndoStack((prev) => [...prev.slice(-14), previous]);
       }
       // Sync top-level team1 / team2 summary from innings1 & innings2
       const synced: CricketScoreData = { ...nextCricket };
@@ -216,11 +178,9 @@ export function CricketScorerSection({
           yetToBat: false,
         };
       }
-      const nextMatch: MatchCenterRecord = { ...match, cricket: synced };
-      setMatch(nextMatch);
-      void saveCricketState(nextMatch);
+      saveCricket(synced);
     },
-    [cricket, match, saveCricketState, setMatch]
+    [currentMatch, saveCricket, status]
   );
 
   const handleScanPlayer = React.useCallback(
@@ -233,7 +193,6 @@ export function CricketScorerSection({
         scanTargetTeam === "team1"
           ? "team1VerifiedPlayers"
           : "team2VerifiedPlayers";
-      const existingList = cricket[listKey] ?? [];
 
       setScanningPlayer(true);
       try {
@@ -259,6 +218,8 @@ export function CricketScorerSection({
         }
 
         const player: MatchPlayerEntry = data.player;
+        const latestCricket = currentMatch.current.cricket;
+        const existingList = latestCricket[listKey] ?? [];
         if (existingList.some((p) => p.name === player.name)) {
           toast({
             title: "ALREADY SCANNED",
@@ -268,7 +229,7 @@ export function CricketScorerSection({
         }
 
         commitCricket({
-          ...cricket,
+          ...latestCricket,
           [listKey]: [...existingList, player],
         });
         toast({
@@ -289,7 +250,7 @@ export function CricketScorerSection({
     },
     [
       commitCricket,
-      cricket,
+      currentMatch,
       getToken,
       match.division,
       match.matchSlug,
@@ -1109,11 +1070,27 @@ export function CricketScorerSection({
                 <Zap className="h-3.5 w-3.5" /> FREE HIT
               </span>
             )}
-            <span className="rounded-full bg-emerald-100 px-3 py-1 font-mono text-[11px] font-bold text-emerald-700">
-              {saving ? "Syncing..." : "Auto-Sync Live ✓"}
+            <span role="status" className="rounded-full bg-fest-bg2 px-3 py-1 text-xs font-bold text-fest-deep">
+              {status === "saving" ? "Saving score…" :
+                status === "saved" ? "Saved to MongoDB" :
+                status === "idle" ? "Autosave ready" : "Unsaved score"}
             </span>
           </div>
         </div>
+
+        {error && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
+            <p>{error}</p>
+            {status === "failed" && <button type="button" className="font-bold underline" onClick={retry}>Retry save</button>}
+            {status === "conflict" && (
+              <button type="button" className="font-bold underline" onClick={async () => {
+                if (await loadSaved()) setUndoStack([]);
+              }}>
+                Load saved score
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Striker, Non-Striker, Current Bowler */}
         <div className="mb-4 grid gap-2.5 md:grid-cols-3">

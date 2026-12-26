@@ -90,6 +90,7 @@ function formatClock(sec: number): string {
 export function MatchScorerDashboard() {
   const { toast } = useToast();
   const [firebaseUser, setFirebaseUser] = React.useState<User | null>(null);
+  const authUidRef = React.useRef<string | null>(null);
   const [authLoading, setAuthLoading] = React.useState(true);
   const [scorer, setScorer] = React.useState<AdminAccessProfile | null>(null);
   const [accessError, setAccessError] = React.useState<string | null>(null);
@@ -156,8 +157,9 @@ export function MatchScorerDashboard() {
         cache: "no-store",
       });
       const data = await res.json();
+      if (auth?.currentUser?.uid !== user.uid) return;
       if (!res.ok) {
-        setScorer(null);
+        if (res.status === 401 || res.status === 403) setScorer(null);
         setAccessError(
           data.error || "Your account is not listed in Scoring Coordinators."
         );
@@ -167,11 +169,13 @@ export function MatchScorerDashboard() {
       if (!canAccessDivision(data.scorer, "boys") && canAccessDivision(data.scorer, "girls")) {
         setDivision("girls");
       }
+      if (canAccessSport(data.scorer, "CRICKET")) {
+        setSportType(current => canAccessSport(data.scorer, current) ? current : "CRICKET");
+      }
     } catch {
-      setScorer(null);
-      setAccessError("Could not verify scoring access.");
+      if (auth?.currentUser?.uid === user.uid) setAccessError("Could not verify scoring access.");
     } finally {
-      setCheckingAccess(false);
+      if (auth?.currentUser?.uid === user.uid) setCheckingAccess(false);
     }
   }, []);
 
@@ -181,10 +185,19 @@ export function MatchScorerDashboard() {
       return;
     }
     const unsub = onAuthStateChanged(auth, (user) => {
+      const uid = user?.uid ?? null;
+      if (authUidRef.current !== uid) {
+        authUidRef.current = uid;
+        setUnlockedCode(null);
+        setCodeInput("");
+        setMatch(null);
+      }
       setFirebaseUser(user);
+      setScorer(current => current?.uid === user?.uid ? current : null);
       setAuthLoading(false);
       if (user) verifyScorerAccess(user);
       else {
+        setCheckingAccess(false);
         setScorer(null);
         setAccessError(null);
       }
@@ -192,9 +205,11 @@ export function MatchScorerDashboard() {
     return () => unsub();
   }, [verifyScorerAccess]);
 
-  // Load Chess matches for selected division
+  const hasScoringAccess = Boolean(scorer);
+
+  // Load fixtures when the selected division or sport changes.
   React.useEffect(() => {
-    if (!scorer) return;
+    if (!hasScoringAccess) return;
     let active = true;
     fetch(`/api/schedule?division=${division}`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -223,15 +238,15 @@ export function MatchScorerDashboard() {
           }
         }
         setMatchOptions(list);
-        setSelectedSlug(list[0]?.matchSlug ?? "");
-        setUnlockedCode(null);
-        setMatch(null);
+        setSelectedSlug(current =>
+          list.some(option => option.matchSlug === current) ? current : list[0]?.matchSlug ?? ""
+        );
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [division, scorer, sportType]);
+  }, [division, hasScoringAccess, sportType]);
 
   // Tick local clock while match or any board clock is running
   React.useEffect(() => {
@@ -255,7 +270,8 @@ export function MatchScorerDashboard() {
 
   const handleUnlockMatch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedSlug) return;
+    if (!selectedSlug || unlockedCode) return;
+    const uid = authUidRef.current;
     setVerifyingCode(true);
     try {
       const token = await getToken();
@@ -294,6 +310,7 @@ export function MatchScorerDashboard() {
         }),
       });
       const data = await res.json();
+      if (authUidRef.current !== uid) return;
       if (!res.ok) throw new Error(data.error || "Invalid 6-digit code");
       setUnlockedCode(codeInput.trim());
       setMatch(data.match);
@@ -764,7 +781,7 @@ export function MatchScorerDashboard() {
     void saveChessState(nextMatch);
   };
 
-  if (authLoading || checkingAccess) {
+  if (authLoading || (checkingAccess && !scorer)) {
     return (
       <NewUiShell hideFooter>
         <div className="flex min-h-[60vh] w-full flex-col items-center justify-center p-6">
@@ -943,6 +960,7 @@ export function MatchScorerDashboard() {
           <form onSubmit={handleUnlockMatch} className="grid grid-cols-1 gap-3 md:grid-cols-[120px_170px_minmax(0,1fr)_160px_auto]">
             <select
               value={division}
+              disabled={verifyingCode}
               onChange={(e) => {
                 const nextDiv = e.target.value as DivisionScope;
                 setDivision(nextDiv);
@@ -955,6 +973,8 @@ export function MatchScorerDashboard() {
                 if (!permitted.includes(sportType) && permitted[0]) {
                   setSportType(permitted[0]);
                 }
+                setMatchOptions([]);
+                setSelectedSlug("");
                 setUnlockedCode(null);
                 setMatch(null);
               }}
@@ -967,6 +987,7 @@ export function MatchScorerDashboard() {
 
             <select
               value={sportType}
+              disabled={verifyingCode}
               onChange={(e) => {
                 setSportType(
                   e.target.value as
@@ -982,6 +1003,8 @@ export function MatchScorerDashboard() {
                     | "VOLLEYBALL"
                     | "KHO-KHO"
                 );
+                setMatchOptions([]);
+                setSelectedSlug("");
                 setUnlockedCode(null);
                 setMatch(null);
               }}
@@ -1013,6 +1036,7 @@ export function MatchScorerDashboard() {
 
             <select
               value={selectedSlug}
+              disabled={verifyingCode}
               onChange={(e) => {
                 setSelectedSlug(e.target.value);
                 setUnlockedCode(null);
@@ -1040,7 +1064,7 @@ export function MatchScorerDashboard() {
 
             <button
               type="submit"
-              disabled={verifyingCode}
+              disabled={verifyingCode || Boolean(unlockedCode)}
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-fest-yellow to-fest-orange px-4 py-2.5 font-display text-sm uppercase text-fest-ink shadow-sm md:w-auto"
             >
               <Lock className="h-4 w-4" />
@@ -1185,12 +1209,12 @@ export function MatchScorerDashboard() {
 
         {unlockedCode && match && sportType === "CRICKET" && (
           <CricketScorerSection
+            key={match.matchKey}
             match={match}
             setMatch={setMatch}
             unlockedCode={unlockedCode}
             getToken={getToken}
-            saving={saving}
-            setSaving={setSaving}
+            scorerUid={firebaseUser?.uid ?? scorer.uid}
             cameraOn={cameraOn}
             startCamera={startCamera}
             stopCamera={stopCamera}

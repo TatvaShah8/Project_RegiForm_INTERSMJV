@@ -2,6 +2,16 @@
 
 The application is a single Next.js app: frontend pages and Node.js API routes run together with `npm run dev` at http://localhost:3000. The original UI and styling are preserved. No separate backend server or permissive CORS configuration is needed; browser API calls use same-origin `/api/registration/*` URLs.
 
+## Production JavaScript load failures
+
+If a script under `/_next/static/` returns HTTP 500, check the Next.js service log and the reverse proxy error log for that request. Confirm the exact file exists under `.next/static` for the running release and that the service account can read it. Compare the response from Next.js directly with the response through the public proxy to locate the failure.
+
+On Oracle, `smjv.service` runs Next.js from `/home/ubuntu/smjv-app`. Next.js keeps the build's asset list in memory. Building in that directory while the service is running can remove files it still references. If the build on disk is complete and the service predates it, restart `smjv.service` to load that build.
+
+For each new release, run `npm ci` and `NEXT_DEPLOYMENT_ID="$release_id" npm run build` in a separate directory. Verify the staged build on a separate port with the same deployment ID. Keep the previous release's hashed assets available, then stop the service, install the complete `.next` directory, and start the service with the new `NEXT_DEPLOYMENT_ID`. Retain the previous build and deployment ID for rollback.
+
+After switching traffic, open the homepage and a match page through the public domain. Check that the script URLs from both pages return HTTP 200 with a JavaScript content type.
+
 ## Audit findings and changes
 
 - Firebase client configuration contained a hardcoded project and API key, and always reported itself configured. Configuration now comes exclusively from environment variables and missing settings produce a sign-in error instead of initializing an unrelated fallback project.
